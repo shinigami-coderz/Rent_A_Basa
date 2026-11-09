@@ -26,6 +26,13 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/app/page.tsx`: Implemented the full Rent_A_Basa (ভাড়া) Landing Page matching `Main.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.1), replacing temporary redirect with complete presentation of hero value propositions, problem definition, 4-step tenancy lifecycle, plain-language AI contracts preview, photo-evidence deposit settlement, and blockchain tamper-evidence trust architecture.
+-   `src/components/landing/`: Modular landing component suite (`HeroSection`, `ConditionLogCard`, `ProblemSection`, `HowItWorksSection`, `AiContractsSection`, `DepositSettlementSection`, `TrustSection`, `CallToActionSection`) replicating exact design tokens, typography (Fraunces serif & Inter), and responsive layouts.
+-   `src/components/layout/Navbar.tsx`: Updated brand logo to include Bangla script (`Rent_A_Basa ভাড়া`), added active home link detection, customizable `primaryAction` prop (`getStarted` / `signIn` / `signOut`), and mobile hamburger navigation.
+
+### Fixed
+-   `src/app/layout.tsx`: Added `suppressHydrationWarning` on `<html>` and `<body>` to silence harmless hydration warnings caused by browser extension attribute injections (`bis_skin_checked`, `bis_register`).
+-   `src/app/globals.css`: Reordered `@import url(...)` for Google Fonts prior to `@import "tailwindcss"` so Turbopack/PostCSS parser satisfies CSS import ordering rules without syntax errors.
 -   `src/components/agreement/`: Added `AddConditionDialog`, `ValidationAlertDialog`, and `PdfPreviewDialog` components replacing all native browser dialogs (`prompt()`, `alert()`) with styled React modals adhering to Rent_A_Basa brand design tokens.
 -   `src/services/agreementService.ts`: Implemented unique agreement isolation per property with automatic generation from listing metadata, per-house localStorage persistence, and isolated draft saving and EVM blockchain locking.
 -   `src/app/listings/[id]/`: Created dedicated Property View page (`page.tsx`) and streaming skeleton screen (`loading.tsx`) displaying comprehensive information for any listing card clicked by a visitor.
