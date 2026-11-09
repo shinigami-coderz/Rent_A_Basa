@@ -11,13 +11,15 @@ not legal advice.
 
 ## Read first (every new session)
 
-1. `docs/INDEX.md`, then the numbered docs `docs/01` … `docs/14`.
-2. `docs/12-AGENT-EXECUTION-PLAN.md` — phases, exit criteria, owner
-   decisions D1–D15, reporting format.
-3. `docs/reference/` — original proposal PDF and design mockups
+1. `docs/INDEX.md`, then the numbered docs `docs/01` … `docs/15`.
+2. `docs/15-DEVELOPER-RULES.md` — coding, git, PR and review rules.
+3. `docs/12-AGENT-EXECUTION-PLAN.md` — phases, exit criteria, owner
+   decisions D1–D17, reporting format.
+4. `docs/reference/` — original proposal PDF and design mockups
    (references, not production code). The `.dc.html` files are the
    source of truth for brand and nav; the PNGs are older.
-4. `docs/open-questions.md`, `docs/source-register.md`,
+5. `CHANGELOG.md` and `docs/decisions.md` (current state and answered
+   decisions), then `docs/open-questions.md`, `docs/source-register.md`,
    `docs/host-discovery.md` if they exist (you create them in
    Phases 0–1).
 
@@ -55,7 +57,13 @@ documents disagree with each other, stop and ask the owner.
    criterion is met. Never present chain or AI results as verified
    when they are not (`verified | mismatch | not_anchored |
    chain_unavailable`).
-10. **Disclaimer.** The onboarding disclaimer
+10. **Changelog and review.** Every change adds a line under
+    `[Unreleased]` in `CHANGELOG.md` in the same change. Areas listed in
+    `docs/15-DEVELOPER-RULES.md` §8 (auth, wallets/signing, contracts,
+    hashing, risky migrations, deduction/locking logic, file deletion,
+    disclaimer copy, `AGENTS.md`/`.agents/**`/CI) need human review;
+    never treat your own approval as sufficient.
+11. **Disclaimer.** The onboarding disclaimer
     (`docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1) must be accepted
     before app use and appear on contract preview, settlement and PDF.
 
@@ -98,7 +106,8 @@ Run lint + unit + contract + API tests before declaring work done.
 
 ## When to stop and ask
 
-- Any OWNER DECISION (D1–D15) without a recorded answer.
+- Any OWNER DECISION (D1–D17) without a recorded answer in
+  `docs/decisions.md`.
 - Source access, provider terms or legal effect cannot be verified.
 - A requested change would break a hard rule above.
 - A test fails and you cannot explain why. Do not weaken or delete tests
@@ -120,6 +129,7 @@ NEXT PHASE:
 
 ## More agent config
 
-Detailed, scoped guidance lives in `.agents/rules/` (standing rules),
+Developer rules: `docs/15-DEVELOPER-RULES.md`. Change log:
+`CHANGELOG.md`. Detailed, scoped guidance lives in `.agents/rules/` (standing rules),
 `.agents/skills/` (task playbooks) and `.agents/workflows/`
 (step-by-step procedures). `GEMINI.md` and `CLAUDE.md` point back here.

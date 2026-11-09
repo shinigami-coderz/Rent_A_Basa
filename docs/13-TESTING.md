@@ -13,7 +13,12 @@
 | Security | Automated checks + manual review | Headers, authz matrix, upload abuse, secret scan, dependency audit |
 | Performance | Lighthouse / k6 | Listing page weight on throttled mobile, API p95 |
 
-CI must run unit, contract, API and a smoke E2E on every change. Live AI
+CI must run unit, contract, API and a smoke E2E on every change.
+CI also runs process checks from `15-DEVELOPER-RULES.md`: Conventional
+Commit titles, lint/format/type checks, secret scan, dependency audit,
+and a check that `CHANGELOG.md` changed whenever code, schema, contract,
+config or docs-rules changed (a `no-changelog` label with a written reason
+is the only bypass). Live AI
 and live public-testnet tests are manual/opt-in and never block CI.
 
 ## 2. Required fixtures
