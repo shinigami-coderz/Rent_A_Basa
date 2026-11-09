@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Bhara (ভাড়া) — Agent-ready repository skeleton
 
-## Getting Started
+Drop this folder's contents at the **root of the project repository**
+and open it in Antigravity (or any agent that reads `AGENTS.md`).
 
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```text
+AGENTS.md                 main instructions (source of truth)
+GEMINI.md                 Antigravity entry point, points to AGENTS.md
+CLAUDE.md                 Claude Code entry point, imports AGENTS.md
+.agents/
+  rules/                  standing rules (each file under 12,000 chars)
+    00-guardrails.md  10-backend.md  20-contracts.md
+    30-frontend-ui.md 40-ai-layer.md 50-testing.md
+  skills/                 task playbooks (SKILL.md per folder)
+    phase-report/  source-verification/
+    contract-template-review/  rent-schedule-check/
+  workflows/              step-by-step procedures
+    start-phase.md  finish-phase.md  add-migration.md
+docs/                     full specification (INDEX.md, 01–14, reference/)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## How to start
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Tell the agent:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+> Read AGENTS.md, then docs/INDEX.md and docs/12-AGENT-EXECUTION-PLAN.md.
+> Start Phase 0 (discovery). Ask me the owner decisions D1–D13 before
+> writing code.
 
-## Learn More
+## Notes
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Antigravity reads rules from `.agents/rules/` (the older `.agent/`
+  singular folder still works in older projects) and skills from
+  `.agents/skills/`. Workflows can also be created in the Workflows pane
+  of the customization panel; if the `.agents/workflows/` files are not
+  picked up automatically, add them there (title and description are in
+  the first two lines of each file).
+- Rule activation (always on vs glob-scoped) is set in the Antigravity
+  customization panel. Suggested: `00-guardrails.md` and
+  `50-testing.md` always on; `10-backend.md` for `apps/api/**` and
+  `db/**`; `20-contracts.md` for `contracts/**`; `30-frontend-ui.md` for
+  `apps/web/**`; `40-ai-layer.md` for `ai/**`.
+- Keep `AGENTS.md` current when commands or decisions change.
