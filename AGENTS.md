@@ -1,9 +1,117 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# AGENTS.md — Bhara (ভাড়া) Rental Agreement and Deposit Tracker
 
-## This is NOT the Next.js you know
+You are the coding agent for **Bhara**, a web platform for Bangladesh
+that keeps a shared, tamper-evident record of a rental tenancy: listings,
+agreements, AI-assisted smart contracts, condition logs, rent records,
+maintenance, move-out and deposit settlement.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+It is a **records and evidence tool**. It is not a payment processor and
+not legal advice.
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## Read first (every new session)
 
-<!-- END:nextjs-agent-rules -->
+1. `docs/INDEX.md`, then the numbered docs `docs/01` … `docs/14`.
+2. `docs/12-AGENT-EXECUTION-PLAN.md` — phases, exit criteria, owner
+   decisions D1–D13, reporting format.
+3. `docs/reference/` — original proposal PDF and design mockups
+   (references, not production code).
+4. `docs/open-questions.md`, `docs/source-register.md`,
+   `docs/host-discovery.md` if they exist (you create them in
+   Phases 0–1).
+
+If a document and this file disagree, the stricter rule wins. If two
+documents disagree with each other, stop and ask the owner.
+
+## Hard rules (never break)
+
+1. **No money movement.** The platform records rent and deposits only.
+   No payment gateway, escrow, wallet balance, `payable` Solidity
+   function or UI wording like "Pay now" or "escrow".
+2. **No personal data on-chain.** Only hashes, small enums, integers,
+   pseudonymous wallet addresses. No names, phones, emails, addresses,
+   free text, photo content.
+3. **Test or private networks only.** Never add mainnet config or real
+   funds. The app must refuse to start on a mainnet chain id.
+4. **AI never writes contract code.** It fills parameters of
+   pre-written audited templates; output must pass JSON-schema
+   validation and a deterministic cross-check. AI output is always a
+   labelled suggestion that humans confirm.
+5. **Never invent.** No legal rules (stamp duty, registration,
+   evidentiary status), government/ID APIs, payment APIs, AI model
+   names or limits, network parameters. Verify against current
+   official docs and record them in `docs/source-register.md`. If you
+   cannot verify, stop and ask.
+6. **Immutability.** Locked agreements, confirmed condition logs and
+   settled deductions have no update path (app and DB trigger).
+   Amendments are new linked versions.
+7. **Secrets.** Never commit `.env`, keys or tokens; `.env.example`
+   has placeholders only. Never log secrets or personal data. Use
+   synthetic data only in fixtures.
+8. **Owner decisions.** Anything marked OWNER DECISION: implement a
+   documented stub or feature flag, then ask. Do not guess.
+9. **Honest status.** Do not call a phase complete unless every exit
+   criterion is met. Never present chain or AI results as verified
+   when they are not (`verified | mismatch | not_anchored |
+   chain_unavailable`).
+10. **Disclaimer.** The onboarding disclaimer
+    (`docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1) must be accepted
+    before app use and appear on contract preview, settlement and PDF.
+
+## Stack (from the proposal)
+
+React (responsive, low-end mobile) · Node.js + Express · PostgreSQL ·
+S3-compatible storage or Cloudinary · Solidity + Hardhat + ethers.js on
+EVM test/private chain · Gemini or OpenAI via an adapter · JWT + RBAC ·
+node-cron + DB job queue · SMTP + in-app notifications · server-side
+PDF. Pin versions; never use `latest`.
+
+## Working style
+
+- Work in **small phases** (see plan). One phase at a time; test it; report.
+- Before coding a module, re-read its doc section. Keep changes minimal
+  and focused; do not refactor unrelated code.
+- Prefer plain, boring, tested solutions over cleverness.
+- Money: `numeric(12,2)` BDT, never floats. Time: UTC in DB, display
+  `Asia/Dhaka`. Bangla and English UI; Bangla must render correctly.
+- Every external call (AI, chain, email) goes through the job queue with
+  idempotency keys and bounded retries.
+- Writes to agreements, logs, payments, deductions, admin and exports go
+  to the append-only `audit_log`.
+- Mark missing designs `// design-gap` and reuse existing components.
+
+## Commands (create these in Phase 2; keep this list current)
+
+```text
+setup · dev · migrate · seed · lint · test · contracts:test ·
+contracts:coverage · contracts:deploy:local · e2e
+```
+
+Run lint + unit + contract + API tests before declaring work done.
+
+## When to stop and ask
+
+- Any OWNER DECISION (D1–D13) without a recorded answer.
+- Source access, provider terms or legal effect cannot be verified.
+- A requested change would break a hard rule above.
+- A test fails and you cannot explain why. Do not weaken or delete tests
+  to make them pass.
+
+## Reporting format (end of every phase)
+
+```text
+PHASE:
+STATUS: Complete / Blocked / Needs owner input
+DISCOVERIES:
+FILES CREATED/UPDATED:
+COMMANDS EXECUTED:
+TESTS: Passed / Failed / Not run
+RISKS / BLOCKERS:
+OWNER ACTION REQUIRED:
+NEXT PHASE:
+```
+
+## More agent config
+
+Detailed, scoped guidance lives in `.agents/rules/` (standing rules),
+`.agents/skills/` (task playbooks) and `.agents/workflows/`
+(step-by-step procedures). `GEMINI.md` and `CLAUDE.md` point back here.
