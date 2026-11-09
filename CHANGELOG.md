@@ -26,6 +26,9 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/components/landing/FeaturedHomesSection.tsx`: Added featured verified Dhaka properties showcase directly connected to `mockListings` (using `PlaceCard` with photo carousels, specs, verified tags, and direct links to property details and agreement generation).
+-   `src/components/landing/`: Connected `ConditionLogCard`, `AiContractsSection`, and `DepositSettlementSection` to real `mockListings` data (`prop-1` in Dhanmondi, ৳ 28,000/mo) with live room photo previews, exact rent calculations, and direct `/agreement?listingId=prop-1` integration.
+-   `src/components/landing/`: Integrated Framer Motion viewport scroll animations (`whileInView`, cubic-bezier `ease: [0.16, 1, 0.3, 1]`) and interactive hover effects across all landing sections (staggered cards, elevation transforms, button tap feedback, and shadcn `Badge` integration) matching the motion style of the Property Listings and Agreement pages.
 -   `src/app/page.tsx`: Implemented the full Rent_A_Basa (ভাড়া) Landing Page matching `Main.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.1), replacing temporary redirect with complete presentation of hero value propositions, problem definition, 4-step tenancy lifecycle, plain-language AI contracts preview, photo-evidence deposit settlement, and blockchain tamper-evidence trust architecture.
 -   `src/components/landing/`: Modular landing component suite (`HeroSection`, `ConditionLogCard`, `ProblemSection`, `HowItWorksSection`, `AiContractsSection`, `DepositSettlementSection`, `TrustSection`, `CallToActionSection`) replicating exact design tokens, typography (Fraunces serif & Inter), and responsive layouts.
 -   `src/components/layout/Navbar.tsx`: Updated brand logo to include Bangla script (`Rent_A_Basa ভাড়া`), added active home link detection, customizable `primaryAction` prop (`getStarted` / `signIn` / `signOut`), and mobile hamburger navigation.

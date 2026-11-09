@@ -2,6 +2,7 @@ import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import {
   HeroSection,
+  FeaturedHomesSection,
   ProblemSection,
   HowItWorksSection,
   AiContractsSection,
@@ -18,25 +19,28 @@ export default function HomePage() {
 
       {/* Main Landing Page Sections */}
       <main className="flex-1">
-        {/* 1. Hero with interactive condition log card */}
+        {/* 1. Hero with interactive condition log card tied to mock property */}
         <HeroSection />
 
-        {/* 2. Problem Statement (Dark section) */}
+        {/* 2. Featured Verified Homes Showcase (connected to mockListings) */}
+        <FeaturedHomesSection />
+
+        {/* 3. Problem Statement (Dark section) */}
         <ProblemSection />
 
-        {/* 3. 4-step flow: Find, Agree, Live, Move out */}
+        {/* 4. 4-step flow: Find, Agree, Live, Move out */}
         <HowItWorksSection />
 
-        {/* 4. AI-assisted contracts in plain words */}
+        {/* 5. AI-assisted contracts in plain words wired to real mock agreement route */}
         <AiContractsSection />
 
-        {/* 5. Deposit settlement with photographic evidence */}
+        {/* 6. Deposit settlement with photographic evidence from mock data */}
         <DepositSettlementSection />
 
-        {/* 6. Tamper-evident on-chain & off-chain trust architecture */}
+        {/* 7. Tamper-evident on-chain & off-chain trust architecture */}
         <TrustSection />
 
-        {/* 7. Bottom Call to Action */}
+        {/* 8. Bottom Call to Action */}
         <CallToActionSection />
       </main>
 
