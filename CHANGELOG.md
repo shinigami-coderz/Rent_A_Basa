@@ -26,6 +26,24 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/components/listings/`: Modular component suite (`ListingsHeroHeader`, `ListingsFilterPanel`, `ListingsSearchSortBar`, `ActiveFilterChips`, `ListingsGrid`) decoupling the Property Listings page into maintainable, single-responsibility units.
+-   `src/components/agreement/`: Modular component suite (`AgreementHeader`, `BlockchainAnchoredBanner`, `PartiesCard`, `PropertyCard`, `TermRentCard`, `RentIncrementCard`, `UtilitiesRulesCard`, `ConditionsCard`, `AgreementSummaryCard`) decoupling the Rental Agreement page into maintainable, single-responsibility units.
+-   `.agents/rules/30-frontend-ui.md` & `docs/15-DEVELOPER-RULES.md` §6: Refined developer rules into universal team standards (confirming developer page scope upfront, permitting safe additions to `next.config.ts` without mutating existing code, prioritizing shadcn/ui and 21st.dev primitives, 3x3 grid layout, pagination standards, viewport-aware lazy loading, Next.js `loading.tsx` skeleton screens, and decoupled service layers) vs. feature-specific rules (Property Listings top filter panel and `card-22` implementation).
+-   `src/app/listings/loading.tsx` & `src/app/agreement/loading.tsx`: Next.js App Router instant skeleton loading screens featuring full header, filter panel, 9-card shimmer grid, and pagination placeholders for instant rendering during page navigations and initial streaming.
+-   `src/components/ViewportCard.tsx`: Viewport-aware card wrapper preloading cards currently in screen plus the next row buffer (`rootMargin: 380px`), eliminating off-screen image loading and rendering warm staggered entrance animations.
+-   `src/components/ui/card-22.tsx`: Added `PlaceCardSkeleton` with Rent_A_Basa brand palette shimmer gradient animation (`.animate-shimmer`) and smooth image fade-in transitions.
+-   `src/app/listings/page.tsx`: Integrated active filter dismissal pills, 9-card animated skeleton loading grid for initial fetch and page transitions, and viewport-aware lazy loading.
+-   `src/components/ui/wheel-pagination.tsx` & `src/components/ruixen/wheel-pagination.tsx`: WheelPagination component inspired by `ruixen.ui/wheel-pagination` on 21st.dev featuring mouse-wheel scroll navigation, dynamic perspective scaling around the active page, directional click controls, and smooth layout spring transitions.
+-   `src/components/ui/card-22.tsx`: PlaceCard component inspired by `@ravikatiyar162/card-22` on 21st.dev featuring multi-photo slide carousel with hover arrow controls, dot pagination indicators, verified badge, favorite toggle, property tags, star rating, specifications strip, and direct link to Agreement.
+-   `src/components/ui/`: shadcn/ui component primitives (`Button`, `Card`, `Badge`, `Input`, `Checkbox`, `Textarea`, `Label`, `Separator`) with Tailwind CSS and `cn` helper.
+-   `src/services/listingService.ts` & `src/services/agreementService.ts`: senior-architected decoupled service layer using temporary JSON placeholder data, ready for backend API and smart contract integration.
+-   Framer Motion animations across Property Listings and Rental Agreement: staggered entrance, spring layout tab transitions for rent increment options, and interactive hover effects.
+-   High-resolution Dhaka apartment sample photos for all listing cards via Unsplash with graceful fallback.
+-   Soft font pairing: loaded Fraunces (warm soft serif) for headings and Plus Jakarta Sans / Inter for clean body typography.
+-   `src/app/listings/page.tsx`: Property Listings page with keyword/location search, top-mounted collapsible filter panel positioned above the search box, and a 3-column × 3-row (3x3 = 9 cards) layout using `PlaceCard` (`card-22`).
+-   `src/app/agreement/page.tsx`: Rental Agreement page with 6 numbered term cards (Parties, Property, Term & rent, Rent increment with dynamic schedule preview, Utilities & house rules, Conditions), sticky summary card, signature tracking, and finalization lock replicating `Agreement.dc.html`.
+-   `src/components/Navbar.tsx` and `src/components/Footer.tsx`: reusable navigation and footer components reflecting design tokens (`Rent_A_Basa ভাড়া`, Fraunces serif, brand colors).
+-   `src/types/index.ts` and `src/data/mockData.ts`: TypeScript data structures and synthetic Dhaka rental listings.
 -   `docs/15-DEVELOPER-RULES.md`: language/tooling, git workflow, PR
     checklist, code/API/frontend/database rules, areas needing human
     review, definition of done, and change management.
@@ -35,7 +53,14 @@ in `Asia/Dhaka`.
     `.agents/skills/changelog-entry/SKILL.md`.
 -   `docs/decisions.md` template for recording answered OWNER DECISIONS.
 
+### Fixed
+-   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchpriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
+-   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
+
 ### Changed
+-   `src/app/page.tsx`: redirects to `/listings` while respecting scope boundaries (Landing page reserved for another developer).
+-   `src/app/globals.css`: configured theme tokens (background `#f6f3ec`, ink `#14231f`, brand green `#0e6b57`, amber `#e0a030`) per `docs/09-UI-DESIGN-SPEC.md`.
+-   `eslint.config.mjs`: configured to ignore `docs/**` mockup reference scripts.
 -   `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`: point to the developer rules
     and require a changelog entry for every change.
 -   `.agents/workflows/finish-phase.md` and the `phase-report` skill now
@@ -47,6 +72,10 @@ in `Asia/Dhaka`.
 ---
 
 ## [0.2.0-docs] — 2026-11-09
+
+### Fixed
+-   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchpriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
+-   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
 
 ### Changed
 -   **Project renamed** from "Bhara" to **Rent_A_Basa (ভাড়া)** across all

@@ -106,6 +106,52 @@ they are fixed; the default shown is what to use meanwhile.
 
 ## 6. Frontend rules
 
+### General frontend rules (Mandatory for all developers)
+-   **Developer Scope Protocol**: Before commencing work, the agent must ask the
+    developer for their assigned scope or which pages they develop. The agent must
+    strictly confine modifications to that developer's scope and never touch or
+    modify other developers' pages without explicit owner authorization.
+-   **Next.js Config Safety (`next.config.ts`)**: `next.config.ts` is not completely
+    locked against additions; developers may add or append parameters when new
+    libraries or features require them. However, developers must **never remove,
+    alter, or break existing configuration code**.
+-   **Component Primitives**: Prioritize UI components from
+    [shadcn/ui](https://ui.shadcn.com) and [21st.dev](https://21st.dev). `card-22` is
+    not mandatory across all pages; developers are free to choose appropriate card
+    patterns for their domain while keeping design token consistency.
+-   **Modular Component Architecture**: Deconstruct every page into
+    focused, single-responsibility components inside `src/components/<feature>/`
+    (e.g., `src/components/listings/`, `src/components/agreement/`, `src/components/ui/`).
+    Page files (`page.tsx`) must remain clean orchestrators (aiming under 200 lines).
+-   **3 × 3 Grid Standard**: Content browse and catalog views should follow a
+    3-column × 3-row layout (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6.5`),
+    presenting 9 items per page.
+-   **Pagination Standard**: Multi-page navigation standard uses responsive pagination
+    (such as `WheelPagination` from `src/components/ui/wheel-pagination.tsx` inspired by
+    `ruixen.ui/wheel-pagination`), supporting mouse-wheel scrolling with throttle, dynamic
+    perspective scaling around the active page, directional controls, and auto-scroll to
+    the top of the container on page change.
+-   **Viewport-Aware Lazy Loading**: Cards or items currently in screen plus the next row
+    buffer (`rootMargin: '0px 0px 380px 0px'`) are loaded and animated (`ViewportCard`
+    pattern). First row items must use priority eager loading, `fetchpriority="high"`,
+    cache verification, and `<link rel="preload">` in head to eliminate reload delays.
+    Off-screen items render lightweight skeleton placeholders until scrolled into buffer.
+-   **Skeleton Loading Screens**: Full-page skeleton loading screens must use the
+    Next.js App Router `loading.tsx` convention (e.g., `src/app/<route>/loading.tsx`)
+    with `.animate-shimmer` palette and mirror exact live dimensions for zero layout shift (CLS = 0).
+-   **Decoupled Service Layer**: Data access must stay abstracted behind typed services
+    (`src/services/<domain>Service.ts`) with temporary JSON placeholder data, ready for backend API and
+    smart-contract integration without rewriting UI presentation components.
+
+### Feature-specific rules (Property Listings & Rental Agreement track)
+-   **Assigned Scope**: Property Listings (`/listings`) and Rental Agreement (`/agreement`).
+-   **Property Card Design**: Uses `card-22` / `PlaceCard` (`src/components/ui/card-22.tsx`
+    inspired by `@ravikatiyar162/card-22`) with multi-photo carousel, hover controls, dot indicators,
+    verified badge, favorite toggle, specifications strip, and direct agreement link.
+-   **Top Filter Architecture**: On `/listings`, filters reside horizontally at the top side
+    of the search box (`ListingsFilterPanel`) with collapsible animation, active count, quick reset,
+    and dismissible filter chips (`ActiveFilterChips`). This specific top-side placement applies to
+    this page layout.
 -   Components small and reusable; no inline hex colours (use tokens
     from `09-UI-DESIGN-SPEC.md`).
 -   No hard-coded user-facing strings; every string is in the Bangla
