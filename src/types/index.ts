@@ -13,12 +13,26 @@ export interface Listing {
   verified: boolean;
   saved?: boolean;
   availableFrom?: string;
+  description?: string;
+  floor?: string;
+  totalFloors?: number;
+  facing?: string;
+  balconies?: number;
+  securityDeposit?: number;
+  serviceCharge?: number;
+  landlordName?: string;
+  landlordPhone?: string;
+  landlordEmail?: string;
+  landlordVerified?: boolean;
   amenities: {
     lift?: boolean;
     parking?: boolean;
     generator?: boolean;
     gasSupply?: boolean;
     furnished?: boolean;
+    cctv?: boolean;
+    securityGuard?: boolean;
+    intercom?: boolean;
   };
   cardBgColor?: string;
   accentColor?: string;

@@ -90,7 +90,37 @@ class ListingService {
 
   async getListingById(id: string): Promise<Listing | null> {
     await new Promise((resolve) => setTimeout(resolve, 50));
-    return this.listings.find((item) => item.id === id) || null;
+    const found = this.listings.find((item) => item.id === id);
+    if (!found) return null;
+
+    // Provide rich fallback metadata for detailed view if not explicitly provided
+    return {
+      ...found,
+      description:
+        found.description ||
+        `Bright, spacious, and well-ventilated ${found.beds}-bedroom ${found.propertyType.toLowerCase()} situated in a calm residential lane in ${found.area}, Dhaka. Includes wide south-facing balconies, generous open drawing-dining area, and clean tiled interior throughout. Close to top schools, supermarkets, clinics, and transit links.`,
+      floor: found.floor || '4th Floor (Unit 4B)',
+      totalFloors: found.totalFloors || 7,
+      facing: found.facing || 'South-East',
+      balconies: found.balconies || (found.beds >= 3 ? 2 : 1),
+      securityDeposit: found.securityDeposit || found.rent * 2,
+      serviceCharge: found.serviceCharge || 3500,
+      landlordName: found.landlordName || 'Mr. Karim Chowdhury',
+      landlordPhone: found.landlordPhone || '+880 1711-XXXXXX',
+      landlordEmail: found.landlordEmail || 'landlord@rentabasa.com',
+      landlordVerified: found.landlordVerified ?? true,
+      amenities: {
+        lift: true,
+        parking: true,
+        generator: true,
+        gasSupply: true,
+        furnished: false,
+        cctv: true,
+        securityGuard: true,
+        intercom: true,
+        ...found.amenities,
+      },
+    };
   }
 }
 
