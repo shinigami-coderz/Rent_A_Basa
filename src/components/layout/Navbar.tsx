@@ -1,47 +1,64 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
+import { Menu, X } from "lucide-react";
 
 interface NavbarProps {
 	authAction?: "signIn" | "signOut";
+	primaryAction?: "signIn" | "signOut" | "getStarted";
 }
 
-export default function Navbar({ authAction = "signIn" }: NavbarProps) {
+export default function Navbar({
+	authAction = "signIn",
+	primaryAction,
+}: NavbarProps) {
 	const pathname = usePathname();
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-	const isListingsActive = pathname === "/listings";
-	const isAgreementActive = pathname === "/agreement";
+	const isHomeActive = pathname === "/";
+	const isListingsActive = pathname.startsWith("/listings");
+	const isAgreementActive = pathname.startsWith("/agreement");
+
+	const actionType = primaryAction ?? authAction;
 
 	return (
 		<motion.header
 			initial={{ opacity: 0, y: -12 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-			className="w-full bg-[#f6f3ec]/90 border-b border-[#e8e3d6]/50 sticky top-0 z-40 backdrop-blur-md transition-shadow shadow-sm"
+			className="w-full bg-[#f6f3ec]/95 border-b border-[#e8e3d6]/60 sticky top-0 z-40 backdrop-blur-md transition-shadow shadow-xs"
 		>
-			<div className="max-w-310 mx-auto px-6 sm:px-10 py-5 sm:py-6 flex flex-wrap items-center justify-between gap-4">
+			<div className="max-w-[1240px] mx-auto px-6 sm:px-10 py-4 sm:py-5 flex items-center justify-between gap-4">
 				{/* Brand Logo */}
 				<Link
-					href="/listings"
-					className="font-serif text-[26px] font-semibold text-[#0e6b57] hover:opacity-85 transition-opacity inline-flex items-baseline gap-1.5"
+					href="/"
+					className="font-serif text-[24px] sm:text-[26px] font-semibold text-[#0e6b57] hover:opacity-85 transition-opacity inline-flex items-baseline gap-2"
 				>
 					<span>Rent_A_Basa</span>
+					<span className="text-[17px] sm:text-[18px] text-[#14231f] font-normal">
+						ভাড়া
+					</span>
 				</Link>
 
-				{/* Navigation Links */}
-				<nav className="flex flex-wrap items-center gap-5 sm:gap-7 text-[15px] font-medium text-[#14231f]">
+				{/* Desktop Navigation Links */}
+				<nav className="hidden md:flex items-center gap-6 lg:gap-8 text-[15px] font-medium text-[#14231f]">
 					<Link
 						href="/"
-						className="hover:text-[#0e6b57] transition-colors"
+						className={`transition-colors ${
+							isHomeActive
+								? "font-semibold text-[#0e6b57]"
+								: "hover:text-[#0e6b57]"
+						}`}
 					>
 						Home
 					</Link>
 					<Link
 						href="/listings"
-						className={`transition-all ${
+						className={`transition-colors ${
 							isListingsActive
 								? "font-semibold text-[#0e6b57]"
 								: "hover:text-[#0e6b57]"
@@ -51,7 +68,7 @@ export default function Navbar({ authAction = "signIn" }: NavbarProps) {
 					</Link>
 					<Link
 						href="/agreement"
-						className={`transition-all ${
+						className={`transition-colors ${
 							isAgreementActive
 								? "font-semibold text-[#0e6b57]"
 								: "hover:text-[#0e6b57]"
@@ -60,29 +77,31 @@ export default function Navbar({ authAction = "signIn" }: NavbarProps) {
 						Agreement
 					</Link>
 
-					{/* Reserved sections managed by other developer */}
+					{/* Reserved sections */}
 					<span
 						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
-						title="Managed by another developer"
+						title="Phase 8 Community module"
 					>
 						Community
 					</span>
 					<span
 						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
-						title="Managed by another developer"
+						title="Profile & verified tenancy records"
 					>
 						Profile
 					</span>
 
-					{authAction === "signIn" ? (
-						<Button
-							variant="dark"
-							size="default"
-							className="px-5 py-2.5 h-11 text-sm font-medium"
-						>
-							Sign in
-						</Button>
-					) : (
+					{actionType === "getStarted" ? (
+						<Link href="/listings">
+							<Button
+								variant="dark"
+								size="default"
+								className="px-6 py-2.5 h-11 text-sm font-medium rounded-full bg-[#14231f] hover:bg-[#233832] text-[#f6f3ec]"
+							>
+								Get started
+							</Button>
+						</Link>
+					) : actionType === "signOut" ? (
 						<Button
 							variant="dark"
 							size="default"
@@ -90,9 +109,87 @@ export default function Navbar({ authAction = "signIn" }: NavbarProps) {
 						>
 							Sign out
 						</Button>
+					) : (
+						<Button
+							variant="dark"
+							size="default"
+							className="px-5 py-2.5 h-11 text-sm font-medium"
+						>
+							Sign in
+						</Button>
 					)}
 				</nav>
+
+				{/* Mobile Hamburger Button */}
+				<button
+					type="button"
+					onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+					className="md:hidden p-2 text-[#14231f] hover:text-[#0e6b57] focus:outline-hidden"
+					aria-label="Toggle Navigation Menu"
+				>
+					{mobileMenuOpen ? (
+						<X className="w-6 h-6" />
+					) : (
+						<Menu className="w-6 h-6" />
+					)}
+				</button>
 			</div>
+
+			{/* Mobile Dropdown Menu */}
+			<AnimatePresence>
+				{mobileMenuOpen && (
+					<motion.div
+						initial={{ opacity: 0, height: 0 }}
+						animate={{ opacity: 1, height: "auto" }}
+						exit={{ opacity: 0, height: 0 }}
+						className="md:hidden border-t border-[#e8e3d6] bg-[#f6f3ec] px-6 py-4 flex flex-col gap-4 text-base font-medium"
+					>
+						<Link
+							href="/"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isHomeActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Home
+						</Link>
+						<Link
+							href="/listings"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isListingsActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Find a home
+						</Link>
+						<Link
+							href="/agreement"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isAgreementActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Agreement
+						</Link>
+
+						<div className="pt-2 border-t border-[#e8e3d6]/60">
+							<Link
+								href="/listings"
+								onClick={() => setMobileMenuOpen(false)}
+								className="block w-full text-center bg-[#0e6b57] text-white py-3 rounded-full font-semibold text-sm"
+							>
+								Get started
+							</Link>
+						</div>
+					</motion.div>
+				)}
+			</AnimatePresence>
 		</motion.header>
 	);
 }
