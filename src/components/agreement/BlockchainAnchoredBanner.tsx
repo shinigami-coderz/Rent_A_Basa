@@ -19,7 +19,7 @@ export function BlockchainAnchoredBanner({
     <motion.div
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 mb-8"
+      className="max-w-310 w-full mx-auto px-6 sm:px-10 mb-8"
     >
       <div className="bg-[#dcebe4] border border-[#0e6b57]/40 rounded-3xl p-6 flex flex-wrap items-center justify-between gap-4 shadow-xs">
         <div className="flex items-center gap-3.5">

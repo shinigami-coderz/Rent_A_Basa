@@ -69,7 +69,7 @@ export function TermRentCard({
               disabled={isLocked}
               value={durationMonths}
               onChange={(e) => onChangeField('durationMonths', Number(e.target.value))}
-              className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+              className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
             >
               <option value={12}>12 months</option>
               <option value={24}>24 months</option>
@@ -114,7 +114,7 @@ export function TermRentCard({
               onChange={(e) =>
                 onChangeField('rentDueDay', Number(e.target.value.replace(/\D/g, '')) || 5)
               }
-              className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+              className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
             >
               <option value="1st of month">1st of month</option>
               <option value="5th of month">5th of month</option>
@@ -131,7 +131,7 @@ export function TermRentCard({
               disabled={isLocked}
               value={paymentMethod}
               onChange={(e) => onChangeField('paymentMethod', e.target.value)}
-              className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+              className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
             >
               <option>Bank transfer</option>
               <option>bKash</option>
@@ -163,7 +163,7 @@ export function TermRentCard({
               onChange={(e) =>
                 onChangeField('noticePeriodDays', Number(e.target.value.replace(/\D/g, '')) || 60)
               }
-              className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+              className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
             >
               <option value="30 days">30 days</option>
               <option value="60 days">60 days</option>
