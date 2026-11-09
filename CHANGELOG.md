@@ -26,6 +26,8 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/components/agreement/`: Added `AddConditionDialog`, `ValidationAlertDialog`, and `PdfPreviewDialog` components replacing all native browser dialogs (`prompt()`, `alert()`) with styled React modals adhering to Rent_A_Basa brand design tokens.
+-   `src/services/agreementService.ts`: Implemented unique agreement isolation per property with automatic generation from listing metadata, per-house localStorage persistence, and isolated draft saving and EVM blockchain locking.
 -   `src/app/listings/[id]/`: Created dedicated Property View page (`page.tsx`) and streaming skeleton screen (`loading.tsx`) displaying comprehensive information for any listing card clicked by a visitor.
 -   `src/components/listings/`: Modular suite for listing detail view (`ListingDetailHeader`, `ListingDetailGallery`, `ListingDetailSpecs`, `ListingDetailAbout`, `ListingDetailAmenities`, `ListingDetailFinancials`, `ListingDetailSidebar`) in Rent_A_Basa brand language (`// design-gap`, `docs/09-UI-DESIGN-SPEC.md` §4).
 -   `src/components/listings/`: Modular component suite (`ListingsHeroHeader`, `ListingsFilterPanel`, `ListingsSearchSortBar`, `ActiveFilterChips`, `ListingsGrid`) decoupling the Property Listings page into maintainable, single-responsibility units.
@@ -56,12 +58,14 @@ in `Asia/Dhaka`.
 -   `docs/decisions.md` template for recording answered OWNER DECISIONS.
 
 ### Fixed
+-   Fixed layout shift and button row wrapping on the Rental Agreement page when saving drafts by enforcing `shrink-0 flex-nowrap` on the header action group, removing text insertion from the metadata badge row, converting the button to a self-contained "✓ Draft saved" feedback indicator, and adding a zero-layout-shift floating toast.
 -   Fixed skeleton loading on the Property View information page (`/listings/[id]`) by creating a pixel-accurate `ListingDetailSkeleton` component that precisely mirrors every element (breadcrumb nav, title, badge row, gallery hero with heart & counter skeletons, thumbnail strip, 6 specification sub-cards, description & highlight tags, 8 amenity cards, 4 financial term blocks, and sticky action sidebar with landlord profile and trust checklist) for both SSR streaming (`loading.tsx`) and client hydration, eliminating cumulative layout shift (CLS = 0).
 -   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
 -   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
 -   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
 
 ### Changed
+-   Refactored the Rental Agreement page (`/agreement`) and its modular component suite (`AgreementHeader`, `PartiesCard`, `PropertyCard`, `TermRentCard`, `RentIncrementCard`, `UtilitiesRulesCard`, `ConditionsCard`, `AgreementSummaryCard`, `loading.tsx`) to match the `Agreement.dc.html` design mockup in exact typography (Fraunces serif 24px headings, natural-case #3b4a45 labels, 13px/15px font hierarchy), 32px rounded card surfaces, 1240px container width, and integrated dynamic `propertyId` search param auto-population connecting listings to agreement drafting.
 -   Standardized frontend component folder architecture into clean, dedicated domain directories (`src/components/layout/`, `src/components/listings/`, `src/components/agreement/`, and `src/components/ui/`), added barrel `index.ts` files for each directory, moved `Navbar` and `Footer` into `src/components/layout/`, colocated `ViewportCard` into `src/components/listings/`, removed unused legacy `ruixen/` folder, and updated all imports across the app to use clean module paths.
 -   `src/app/page.tsx`: redirects to `/listings` while respecting scope boundaries (Landing page reserved for another developer).
 -   `src/app/globals.css`: configured theme tokens (background `#f6f3ec`, ink `#14231f`, brand green `#0e6b57`, amber `#e0a030`) per `docs/09-UI-DESIGN-SPEC.md`.
@@ -79,6 +83,7 @@ in `Asia/Dhaka`.
 ## [0.2.0-docs] — 2026-11-09
 
 ### Fixed
+-   Fixed layout shift and button row wrapping on the Rental Agreement page when saving drafts by enforcing `shrink-0 flex-nowrap` on the header action group, removing text insertion from the metadata badge row, converting the button to a self-contained "✓ Draft saved" feedback indicator, and adding a zero-layout-shift floating toast.
 -   Fixed skeleton loading on the Property View information page (`/listings/[id]`) by creating a pixel-accurate `ListingDetailSkeleton` component that precisely mirrors every element (breadcrumb nav, title, badge row, gallery hero with heart & counter skeletons, thumbnail strip, 6 specification sub-cards, description & highlight tags, 8 amenity cards, 4 financial term blocks, and sticky action sidebar with landlord profile and trust checklist) for both SSR streaming (`loading.tsx`) and client hydration, eliminating cumulative layout shift (CLS = 0).
 -   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
 -   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
