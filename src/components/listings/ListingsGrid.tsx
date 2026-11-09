@@ -3,7 +3,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { PlaceCardSkeleton } from '@/components/ui/card-22';
-import { ViewportCard } from '@/components/ViewportCard';
+import { ViewportCard } from './ViewportCard';
 import { WheelPagination } from '@/components/ui/wheel-pagination';
 import { Listing } from '@/types';
 

@@ -49,7 +49,7 @@ export function RentIncrementCard({
 
         {/* Segmented Control with Framer Motion spring tab */}
         <div
-          className="flex gap-1 bg-[#f6f3ec] rounded-full p-1.5 max-w-[460px] mb-6 select-none relative"
+          className="flex gap-1 bg-[#f6f3ec] rounded-full p-1.5 max-w-115 mb-6 select-none relative"
           role="radiogroup"
           aria-label="Rent increment type"
         >
@@ -122,7 +122,7 @@ export function RentIncrementCard({
                 disabled={isLocked}
                 value={repeatEveryMonths}
                 onChange={(e) => onChangeField('repeatEveryMonths', Number(e.target.value))}
-                className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+                className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
               >
                 <option value={6}>6 months</option>
                 <option value={12}>12 months</option>

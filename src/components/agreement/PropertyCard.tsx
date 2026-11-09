@@ -72,7 +72,7 @@ export function PropertyCard({
               disabled={isLocked}
               value={propertyType}
               onChange={(e) => onChangeField('propertyType', e.target.value)}
-              className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+              className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
             >
               <option>Flat</option>
               <option>Room</option>
@@ -90,7 +90,7 @@ export function PropertyCard({
               disabled={isLocked}
               value={bedrooms}
               onChange={(e) => onChangeField('bedrooms', e.target.value)}
-              className="w-full text-[15px] px-4 py-3 h-[48px] rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
+              className="w-full text-[15px] px-4 py-3 h-12 rounded-[14px] border border-[#e1dbc9] bg-white text-[#14231f] disabled:bg-[#f6f3ec] focus:outline-none focus:border-[#0e6b57] cursor-pointer"
             >
               <option value="1">1</option>
               <option value="2">2</option>

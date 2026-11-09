@@ -58,7 +58,7 @@ export function ViewportCard(props: ViewportCardProps) {
   }, [shouldRenderCard]);
 
   return (
-    <div ref={containerRef} className="h-full min-h-[460px]">
+    <div ref={containerRef} className="h-full min-h-115">
       {shouldRenderCard ? (
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.98 }}

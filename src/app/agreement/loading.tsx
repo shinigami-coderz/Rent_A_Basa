@@ -1,5 +1,4 @@
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
+import { Navbar, Footer } from '@/components/layout';
 
 /**
  * Agreement Loading Screen (Skeleton)
@@ -10,7 +9,7 @@ export default function AgreementLoading() {
     <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
       <Navbar authAction="signIn" />
 
-      <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
+      <main className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
         {/* Header Skeleton */}
         <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
           <div>

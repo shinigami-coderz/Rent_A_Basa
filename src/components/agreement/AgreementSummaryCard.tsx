@@ -31,13 +31,13 @@ export function AgreementSummaryCard({
   saveStatusMessage,
 }: AgreementSummaryCardProps) {
   return (
-    <aside className="w-full md:w-[340px] shrink-0 sticky top-24 flex flex-col gap-5">
+    <aside className="w-full md:w-85 shrink-0 sticky top-24 flex flex-col gap-5">
       {/* Summary Overview Card */}
       <motion.div
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.2 }}
-        className="bg-[#14231f] text-[#f6f3ec] rounded-[32px] p-8 shadow-sm"
+        className="bg-[#14231f] text-[#f6f3ec] rounded-4xl p-8 shadow-sm"
       >
         <div className="flex justify-between items-center mb-5">
           <h3 className="font-serif text-[22px] font-semibold text-[#f6f3ec]">Summary</h3>
@@ -97,7 +97,7 @@ export function AgreementSummaryCard({
         initial={{ opacity: 0, x: 20 }}
         animate={{ opacity: 1, x: 0 }}
         transition={{ duration: 0.5, delay: 0.25 }}
-        className="bg-white border border-[#e8e3d6] rounded-[32px] p-8 shadow-sm"
+        className="bg-white border border-[#e8e3d6] rounded-4xl p-8 shadow-sm"
       >
         <div className="flex items-center gap-3 mb-3.5">
           <Lock className="w-5 h-5 text-[#C98A1B]" />

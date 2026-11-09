@@ -1,18 +1,18 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-
-import { AgreementHeader } from '@/components/agreement/AgreementHeader';
-import { BlockchainAnchoredBanner } from '@/components/agreement/BlockchainAnchoredBanner';
-import { PartiesCard } from '@/components/agreement/PartiesCard';
-import { PropertyCard } from '@/components/agreement/PropertyCard';
-import { TermRentCard } from '@/components/agreement/TermRentCard';
-import { RentIncrementCard } from '@/components/agreement/RentIncrementCard';
-import { UtilitiesRulesCard } from '@/components/agreement/UtilitiesRulesCard';
-import { ConditionsCard } from '@/components/agreement/ConditionsCard';
-import { AgreementSummaryCard } from '@/components/agreement/AgreementSummaryCard';
+import { Navbar, Footer } from '@/components/layout';
+import {
+  AgreementHeader,
+  BlockchainAnchoredBanner,
+  PartiesCard,
+  PropertyCard,
+  TermRentCard,
+  RentIncrementCard,
+  UtilitiesRulesCard,
+  ConditionsCard,
+  AgreementSummaryCard,
+} from '@/components/agreement';
 
 import { agreementService, initialAgreementState } from '@/services/agreementService';
 import { RentalAgreementState } from '@/types';
@@ -179,9 +179,9 @@ export default function AgreementPage() {
       />
 
       {/* Main Content Layout: Form Left, Sticky Summary Right */}
-      <div className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pb-28 flex flex-wrap md:flex-nowrap gap-8 items-start flex-1">
+      <div className="max-w-310 w-full mx-auto px-6 sm:px-10 pb-28 flex flex-wrap md:flex-nowrap gap-8 items-start flex-1">
         {/* Left Form Column (Cards 1 to 6) */}
-        <div className="flex-1 min-w-0 md:min-w-[560px] flex flex-col gap-7">
+        <div className="flex-1 min-w-0 md:min-w-140 flex flex-col gap-7">
           <PartiesCard
             isLocked={isLocked}
             landlordName={agreement.landlordName}

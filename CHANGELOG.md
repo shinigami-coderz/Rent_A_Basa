@@ -54,10 +54,12 @@ in `Asia/Dhaka`.
 -   `docs/decisions.md` template for recording answered OWNER DECISIONS.
 
 ### Fixed
--   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchpriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
+-   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
+-   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
 -   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
 
 ### Changed
+-   Standardized frontend component folder architecture into clean, dedicated domain directories (`src/components/layout/`, `src/components/listings/`, `src/components/agreement/`, and `src/components/ui/`), added barrel `index.ts` files for each directory, moved `Navbar` and `Footer` into `src/components/layout/`, colocated `ViewportCard` into `src/components/listings/`, removed unused legacy `ruixen/` folder, and updated all imports across the app to use clean module paths.
 -   `src/app/page.tsx`: redirects to `/listings` while respecting scope boundaries (Landing page reserved for another developer).
 -   `src/app/globals.css`: configured theme tokens (background `#f6f3ec`, ink `#14231f`, brand green `#0e6b57`, amber `#e0a030`) per `docs/09-UI-DESIGN-SPEC.md`.
 -   `eslint.config.mjs`: configured to ignore `docs/**` mockup reference scripts.
@@ -74,7 +76,8 @@ in `Asia/Dhaka`.
 ## [0.2.0-docs] — 2026-11-09
 
 ### Fixed
--   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchpriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
+-   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
+-   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
 -   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
 
 ### Changed

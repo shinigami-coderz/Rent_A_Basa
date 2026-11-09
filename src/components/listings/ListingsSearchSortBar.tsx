@@ -54,7 +54,7 @@ export function ListingsSearchSortBar({
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search by area or keyword"
-            className="text-[14px] pl-11 pr-5 py-3 h-[46px] rounded-full border-[#e1dbc9] bg-white shadow-2xs w-full"
+            className="text-[14px] pl-11 pr-5 py-3 h-11.5 rounded-full border-[#e1dbc9] bg-white shadow-2xs w-full"
           />
         </div>
 
@@ -66,7 +66,7 @@ export function ListingsSearchSortBar({
             onChange={(e) =>
               onSortChange(e.target.value as 'newest' | 'rent-asc' | 'rent-desc')
             }
-            className="text-[14px] px-4 py-2.5 h-[46px] rounded-full border border-[#e1dbc9] bg-white text-[#14231f] focus:outline-none focus:border-[#0e6b57] cursor-pointer shadow-2xs font-medium"
+            className="text-[14px] px-4 py-2.5 h-11.5 rounded-full border border-[#e1dbc9] bg-white text-[#14231f] focus:outline-none focus:border-[#0e6b57] cursor-pointer shadow-2xs font-medium"
           >
             <option value="newest">Newest first</option>
             <option value="rent-asc">Rent: low to high</option>

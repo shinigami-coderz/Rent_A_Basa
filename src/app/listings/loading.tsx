@@ -1,5 +1,4 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { Navbar, Footer } from "@/components/layout";
 import { PlaceCardSkeleton } from "@/components/ui/card-22";
 
 /**
@@ -11,7 +10,7 @@ export default function ListingsLoading() {
 		<div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
 			<Navbar authAction="signIn" />
 
-			<main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
+			<main className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
 				{/* Hero Header Skeleton */}
 				<div className="mb-8">
 					{/* Badge Skeleton */}
@@ -110,8 +109,8 @@ export default function ListingsLoading() {
 						<div className="h-5 w-28 rounded-full bg-[#efeadd] animate-shimmer" />
 					</div>
 					<div className="flex flex-wrap gap-3 items-center w-full sm:w-auto">
-						<div className="w-full sm:w-[320px] h-[46px] rounded-full bg-white border border-[#e1dbc9] animate-shimmer" />
-						<div className="w-36 h-[46px] rounded-full bg-white border border-[#e1dbc9] animate-shimmer" />
+						<div className="w-full sm:w-[320px] h-11.5 rounded-full bg-white border border-[#e1dbc9] animate-shimmer" />
+						<div className="w-36 h-11.5 rounded-full bg-white border border-[#e1dbc9] animate-shimmer" />
 					</div>
 				</section>
 

@@ -21,7 +21,7 @@ const Checkbox = React.forwardRef<HTMLInputElement, CheckboxProps>(
           type="checkbox"
           id={id}
           ref={ref}
-          className="w-[18px] h-[18px] accent-[#0e6b57] mt-0.5 cursor-pointer rounded"
+          className="w-4.5 h-4.5 accent-[#0e6b57] mt-0.5 cursor-pointer rounded"
           {...props}
         />
         {(label || sublabel) && (
