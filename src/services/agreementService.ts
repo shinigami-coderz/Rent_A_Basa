@@ -1,0 +1,135 @@
+import { RentalAgreementState } from '@/types';
+
+export const initialAgreementState: RentalAgreementState = {
+  landlordName: 'Mr. Karim',
+  landlordPhone: '+880 1XXX-XXXXXX',
+  landlordEmail: 'karim@example.com',
+  tenantName: 'Rafiq Hasan',
+  tenantPhone: '+880 1XXX-XXXXXX',
+  tenantEmail: 'rafiq@example.com',
+
+  propertyAddress: 'Flat 4B, House 12, Road 5, Dhanmondi, Dhaka',
+  floorUnit: '4B',
+  propertyType: 'Flat',
+  bedrooms: '3',
+
+  startDate: '2026-11-01',
+  durationMonths: 24,
+  monthlyRent: 28000,
+  securityDeposit: 56000,
+  rentDueDay: 5,
+  paymentMethod: 'Bank transfer',
+  lateFeePerDay: 100,
+  noticePeriodDays: 60,
+
+  incrementType: 'fixed',
+  increaseAmount: 1500,
+  increasePercentage: 5,
+  repeatEveryMonths: 12,
+  firstIncreaseDate: '2027-11-01',
+  rentCap: null,
+
+  utilities: {
+    water: true,
+    gas: false,
+    electricity: false,
+    internet: false,
+    serviceCharge: true,
+  },
+  houseRules: {
+    petsAllowed: false,
+    sublettingAllowed: false,
+    visitorsOvernight: true,
+    smokingAllowed: false,
+  },
+  additionalNotes: '',
+
+  conditions: [
+    {
+      id: 'c-1',
+      stage: 'before_move_in',
+      title: 'Deposit received',
+      description: 'The tenant pays the security deposit before getting the keys.',
+      required: true,
+      accepted: true,
+    },
+    {
+      id: 'c-2',
+      stage: 'before_move_in',
+      title: 'Move-in condition log signed',
+      description: 'Both parties confirm the timestamped photos of the flat.',
+      required: true,
+      accepted: true,
+    },
+    {
+      id: 'c-3',
+      stage: 'before_move_in',
+      title: 'Identity verified',
+      description: 'Both parties complete verification on the platform.',
+      required: true,
+      accepted: true,
+    },
+    {
+      id: 'c-4',
+      stage: 'during_tenancy',
+      title: 'Pay rent by the due date',
+      description: 'Late fees apply after the due day.',
+      required: true,
+      accepted: true,
+    },
+    {
+      id: 'c-5',
+      stage: 'during_tenancy',
+      title: 'No structural changes',
+      description: 'Any change needs written approval from the landlord.',
+      required: true,
+      accepted: true,
+    },
+    {
+      id: 'c-6',
+      stage: 'during_tenancy',
+      title: 'Report damage promptly',
+      description: 'Log maintenance issues in the app within 48 hours.',
+      required: true,
+      accepted: true,
+    },
+  ],
+
+  isAcknowledged: false,
+  landlordSigned: true,
+  tenantSigned: false,
+  isLocked: false,
+};
+
+/**
+ * Service to handle Rental Agreement lifecycle (drafting, validation, finalizing).
+ * Ready to connect with backend endpoints & smart contract relayer.
+ */
+class AgreementService {
+  private agreement: RentalAgreementState = { ...initialAgreementState };
+
+  async getAgreement(): Promise<RentalAgreementState> {
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    return { ...this.agreement };
+  }
+
+  async saveDraft(data: Partial<RentalAgreementState>): Promise<{ success: boolean }> {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    this.agreement = { ...this.agreement, ...data };
+    return { success: true };
+  }
+
+  async finalizeAndLock(data: RentalAgreementState): Promise<{ success: boolean; txHash: string }> {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const txHash = '0x' + Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    this.agreement = {
+      ...data,
+      isLocked: true,
+      tenantSigned: true,
+      blockchainTxHash: txHash,
+    };
+    return { success: true, txHash };
+  }
+}
+
+export const agreementService = new AgreementService();
