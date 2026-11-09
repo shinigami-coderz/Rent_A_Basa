@@ -18,5 +18,9 @@ with every exit criterion marked Met / Not met / Not run.
 Step 5: If any criterion is not met, set STATUS to Blocked or Needs
 owner input; do not start the next phase.
 
-Step 6: Update `AGENTS.md` command list and `docs/open-questions.md` if
+Step 6: Run the `update-changelog` workflow so every change in the phase
+has a `CHANGELOG.md` entry; confirm items needing human review
+(`docs/15-DEVELOPER-RULES.md` §8) are flagged.
+
+Step 7: Update `AGENTS.md` command list and `docs/open-questions.md` if
 anything changed.

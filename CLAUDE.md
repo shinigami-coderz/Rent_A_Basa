@@ -9,6 +9,8 @@
 - Use plan mode for each new phase and for any change touching
   agreements, signing, hashing, contracts, wallets or the deduction
   workflow.
+- Follow `docs/15-DEVELOPER-RULES.md`; add a `CHANGELOG.md` entry under
+  `[Unreleased]` for every change.
 - Run the relevant tests after every meaningful change; show the real
   output, not a summary.
 - Scoped rules are in `.agents/rules/*.md`; read the matching one before
