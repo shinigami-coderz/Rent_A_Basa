@@ -2,7 +2,7 @@
 
 ## Instructions to the coding agent
 
-You are implementing Bhara (ভাড়া), the Rental Agreement and Deposit
+You are implementing Rent_A_Basa (ভাড়া), the Rental Agreement and Deposit
 Tracker described in this documentation.
 
 ### Mandatory behavior
@@ -40,23 +40,26 @@ Tracker described in this documentation.
 | D1 | Hosting target and domain | Local Docker Compose only until chosen |
 | D2 | Blockchain network (local Hardhat / public testnet / private chain) and relayer funding | Local Hardhat for dev; private chain for demo |
 | D3 | AI provider (Gemini vs OpenAI) and budget | Adapter with one provider selected after Phase 1 verification |
-| D4 | "Verified" meaning for users and listings, and the method | Manual admin review; label "Verified by Bhara admin" with criteria shown |
+| D4 | "Verified" meaning for users and listings, and the method | Manual admin review; label "Verified by Rent_A_Basa admin" with criteria shown |
 | D5 | Login method (email only vs phone OTP) and SMS provider | Email + password |
 | D6 | Payment recording methods and whether any gateway is ever integrated | Record-only; no gateway |
-| D7 | Include the Community module (not in proposal) | Defer to the last phase |
+| D7 | Community module timing (it is designed and in scope) | Build in Phase 8, after the core flow |
 | D8 | Paisa support and percentage-rounding rule | Whole taka stored as `numeric(12,2)`; round to nearest taka |
 | D9 | Data retention/deletion policy and legal review | Draft policy; flag for legal review |
 | D10 | Object storage choice (S3-compatible vs Cloudinary) | S3-compatible (MinIO locally) |
 | D11 | Email provider | Mail catcher in dev; provider TBD |
 | D12 | Scope of the Sublet/Room types for agreements | Same agreement form for all types |
 | D13 | Landlord applying with tenant requests: who can post tenant requests | Tenants only |
+| D14 | Community extras named on the design portal: "dispute mediation resources" and "landlord peer reviews" | Not built; only chat and notices |
+| D15 | Nav for signed-out users, and where landlords find "List a property" (removed from nav) | Redirect to sign-in; button on Listings and landlord dashboard |
 
 ## Phase 0 --- Discovery and decisions
 
 Tasks: inspect repo and environment; read all docs; list conflicts and
-gaps (e.g. "Pay now", Community, "Identity verified" condition);
+gaps (e.g. "Pay now", Community extras, "Identity verified"
+condition, stale PNG branding/nav, missing "List a property" nav link);
 record in `docs/host-discovery.md` and `docs/open-questions.md`; ask the
-owner D1–D13.
+owner D1–D15.
 
 Exit criteria: decisions recorded or defaults confirmed; no conflicts
 unresolved that block Phase 1–2.
@@ -142,8 +145,8 @@ Tasks: PDF dispute timeline with integrity status and Bangla fonts;
 admin consoles (verification, templates, audit, AI jobs); security
 review against `11-SECURITY-PRIVACY-COMPLIANCE.md`; load and rate-limit
 review; backup/restore drill; user guide, design document, contract
-template docs, AI evaluation results; optional Community module if D7
-approved.
+template docs, AI evaluation results; Community module (chat and notices only unless D14 says
+otherwise).
 
 Exit criteria: all acceptance criteria in `02-REQUIREMENTS.md` pass;
 restore drill passes with integrity still `verified`; owner approves

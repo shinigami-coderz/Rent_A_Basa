@@ -26,7 +26,7 @@ listing reads) and RBAC/ownership checks. Use consistent error format
 | Deductions | `POST /tenancies/:id/deductions`, `PUT /deductions/:id/items`, `POST /deductions/:id/propose`, `POST /items/:id/respond`, `POST /deductions/:id/sign` | Total ≤ deposit |
 | Export | `POST /tenancies/:id/export`, `GET /exports/:id` | PDF with integrity status |
 | Notifications | `GET /notifications`, `PATCH /notifications/:id/read`, `GET/PUT /me/notification-settings` | |
-| Community (opt.) | `GET /communities/:id`, `GET/POST /channels/:id/messages`, `GET/POST /communities/:id/notices` (admin post) | Owner decision |
+| Community (Phase 8) | `GET /communities/:id`, `GET/POST /channels/:id/messages`, `GET/POST /communities/:id/notices` (admin post); add message/notice report + admin removal | Peer reviews and mediation resources need D14 |
 | Admin | `GET /admin/users`, `PATCH /admin/verification/:id`, `PATCH /admin/listings/:id/verify`, `CRUD /admin/templates`, `GET /admin/audit`, `GET /admin/ai-jobs` | |
 
 Idempotency: state-changing POSTs for payments, signatures and chain

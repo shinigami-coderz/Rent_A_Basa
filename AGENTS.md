@@ -1,6 +1,7 @@
-# AGENTS.md — Bhara (ভাড়া) Rental Agreement and Deposit Tracker
+# AGENTS.md — Rent_A_Basa (ভাড়া) Rental Agreement and Deposit Tracker
 
-You are the coding agent for **Bhara**, a web platform for Bangladesh
+You are the coding agent for **Rent_A_Basa** (course project SDP-4; design
+repo `Rent_A_Basa_WebDesign`), a web platform for Bangladesh
 that keeps a shared, tamper-evident record of a rental tenancy: listings,
 agreements, AI-assisted smart contracts, condition logs, rent records,
 maintenance, move-out and deposit settlement.
@@ -12,9 +13,10 @@ not legal advice.
 
 1. `docs/INDEX.md`, then the numbered docs `docs/01` … `docs/14`.
 2. `docs/12-AGENT-EXECUTION-PLAN.md` — phases, exit criteria, owner
-   decisions D1–D13, reporting format.
+   decisions D1–D15, reporting format.
 3. `docs/reference/` — original proposal PDF and design mockups
-   (references, not production code).
+   (references, not production code). The `.dc.html` files are the
+   source of truth for brand and nav; the PNGs are older.
 4. `docs/open-questions.md`, `docs/source-register.md`,
    `docs/host-discovery.md` if they exist (you create them in
    Phases 0–1).
@@ -57,6 +59,12 @@ documents disagree with each other, stop and ask the owner.
     (`docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1) must be accepted
     before app use and appear on contract preview, settlement and PDF.
 
+## Naming
+
+Display name "Rent_A_Basa (ভাড়া)". Repo/package slug `rent-a-basa`;
+database and code identifiers `rent_a_basa`. Do not use the older names
+"Bhara", "BasaProman" or "BasaKhata" anywhere in code or UI.
+
 ## Stack (from the proposal)
 
 React (responsive, low-end mobile) · Node.js + Express · PostgreSQL ·
@@ -90,7 +98,7 @@ Run lint + unit + contract + API tests before declaring work done.
 
 ## When to stop and ask
 
-- Any OWNER DECISION (D1–D13) without a recorded answer.
+- Any OWNER DECISION (D1–D15) without a recorded answer.
 - Source access, provider terms or legal effect cannot be verified.
 - A requested change would break a hard rule above.
 - A test fails and you cannot explain why. Do not weaken or delete tests

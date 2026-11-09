@@ -1,6 +1,6 @@
 ---
 name: source-verification
-description: Use before integrating any external dependency in Bhara (AI provider and model, blockchain network or RPC, storage, email, ID verification, payment-related or legal claim). Verifies from official docs and records provenance instead of relying on memory.
+description: Use before integrating any external dependency in Rent_A_Basa (AI provider and model, blockchain network or RPC, storage, email, ID verification, payment-related or legal claim). Verifies from official docs and records provenance instead of relying on memory.
 ---
 
 # Source verification

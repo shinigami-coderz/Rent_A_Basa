@@ -1,6 +1,6 @@
 ---
 name: rent-schedule-check
-description: Use when implementing or changing rent schedule generation, rent increment rules (never, fixed amount, percentage, cap), late fees or payment status in Bhara. Ensures deterministic, tested money maths.
+description: Use when implementing or changing rent schedule generation, rent increment rules (never, fixed amount, percentage, cap), late fees or payment status in Rent_A_Basa. Ensures deterministic, tested money maths.
 ---
 
 # Rent schedule check

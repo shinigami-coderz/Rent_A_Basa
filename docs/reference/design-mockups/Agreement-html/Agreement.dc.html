@@ -1,0 +1,2082 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<title>Rent_A_Basa – Agreement</title>
+		<script src="./vendor/react.js"></script>
+		<script src="./vendor/react-dom.js"></script>
+		<script src="./support.js"></script>
+	</head>
+	<body>
+		<x-dc>
+			<helmet>
+				<link rel="preconnect" href="https://fonts.googleapis.com" />
+				<link
+					href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&amp;family=Inter:wght@400;500;600&amp;display=swap"
+					rel="stylesheet"
+				/>
+				<style>
+					body {
+						margin: 0;
+					}
+					a {
+						color: inherit;
+						text-decoration: none;
+					}
+					a:hover {
+						opacity: 0.85;
+					}
+				</style>
+			</helmet>
+			<div
+				style="
+					font-family: Inter, sans-serif;
+					color: #14231f;
+					background: #f6f3ec;
+					line-height: 1.6;
+				"
+			>
+				<div
+					style="
+						max-width: 1240px;
+						margin: 0 auto;
+						padding: 30px 40px;
+						display: flex;
+						flex-wrap: wrap;
+						align-items: center;
+						justify-content: space-between;
+						gap: 16px;
+					"
+				>
+					<a
+						href="../Landing page-html/Main.dc.html"
+						style="font-family:Fraunces,serif;font-size:26px;font-weight:600;color:{{accent}};text-decoration:none"
+						>Rent_A_Basa
+						<span style="font-size: 18px; color: #14231f"
+							>ভাড়া</span
+						></a
+					>
+					<div
+						style="
+							display: flex;
+							flex-wrap: wrap;
+							gap: 28px;
+							align-items: center;
+							font-size: 15px;
+						"
+					>
+						<a href="../Landing page-html/Main.dc.html">Home</a
+						><a href="../Listings-html/Listings.dc.html"
+							>Find a home</a
+						><a href="Agreement.dc.html" style="font-weight: 600"
+							>Agreement</a
+						><a href="../Community-html/Community.dc.html"
+							>Community</a
+						><a href="../Profile-html/Profile.dc.html">Profile</a
+						><a
+							href="../Profile-html/Profile.dc.html"
+							style="
+								background: #14231f;
+								color: #f6f3ec;
+								padding: 12px 22px;
+								border-radius: 999px;
+							"
+							>Sign out</a
+						>
+					</div>
+				</div>
+
+				<div
+					style="
+						max-width: 1240px;
+						margin: 0 auto;
+						padding: 32px 40px 40px;
+					"
+				>
+					<h1
+						style="
+							font-family: Fraunces, serif;
+							font-weight: 600;
+							font-size: clamp(34px, 4.4vw, 52px);
+							line-height: 1.1;
+							margin: 0 0 10px;
+							letter-spacing: -0.01em;
+						"
+					>
+						Rental agreement
+					</h1>
+					<div style="color: #52625c; font-size: 17px">
+						Fill in the terms together. Everything locks when you
+						finalize.
+					</div>
+				</div>
+
+				<div
+					style="
+						max-width: 1240px;
+						margin: 0 auto;
+						padding: 0 40px 120px;
+						display: flex;
+						flex-wrap: wrap;
+						gap: 32px;
+						align-items: flex-start;
+					"
+				>
+					<div
+						style="
+							flex: 1 1 560px;
+							min-width: 0;
+							display: flex;
+							flex-direction: column;
+							gap: 28px;
+						"
+					>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 40px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 16px;
+									align-items: center;
+									margin-bottom: 28px;
+								"
+							>
+								<div
+									style="
+										width: 40px;
+										height: 40px;
+										border-radius: 50%;
+										background: #dcebe4;
+										color: #0b5a49;
+										font-weight: 600;
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										flex: none;
+									"
+								>
+									1
+								</div>
+								<div>
+									<div
+										style="
+											font-family: Fraunces, serif;
+											font-size: 24px;
+											font-weight: 600;
+											line-height: 1.2;
+										"
+									>
+										Parties
+									</div>
+									<div
+										style="font-size: 14px; color: #52625c"
+									>
+										Who is signing this agreement
+									</div>
+								</div>
+							</div>
+							<div
+								style="
+									display: grid;
+									grid-template-columns: repeat(
+										auto-fit,
+										minmax(230px, 1fr)
+									);
+									gap: 20px;
+								"
+							>
+								<div>
+									<label
+										for="l1"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Landlord name</label
+									><input
+										id="l1"
+										type="text"
+										value="Mr. Karim"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="l2"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Landlord phone</label
+									><input
+										id="l2"
+										type="text"
+										value="+880 1XXX-XXXXXX"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="t1"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Tenant name</label
+									><input
+										id="t1"
+										type="text"
+										value="Rafiq Hasan"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="t2"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Tenant phone</label
+									><input
+										id="t2"
+										type="text"
+										value="+880 1XXX-XXXXXX"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="l3"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Landlord email</label
+									><input
+										id="l3"
+										type="email"
+										value="karim@example.com"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="t3"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Tenant email</label
+									><input
+										id="t3"
+										type="email"
+										value="rafiq@example.com"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+							</div>
+						</div>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 40px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 16px;
+									align-items: center;
+									margin-bottom: 28px;
+								"
+							>
+								<div
+									style="
+										width: 40px;
+										height: 40px;
+										border-radius: 50%;
+										background: #dcebe4;
+										color: #0b5a49;
+										font-weight: 600;
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										flex: none;
+									"
+								>
+									2
+								</div>
+								<div>
+									<div
+										style="
+											font-family: Fraunces, serif;
+											font-size: 24px;
+											font-weight: 600;
+											line-height: 1.2;
+										"
+									>
+										Property
+									</div>
+									<div
+										style="font-size: 14px; color: #52625c"
+									>
+										The home being rented
+									</div>
+								</div>
+							</div>
+							<div
+								style="
+									display: grid;
+									grid-template-columns: repeat(
+										auto-fit,
+										minmax(230px, 1fr)
+									);
+									gap: 20px;
+								"
+							>
+								<div>
+									<label
+										for="a1"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Property address</label
+									><input
+										id="a1"
+										type="text"
+										value="Flat 4B, House 12, Road 5, Dhanmondi, Dhaka"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="a2"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Floor / unit</label
+									><input
+										id="a2"
+										type="text"
+										value="4B"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="a3"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Property type</label
+									><select
+										id="a3"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option selected="">Flat</option>
+										<option>Room</option>
+										<option>Duplex</option>
+									</select>
+								</div>
+								<div>
+									<label
+										for="a4"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Bedrooms</label
+									><select
+										id="a4"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option>1</option>
+										<option>2</option>
+										<option selected="">3</option>
+										<option>4+</option>
+									</select>
+								</div>
+							</div>
+						</div>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 40px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 16px;
+									align-items: center;
+									margin-bottom: 28px;
+								"
+							>
+								<div
+									style="
+										width: 40px;
+										height: 40px;
+										border-radius: 50%;
+										background: #dcebe4;
+										color: #0b5a49;
+										font-weight: 600;
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										flex: none;
+									"
+								>
+									3
+								</div>
+								<div>
+									<div
+										style="
+											font-family: Fraunces, serif;
+											font-size: 24px;
+											font-weight: 600;
+											line-height: 1.2;
+										"
+									>
+										Term and rent
+									</div>
+									<div
+										style="font-size: 14px; color: #52625c"
+									>
+										Dates, rent and payment rules
+									</div>
+								</div>
+							</div>
+							<div
+								style="
+									display: grid;
+									grid-template-columns: repeat(
+										auto-fit,
+										minmax(230px, 1fr)
+									);
+									gap: 20px;
+								"
+							>
+								<div>
+									<label
+										for="r1"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Start date</label
+									><input
+										id="r1"
+										type="date"
+										value="2026-11-01"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="r2"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Duration</label
+									><select
+										id="r2"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option>12 months</option>
+										<option selected="">24 months</option>
+										<option>36 months</option>
+									</select>
+								</div>
+								<div>
+									<label
+										for="r3"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Monthly rent (৳)</label
+									><input
+										id="r3"
+										type="text"
+										value="28000"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="r4"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Security deposit (৳)</label
+									><input
+										id="r4"
+										type="text"
+										value="56000"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="r5"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Rent due on</label
+									><select
+										id="r5"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option>1st of month</option>
+										<option selected="">
+											5th of month
+										</option>
+										<option>10th of month</option>
+									</select>
+								</div>
+								<div>
+									<label
+										for="r6"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Payment method</label
+									><select
+										id="r6"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option selected="">
+											Bank transfer
+										</option>
+										<option>bKash</option>
+										<option>Cash with receipt</option>
+									</select>
+								</div>
+								<div>
+									<label
+										for="r7"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Late fee (৳ per day)</label
+									><input
+										id="r7"
+										type="text"
+										value="100"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="r8"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Notice period to vacate</label
+									><select
+										id="r8"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option>30 days</option>
+										<option selected="">60 days</option>
+										<option>90 days</option>
+									</select>
+								</div>
+							</div>
+						</div>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 40px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 16px;
+									align-items: center;
+									margin-bottom: 28px;
+								"
+							>
+								<div
+									style="
+										width: 40px;
+										height: 40px;
+										border-radius: 50%;
+										background: #dcebe4;
+										color: #0b5a49;
+										font-weight: 600;
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										flex: none;
+									"
+								>
+									4
+								</div>
+								<div>
+									<div
+										style="
+											font-family: Fraunces, serif;
+											font-size: 24px;
+											font-weight: 600;
+											line-height: 1.2;
+										"
+									>
+										Rent increment
+									</div>
+									<div
+										style="font-size: 14px; color: #52625c"
+									>
+										Set it to never, or to any amount
+									</div>
+								</div>
+							</div>
+							<div
+								style="
+									display: flex;
+									gap: 4px;
+									background: #f6f3ec;
+									border-radius: 999px;
+									padding: 4px;
+									max-width: 460px;
+									margin-bottom: 24px;
+								"
+								role="radiogroup"
+								aria-label="Rent increment type"
+							>
+								<div
+									style="
+										flex: 1;
+										text-align: center;
+										padding: 12px 8px;
+										border-radius: 999px;
+										font-size: 14px;
+										font-weight: 600;
+										cursor: pointer;
+										background: transparent;
+										color: #14231f;
+									"
+								>
+									Never
+								</div>
+								<div
+									style="flex:1;text-align:center;padding:12px 8px;border-radius:999px;font-size:14px;font-weight:600;cursor:pointer;background:{{accent}};color:#fff"
+								>
+									Fixed amount
+								</div>
+								<div
+									style="
+										flex: 1;
+										text-align: center;
+										padding: 12px 8px;
+										border-radius: 999px;
+										font-size: 14px;
+										font-weight: 600;
+										cursor: pointer;
+										background: transparent;
+										color: #14231f;
+									"
+								>
+									Percentage
+								</div>
+							</div>
+							<div
+								style="
+									display: grid;
+									grid-template-columns: repeat(
+										auto-fit,
+										minmax(230px, 1fr)
+									);
+									gap: 20px;
+								"
+							>
+								<div>
+									<label
+										for="i1"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Increase amount (৳)</label
+									><input
+										id="i1"
+										type="text"
+										value="1500"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="i2"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Repeat every</label
+									><select
+										id="i2"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									>
+										<option>6 months</option>
+										<option selected="">12 months</option>
+										<option>24 months</option>
+									</select>
+								</div>
+								<div>
+									<label
+										for="i3"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>First increase on</label
+									><input
+										id="i3"
+										type="date"
+										value="2027-11-01"
+										placeholder=""
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+								<div>
+									<label
+										for="i4"
+										style="
+											display: block;
+											font-size: 13px;
+											font-weight: 600;
+											color: #3b4a45;
+											margin-bottom: 8px;
+										"
+										>Maximum rent cap (৳)</label
+									><input
+										id="i4"
+										type="text"
+										value=""
+										placeholder="Optional"
+										style="
+											width: 100%;
+											box-sizing: border-box;
+											font: inherit;
+											font-size: 15px;
+											padding: 13px 16px;
+											border-radius: 14px;
+											border: 1px solid #e1dbc9;
+											background: #fff;
+											color: #14231f;
+										"
+									/>
+								</div>
+							</div>
+							<div
+								style="
+									margin-top: 20px;
+									background: #dcebe4;
+									border-radius: 18px;
+									padding: 16px 20px;
+									font-size: 14px;
+									color: #1f342d;
+								"
+							>
+								Rent goes from ৳ 28,000 to ৳ 29,500 on 1 Nov
+								2027, then rises ৳ 1,500 every 12 months. Choose
+								"Never" to keep the rent fixed for the whole
+								term.
+							</div>
+						</div>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 40px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 16px;
+									align-items: center;
+									margin-bottom: 28px;
+								"
+							>
+								<div
+									style="
+										width: 40px;
+										height: 40px;
+										border-radius: 50%;
+										background: #dcebe4;
+										color: #0b5a49;
+										font-weight: 600;
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										flex: none;
+									"
+								>
+									5
+								</div>
+								<div>
+									<div
+										style="
+											font-family: Fraunces, serif;
+											font-size: 24px;
+											font-weight: 600;
+											line-height: 1.2;
+										"
+									>
+										Utilities and house rules
+									</div>
+									<div
+										style="font-size: 14px; color: #52625c"
+									>
+										Other details both sides agree on
+									</div>
+								</div>
+							</div>
+							<div
+								style="
+									font-size: 12px;
+									font-weight: 600;
+									letter-spacing: 0.06em;
+									text-transform: uppercase;
+									color: #52625c;
+									margin: 0 0 14px;
+								"
+							>
+								Utilities included in rent
+							</div>
+							<div
+								style="
+									display: flex;
+									flex-wrap: wrap;
+									gap: 12px 32px;
+									margin-bottom: 28px;
+								"
+							>
+								<label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Water</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Gas</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Electricity</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Internet</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Service charge</label
+								>
+							</div>
+							<div
+								style="
+									font-size: 12px;
+									font-weight: 600;
+									letter-spacing: 0.06em;
+									text-transform: uppercase;
+									color: #52625c;
+									margin: 0 0 14px;
+								"
+							>
+								House rules
+							</div>
+							<div
+								style="
+									display: flex;
+									flex-wrap: wrap;
+									gap: 12px 32px;
+									margin-bottom: 28px;
+								"
+							>
+								<label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Pets allowed</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Subletting allowed</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Visitors overnight</label
+								><label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>Smoking allowed</label
+								>
+							</div>
+							<label
+								for="n1"
+								style="
+									display: block;
+									font-size: 13px;
+									font-weight: 600;
+									color: #3b4a45;
+									margin-bottom: 8px;
+								"
+								>Additional notes</label
+							><textarea
+								id="n1"
+								rows="3"
+								placeholder="Anything else both sides agree on"
+								style="
+									width: 100%;
+									box-sizing: border-box;
+									font: inherit;
+									font-size: 15px;
+									padding: 13px 16px;
+									border-radius: 14px;
+									border: 1px solid #e1dbc9;
+									background: #fff;
+									color: #14231f;
+									resize: none;
+								"
+							></textarea>
+						</div>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 40px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 16px;
+									align-items: center;
+									margin-bottom: 28px;
+								"
+							>
+								<div
+									style="
+										width: 40px;
+										height: 40px;
+										border-radius: 50%;
+										background: #dcebe4;
+										color: #0b5a49;
+										font-weight: 600;
+										display: flex;
+										align-items: center;
+										justify-content: center;
+										flex: none;
+									"
+								>
+									6
+								</div>
+								<div>
+									<div
+										style="
+											font-family: Fraunces, serif;
+											font-size: 24px;
+											font-weight: 600;
+											line-height: 1.2;
+										"
+									>
+										Conditions to follow
+									</div>
+									<div
+										style="font-size: 14px; color: #52625c"
+									>
+										Each must be accepted by both parties
+									</div>
+								</div>
+							</div>
+							<div
+								style="
+									font-size: 12px;
+									font-weight: 600;
+									letter-spacing: 0.06em;
+									text-transform: uppercase;
+									color: #52625c;
+									margin: 0 0 14px;
+								"
+							>
+								Before move-in
+							</div>
+							<div
+								style="
+									display: flex;
+									flex-direction: column;
+									gap: 12px;
+									margin-bottom: 28px;
+								"
+							>
+								<label
+									style="
+										display: flex;
+										gap: 16px;
+										align-items: flex-start;
+										padding: 18px 20px;
+										border-radius: 20px;
+										background: #f6f3ec;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 20px;
+											height: 20px;
+											accent-color: #0e6b57;
+											margin: 2px 0 0;
+											flex: none;
+										"
+									/><span style="flex: 1"
+										><span
+											style="
+												display: block;
+												font-weight: 600;
+												font-size: 15px;
+											"
+											>Deposit received</span
+										><span
+											style="
+												display: block;
+												font-size: 13px;
+												color: #52625c;
+											"
+											>The tenant pays the security
+											deposit before getting the
+											keys.</span
+										></span
+									><span
+										style="
+											font-size: 11px;
+											font-weight: 600;
+											background: #f1e4c8;
+											color: #7a4e00;
+											padding: 3px 10px;
+											border-radius: 999px;
+											white-space: nowrap;
+										"
+										>Required</span
+									></label
+								><label
+									style="
+										display: flex;
+										gap: 16px;
+										align-items: flex-start;
+										padding: 18px 20px;
+										border-radius: 20px;
+										background: #f6f3ec;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 20px;
+											height: 20px;
+											accent-color: #0e6b57;
+											margin: 2px 0 0;
+											flex: none;
+										"
+									/><span style="flex: 1"
+										><span
+											style="
+												display: block;
+												font-weight: 600;
+												font-size: 15px;
+											"
+											>Move-in condition log signed</span
+										><span
+											style="
+												display: block;
+												font-size: 13px;
+												color: #52625c;
+											"
+											>Both parties confirm the
+											timestamped photos of the
+											flat.</span
+										></span
+									><span
+										style="
+											font-size: 11px;
+											font-weight: 600;
+											background: #f1e4c8;
+											color: #7a4e00;
+											padding: 3px 10px;
+											border-radius: 999px;
+											white-space: nowrap;
+										"
+										>Required</span
+									></label
+								><label
+									style="
+										display: flex;
+										gap: 16px;
+										align-items: flex-start;
+										padding: 18px 20px;
+										border-radius: 20px;
+										background: #f6f3ec;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 20px;
+											height: 20px;
+											accent-color: #0e6b57;
+											margin: 2px 0 0;
+											flex: none;
+										"
+									/><span style="flex: 1"
+										><span
+											style="
+												display: block;
+												font-weight: 600;
+												font-size: 15px;
+											"
+											>Identity verified</span
+										><span
+											style="
+												display: block;
+												font-size: 13px;
+												color: #52625c;
+											"
+											>Both parties complete verification
+											on the platform.</span
+										></span
+									><span
+										style="
+											font-size: 11px;
+											font-weight: 600;
+											background: #f1e4c8;
+											color: #7a4e00;
+											padding: 3px 10px;
+											border-radius: 999px;
+											white-space: nowrap;
+										"
+										>Required</span
+									></label
+								>
+							</div>
+							<div
+								style="
+									font-size: 12px;
+									font-weight: 600;
+									letter-spacing: 0.06em;
+									text-transform: uppercase;
+									color: #52625c;
+									margin: 0 0 14px;
+								"
+							>
+								During the tenancy
+							</div>
+							<div
+								style="
+									display: flex;
+									flex-direction: column;
+									gap: 12px;
+									margin-bottom: 20px;
+								"
+							>
+								<label
+									style="
+										display: flex;
+										gap: 16px;
+										align-items: flex-start;
+										padding: 18px 20px;
+										border-radius: 20px;
+										background: #f6f3ec;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 20px;
+											height: 20px;
+											accent-color: #0e6b57;
+											margin: 2px 0 0;
+											flex: none;
+										"
+									/><span style="flex: 1"
+										><span
+											style="
+												display: block;
+												font-weight: 600;
+												font-size: 15px;
+											"
+											>Pay rent by the due date</span
+										><span
+											style="
+												display: block;
+												font-size: 13px;
+												color: #52625c;
+											"
+											>Late fees apply after the due
+											day.</span
+										></span
+									><span
+										style="
+											font-size: 11px;
+											font-weight: 600;
+											background: #f1e4c8;
+											color: #7a4e00;
+											padding: 3px 10px;
+											border-radius: 999px;
+											white-space: nowrap;
+										"
+										>Required</span
+									></label
+								><label
+									style="
+										display: flex;
+										gap: 16px;
+										align-items: flex-start;
+										padding: 18px 20px;
+										border-radius: 20px;
+										background: #f6f3ec;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 20px;
+											height: 20px;
+											accent-color: #0e6b57;
+											margin: 2px 0 0;
+											flex: none;
+										"
+									/><span style="flex: 1"
+										><span
+											style="
+												display: block;
+												font-weight: 600;
+												font-size: 15px;
+											"
+											>No structural changes</span
+										><span
+											style="
+												display: block;
+												font-size: 13px;
+												color: #52625c;
+											"
+											>Any change needs written approval
+											from the landlord.</span
+										></span
+									><span
+										style="
+											font-size: 11px;
+											font-weight: 600;
+											background: #f1e4c8;
+											color: #7a4e00;
+											padding: 3px 10px;
+											border-radius: 999px;
+											white-space: nowrap;
+										"
+										>Required</span
+									></label
+								><label
+									style="
+										display: flex;
+										gap: 16px;
+										align-items: flex-start;
+										padding: 18px 20px;
+										border-radius: 20px;
+										background: #f6f3ec;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										checked=""
+										style="
+											width: 20px;
+											height: 20px;
+											accent-color: #0e6b57;
+											margin: 2px 0 0;
+											flex: none;
+										"
+									/><span style="flex: 1"
+										><span
+											style="
+												display: block;
+												font-weight: 600;
+												font-size: 15px;
+											"
+											>Report damage promptly</span
+										><span
+											style="
+												display: block;
+												font-size: 13px;
+												color: #52625c;
+											"
+											>Log maintenance issues in the app
+											within 48 hours.</span
+										></span
+									><span
+										style="
+											font-size: 11px;
+											font-weight: 600;
+											background: #f1e4c8;
+											color: #7a4e00;
+											padding: 3px 10px;
+											border-radius: 999px;
+											white-space: nowrap;
+										"
+										>Required</span
+									></label
+								>
+							</div>
+							<a
+								href="#"
+								style="display:inline-block;font-size:14px;font-weight:600;color:{{accent}};padding:10px 0"
+								>+ Add a condition</a
+							>
+						</div>
+					</div>
+					<aside
+						style="
+							flex: 0 0 340px;
+							max-width: 100%;
+							position: sticky;
+							top: 24px;
+							display: flex;
+							flex-direction: column;
+							gap: 20px;
+						"
+					>
+						<div
+							style="
+								background: #14231f;
+								color: #f6f3ec;
+								border-radius: 32px;
+								padding: 32px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									align-items: center;
+									margin-bottom: 20px;
+								"
+							>
+								<div
+									style="
+										font-family: Fraunces, serif;
+										font-size: 22px;
+										font-weight: 600;
+									"
+								>
+									Summary
+								</div>
+								<span
+									style="
+										font-size: 12px;
+										font-weight: 600;
+										background: #f1e4c8;
+										color: #7a4e00;
+										padding: 4px 12px;
+										border-radius: 999px;
+									"
+									>Draft</span
+								>
+							</div>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									gap: 12px;
+									padding: 12px 0;
+									border-top: 1px solid #2a3f38;
+									font-size: 14px;
+								"
+							>
+								<span style="color: #b9c7c1">Monthly rent</span
+								><span
+									style="font-weight: 600; text-align: right"
+									>৳ 28,000</span
+								>
+							</div>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									gap: 12px;
+									padding: 12px 0;
+									border-top: 1px solid #2a3f38;
+									font-size: 14px;
+								"
+							>
+								<span style="color: #b9c7c1">Deposit</span
+								><span
+									style="font-weight: 600; text-align: right"
+									>৳ 56,000</span
+								>
+							</div>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									gap: 12px;
+									padding: 12px 0;
+									border-top: 1px solid #2a3f38;
+									font-size: 14px;
+								"
+							>
+								<span style="color: #b9c7c1">Term</span
+								><span
+									style="font-weight: 600; text-align: right"
+									>24 months</span
+								>
+							</div>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									gap: 12px;
+									padding: 12px 0;
+									border-top: 1px solid #2a3f38;
+									font-size: 14px;
+								"
+							>
+								<span style="color: #b9c7c1">Rent increase</span
+								><span
+									style="font-weight: 600; text-align: right"
+									>৳ 1,500 / 12 mo</span
+								>
+							</div>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									gap: 12px;
+									padding: 12px 0;
+									border-top: 1px solid #2a3f38;
+									font-size: 14px;
+								"
+							>
+								<span style="color: #b9c7c1">Notice period</span
+								><span
+									style="font-weight: 600; text-align: right"
+									>60 days</span
+								>
+							</div>
+							<div
+								style="
+									display: flex;
+									justify-content: space-between;
+									gap: 12px;
+									padding: 12px 0;
+									border-top: 1px solid #2a3f38;
+									font-size: 14px;
+								"
+							>
+								<span style="color: #b9c7c1">Conditions</span
+								><span
+									style="font-weight: 600; text-align: right"
+									>6 required</span
+								>
+							</div>
+						</div>
+						<div
+							style="
+								background: #fff;
+								border: 1px solid #e8e3d6;
+								border-radius: 32px;
+								padding: 32px;
+							"
+						>
+							<div
+								style="
+									display: flex;
+									gap: 12px;
+									align-items: center;
+									margin-bottom: 14px;
+								"
+							>
+								<svg
+									width="20"
+									height="20"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="#C98A1B"
+									stroke-width="1.8"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+									aria-hidden="true"
+								>
+									<rect
+										x="5"
+										y="11"
+										width="14"
+										height="9"
+										rx="2"
+									></rect>
+									<path d="M8 11V8a4 4 0 018 0v3"></path>
+								</svg>
+								<div
+									style="
+										font-family: Fraunces, serif;
+										font-size: 20px;
+										font-weight: 600;
+									"
+								>
+									Finalize and lock
+								</div>
+							</div>
+							<div
+								style="
+									font-size: 14px;
+									color: #3b4a45;
+									margin-bottom: 20px;
+								"
+							>
+								Once both parties sign, the terms are locked and
+								recorded on the blockchain. They cannot be
+								edited afterward.
+							</div>
+							<div
+								style="
+									display: flex;
+									flex-direction: column;
+									gap: 12px;
+									margin-bottom: 24px;
+								"
+							>
+								<div
+									style="
+										display: flex;
+										justify-content: space-between;
+										font-size: 14px;
+									"
+								>
+									<span>Landlord</span
+									><span
+										style="color: #0b5a49; font-weight: 600"
+										>Signed</span
+									>
+								</div>
+								<div
+									style="
+										display: flex;
+										justify-content: space-between;
+										font-size: 14px;
+									"
+								>
+									<span>Tenant</span
+									><span
+										style="color: #8a5a00; font-weight: 600"
+										>Awaiting</span
+									>
+								</div>
+							</div>
+							<div style="margin-bottom: 20px">
+								<label
+									style="
+										display: flex;
+										gap: 12px;
+										align-items: center;
+										font-size: 15px;
+										cursor: pointer;
+									"
+									><input
+										type="checkbox"
+										style="
+											width: 18px;
+											height: 18px;
+											accent-color: #0e6b57;
+											margin: 0;
+										"
+									/>I have read every term and understand it
+									is final</label
+								>
+							</div>
+							<button
+								style="width:100%;font:inherit;font-weight:600;font-size:16px;background:{{accent}};color:#fff;border:0;border-radius:999px;padding:16px;cursor:pointer"
+							>
+								Finalize agreement
+							</button>
+							<a
+								href="#"
+								style="
+									display: block;
+									text-align: center;
+									font-weight: 600;
+									font-size: 14px;
+									margin-top: 16px;
+								"
+								>Save draft</a
+							>
+						</div>
+					</aside>
+				</div>
+
+				<div
+					style="
+						max-width: 1240px;
+						margin: 0 auto;
+						padding: 48px 40px;
+						display: flex;
+						flex-wrap: wrap;
+						justify-content: space-between;
+						gap: 16px;
+						font-size: 14px;
+						color: #52625c;
+					"
+				>
+					<div>© Rent_A_Basa · Rental records for Bangladesh</div>
+					<div style="display: flex; gap: 24px">
+						<a href="#">Privacy</a><a href="#">Terms</a
+						><a href="#">Contact</a>
+					</div>
+				</div>
+			</div>
+		</x-dc>
+		<script
+			type="text/x-dc"
+			data-dc-script
+			data-props='{"accent":{"editor":"color","default":"#0E6B57"},"$preview":{"width":1440,"height":3300}}'
+		>
+			class Component extends DCLogic {
+			renderVals() {
+			return { accent: this.props.accent ?? '#0E6B57' };
+			}
+			}
+		</script>
+	</body>
+</html>

@@ -142,7 +142,7 @@ exports(id, tenancy_id, requested_by, file_id, integrity_summary jsonb, generate
 jobs(id, type, payload, run_at, status, attempts, max_attempts, last_error, locked_by, locked_at)
 ```
 
-## 9. Community (optional)
+## 9. Community (in scope, built in Phase 8)
 
 ```sql
 communities(id, name, address, admin_user_id)

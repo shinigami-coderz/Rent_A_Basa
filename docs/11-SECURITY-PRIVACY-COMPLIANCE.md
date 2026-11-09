@@ -6,7 +6,7 @@ Shown at onboarding; acceptance (version + timestamp) required before
 use; reachable later from the footer and repeated on contract preview,
 settlement and PDF export:
 
-> Bhara is a records and evidence tool. It does not provide legal
+> Rent_A_Basa is a records and evidence tool. It does not provide legal
 > advice. A smart contract or blockchain record does not replace a
 > registered rental agreement or the advice of a qualified legal
 > professional. The platform does not hold or transfer money; rent and

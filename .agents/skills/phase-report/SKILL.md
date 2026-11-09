@@ -1,6 +1,6 @@
 ---
 name: phase-report
-description: Use when finishing or pausing a Bhara implementation phase, or when the owner asks for status. Produces the mandatory phase report and checks exit criteria honestly.
+description: Use when finishing or pausing a Rent_A_Basa implementation phase, or when the owner asks for status. Produces the mandatory phase report and checks exit criteria honestly.
 ---
 
 # Phase report
@@ -17,7 +17,7 @@ Give the owner an honest, checkable report for the current phase from
 3. List files created or changed (use `git status`/`git diff --stat`).
 4. List the exact commands you executed.
 5. Summarise tests: Passed, Failed, Not run (name them).
-6. List risks, blockers, and any OWNER DECISION (D1–D13) still open.
+6. List risks, blockers, and any OWNER DECISION (D1–D15) still open.
 7. Set STATUS: **Complete** only if every criterion is Met. Otherwise
    Blocked or Needs owner input.
 8. Save as `docs/reports/phase-<n>.md` and print it.

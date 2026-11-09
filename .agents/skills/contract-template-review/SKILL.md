@@ -1,6 +1,6 @@
 ---
 name: contract-template-review
-description: Use when creating or changing a Solidity template or its parameter schema, hashing code, or signing flow in Bhara. Runs the safety checklist for record-only, no-PII contracts.
+description: Use when creating or changing a Solidity template or its parameter schema, hashing code, or signing flow in Rent_A_Basa. Runs the safety checklist for record-only, no-PII contracts.
 ---
 
 # Contract template review

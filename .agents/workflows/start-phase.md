@@ -1,11 +1,11 @@
 # Title: start-phase
-# Description: Begin a Bhara implementation phase safely, with plan, decisions and baseline checks.
+# Description: Begin a Rent_A_Basa implementation phase safely, with plan, decisions and baseline checks.
 
 Step 1: Read `AGENTS.md`, `.agents/rules/00-guardrails.md` and the
 phase section in `docs/12-AGENT-EXECUTION-PLAN.md`. State which phase
 you are starting and its exit criteria.
 
-Step 2: Check `docs/open-questions.md` for OWNER DECISIONS (D1–D13)
+Step 2: Check `docs/open-questions.md` for OWNER DECISIONS (D1–D15)
 needed by this phase. If any is unanswered and blocks work, ask the
 owner now; otherwise note the default you will use.
 

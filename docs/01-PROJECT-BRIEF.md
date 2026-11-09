@@ -2,7 +2,12 @@
 
 ## 1. Project name
 
-**Bhara (ভাড়া) — Rental Agreement and Deposit Tracker**
+**Rent_A_Basa (ভাড়া) — Rental Agreement and Deposit Tracker**
+
+Course context: Software Development Project (SDP-4). Design
+prototype repository: `Rent_A_Basa_WebDesign`. Use the identifier
+`rent-a-basa` for repos and packages, `rent_a_basa` for database and
+code identifiers, and "Rent_A_Basa (ভাড়া)" as the display name.
 
 ## 2. Problem
 
@@ -77,9 +82,9 @@ workflow:
     deposit deduction workflow.
 11. Automated reminders for rent, renewals and notice deadlines.
 12. Dispute timeline export (PDF) with integrity verification status.
-13. Community space for a building (notice board and channels) — shown
-    in the mockups but **not in the proposal**; treat as optional,
-    see `02-REQUIREMENTS.md` FR-16.
+13. Community space for a building (notice board and channels). It is
+    one of the five designed screens but **not in the proposal text**;
+    it is in scope and built last. See `02-REQUIREMENTS.md` FR-16.
 
 ## 7. Non-goals
 

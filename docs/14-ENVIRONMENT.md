@@ -15,12 +15,12 @@ DEFAULT_LOCALE=en
 SUPPORTED_LOCALES=en,bn
 
 # PostgreSQL
-POSTGRES_DB=bhara
-POSTGRES_USER=bhara_app
+POSTGRES_DB=rent_a_basa
+POSTGRES_USER=rent_a_basa_app
 POSTGRES_PASSWORD=REPLACE_WITH_STRONG_RANDOM_SECRET
 POSTGRES_HOST=postgres
 POSTGRES_PORT=5432
-DATABASE_URL=postgres://bhara_app:REPLACE@postgres:5432/bhara
+DATABASE_URL=postgres://rent_a_basa_app:REPLACE@postgres:5432/rent_a_basa
 
 # Auth
 JWT_ACCESS_SECRET=REPLACE_WITH_STRONG_RANDOM_SECRET
@@ -34,7 +34,7 @@ DISCLAIMER_VERSION=1
 STORAGE_DRIVER=s3
 S3_ENDPOINT=http://object-store:9000
 S3_REGION=REPLACE
-S3_BUCKET=bhara-files
+S3_BUCKET=rent-a-basa-files
 S3_ACCESS_KEY_ID=REPLACE
 S3_SECRET_ACCESS_KEY=REPLACE
 SIGNED_URL_TTL_SECONDS=300
@@ -70,7 +70,7 @@ SMTP_HOST=mailcatcher
 SMTP_PORT=1025
 SMTP_USER=
 SMTP_PASSWORD=
-SMTP_FROM=Bhara <no-reply@example.invalid>
+SMTP_FROM=Rent_A_Basa <no-reply@example.invalid>
 EMAIL_ENABLED=true
 
 # Jobs and reminders

@@ -1,4 +1,4 @@
-# Bhara (ভাড়া) — Agent-ready repository skeleton
+# Rent_A_Basa (ভাড়া) — Agent-ready repository skeleton
 
 Drop this folder's contents at the **root of the project repository**
 and open it in Antigravity (or any agent that reads `AGENTS.md`).
@@ -16,7 +16,9 @@ CLAUDE.md                 Claude Code entry point, imports AGENTS.md
     contract-template-review/  rent-schedule-check/
   workflows/              step-by-step procedures
     start-phase.md  finish-phase.md  add-migration.md
-docs/                     full specification (INDEX.md, 01–14, reference/)
+docs/                     full specification (INDEX.md, 01–14)
+  reference/              proposal PDF + design repo (index.html portal,
+                          5 .dc.html screens, PNGs)
 ```
 
 ## How to start
@@ -24,10 +26,14 @@ docs/                     full specification (INDEX.md, 01–14, reference/)
 Tell the agent:
 
 > Read AGENTS.md, then docs/INDEX.md and docs/12-AGENT-EXECUTION-PLAN.md.
-> Start Phase 0 (discovery). Ask me the owner decisions D1–D13 before
+> Start Phase 0 (discovery). Ask me the owner decisions D1–D15 before
 > writing code.
 
 ## Notes
+
+- Updated for the Rent_A_Basa rename, the unified nav and Community now being in
+scope (built last). New open decisions: D14 (Community peer reviews and
+mediation resources) and D15 (signed-out nav, "List a property" entry).
 
 - Antigravity reads rules from `.agents/rules/` (the older `.agent/`
   singular folder still works in older projects) and skills from

@@ -1,6 +1,6 @@
-# GEMINI.md — Bhara (ভাড়া)
+# GEMINI.md — Rent_A_Basa (ভাড়া)
 
-This workspace is the **Bhara Rental Agreement and Deposit Tracker**.
+This workspace is the **Rent_A_Basa Rental Agreement and Deposit Tracker**.
 Your full instructions are in `AGENTS.md` at the repository root. Read it
 completely before doing anything, then follow `docs/12-AGENT-EXECUTION-PLAN.md`.
 

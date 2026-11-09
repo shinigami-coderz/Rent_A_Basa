@@ -1,5 +1,5 @@
 # Title: add-migration
-# Description: Add a PostgreSQL migration for Bhara safely and test it on a fresh database.
+# Description: Add a PostgreSQL migration for Rent_A_Basa safely and test it on a fresh database.
 
 Step 1: Re-read the relevant tables in `docs/05-DATABASE.md`. Decide the
 smallest change needed.

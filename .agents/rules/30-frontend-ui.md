@@ -1,7 +1,8 @@
 # Frontend and UI rules (apply when editing `apps/web/**`)
 
 Docs: `docs/09-UI-DESIGN-SPEC.md`. Mockups: `docs/reference/design-mockups/`
-(PNG + `.dc.html`; serve the folder to inspect exact values). They are
+(`.dc.html` bundles + `index.html` portal, plus PNG screenshots; serve the
+folder to inspect exact values). They are
 references: replicate values in our own components; do not copy the
 generated runtime scripts.
 
@@ -34,8 +35,14 @@ components.
   recorded on-chain" → "Deposit status recorded on-chain".
 - Screens with no mockup: build in the same style, mark `// design-gap`,
   show the owner before polishing.
-- Community module is optional (OWNER DECISION D7); do not build it
-  until approved.
+- Community is in scope but built last (Phase 8, D7). Only chat and
+  notices are designed; "dispute mediation resources" and "landlord peer
+  reviews" need OWNER DECISION D14 before any work.
+- Nav follows the unified nav in `docs/09-UI-DESIGN-SPEC.md` §2. The
+  `.dc.html` files are the source of truth; the `@2x.png` screenshots
+  still show the old "Bhara" brand and old nav, so use them for layout
+  only. `index.html` is a design-review portal, not an app screen.
+- Signed-out nav and the "List a property" entry point are open (D15).
 
 ## Verification
 

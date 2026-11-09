@@ -43,18 +43,18 @@ always use in-app and email.
 -   Emails contain no sensitive document content; use links requiring
     login. Do not include phone numbers or addresses beyond what is
     needed.
--   Every email footer: "Bhara is a records tool, not legal advice."
+-   Every email footer: "Rent_A_Basa is a records tool, not legal advice."
 -   Unsubscribe controls for non-critical categories.
 
 ## 4. Email template skeleton
 
 ```text
-Subject: [Bhara] <action needed or status>
+Subject: [Rent_A_Basa] <action needed or status>
 Hello <name>,
 <one-sentence event description with agreement/property label>
-<primary button: Open in Bhara>
+<primary button: Open in Rent_A_Basa>
 Date/time shown in Asia/Dhaka.
--- Bhara · Rental records for Bangladesh. This is a records tool and not legal advice.
+-- Rent_A_Basa · Rental records for Bangladesh. This is a records tool and not legal advice.
 ```
 
 ## 5. Dispute timeline PDF

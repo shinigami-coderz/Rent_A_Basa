@@ -1,10 +1,18 @@
 # 09 --- UI Design Specification
 
-Reference mockups are in `reference/design-mockups/` (PNG at 2x plus
-exported `.dc.html` bundles; serve the folder with
-`python3 -m http.server` to inspect exact inline values). They are
+Reference mockups are in `reference/design-mockups/`: five screens
+(Landing, Listings, Agreement, Community, Profile) as exported
+`.dc.html` bundles plus an `index.html` portal that links them. They come
+from the design repository `Rent_A_Basa_WebDesign` (SDP-4). Serve the
+folder with `python3 -m http.server 8000` (or `start_server.bat` on
+Windows) and open `index.html` to inspect exact inline values. They are
 **reference only, not production code**: replicate the values in the
 project's own React components and styling system.
+
+**The `.dc.html` files are the source of truth.** The `@2x.png`
+screenshots were exported before the rename and the navigation change:
+they still show the old "Bhara" brand text and the old nav links. Use
+them for layout only, never for brand text or nav.
 
 ## 1. Design tokens (extracted from the mockups)
 
@@ -25,7 +33,7 @@ project's own React components and styling system.
 Typography: headings **Fraunces** (serif), body/UI **Inter**; hashes in
 monospace. Bangla needs a Bangla-capable fallback (e.g. a Noto Sans
 Bengali / Noto Serif Bengali family — verify licence and load only
-needed weights for low-end devices). Brand mark: "Bhara ভাড়া" in green
+needed weights for low-end devices). Brand mark: "Rent_A_Basa ভাড়া" in green
 Fraunces. Large rounded corners (cards ≈ 20–28 px, pills fully
 rounded), soft shadows, generous whitespace. Confirm exact sizes from
 the HTML before coding.
@@ -35,11 +43,21 @@ Do not rely on colour alone for status; always pair with text/icon
 
 ## 2. Global layout
 
--   Top nav: logo left; links right; dark pill button (Sign in / Sign out).
-    Nav varies by role/auth state: public (Home, Find a home, List a
-    property, Sign in); signed-in (Home, Find a home, Agreement/My
-    tenancy, Community, Profile, Sign out).
--   Footer: "© Bhara · Rental records for Bangladesh", links Privacy,
+-   Top nav: logo left ("Rent_A_Basa ভাড়া"); links right; dark pill
+    button. The current mockups use one unified nav across all pages:
+    **Landing**: Find a home · Agreement · Community · Profile · Get
+    started. **Listings**: Home · Find a home · Agreement · Community ·
+    Profile · Sign in. **Agreement / Community / Profile**: Home ·
+    Find a home · Agreement · Community · Profile · Sign out. The active
+    page link is emphasised. Links between pages are relative in the
+    mockups; implement them as real routes.
+-   Auth-aware behaviour is not shown in the mockups (every page shows
+    the same links). Decide with the owner what a signed-out visitor
+    sees for Agreement/Community/Profile (default: redirect to sign-in)
+    and how a landlord reaches "List a property", which is no longer in
+    the nav (`// design-gap`, default: a "List a property" button on the
+    Listings page and in the landlord dashboard).
+-   Footer: "© Rent_A_Basa · Rental records for Bangladesh", links Privacy,
     Terms, Contact.
 -   Responsive: filters collapse to a drawer on mobile; the Agreement
     summary card becomes a sticky bottom bar; grids go 3→2→1 columns.
@@ -98,18 +116,31 @@ Payment history strip (Paid / Paid late / Upcoming month dots with
 Dec…Nov), list of month rows with amount, status and "Receipt". Side
 card "Current tenancy" with rent, agreement dates, "Deposit held and
 recorded on-chain", buttons "View agreement" and "Condition log".
+The mockup's Profile page now also links to Agreement in the nav.
 **Wording fixes required** (the platform does not hold money):
 "Pay now" → "Record payment"; "Deposit held and recorded on-chain" →
 "Deposit status recorded on-chain".
 
-### 3.5 Community (`Community@2x.png`) — optional
+### 3.5 Community (`Community@2x.png`)
 
 Header with building name, member avatars, "42 neighbors"; left channel
 list (Notices with unread count, General, Maintenance, Events) and
 building rules; center chat with role chips (Admin, Landlord) and
 message input; right Notice board with category chips (Urgent, General,
 Pinned), "Post a notice" form (Admin only; General/Urgent/Event;
-"Post to all residents"). Build only after owner approval.
+"Post to all residents"). The portal page describes Community as
+"discussions, neighbourhood insights, tenant advice, dispute mediation
+resources, and landlord peer reviews"; only chat and notices are
+designed. Mediation resources and peer reviews are `// design-gap` and
+OWNER DECISION D14 (see `12-AGENT-EXECUTION-PLAN.md`). Build Community
+after the core tenancy flow (Phase 8).
+
+### 3.6 Portal (`index.html`)
+
+A design-review hub with five cards (Landing, Listings, Agreement,
+Community, Profile) and a "Design Workspace Active" badge. It is a
+tool for reviewing the mockups, **not** an application screen; do not
+ship it.
 
 ## 4. Screens NOT in the mockups (to be designed in the same style)
 

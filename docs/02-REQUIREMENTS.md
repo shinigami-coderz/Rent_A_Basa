@@ -32,6 +32,7 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 
 ### FR-03: Search and applications
 
+-   Navigation follows `09-UI-DESIGN-SPEC.md` §2 (unified nav).
 -   Listing grid with search by area/keyword, filters (location, rent
     range, type, bedrooms, bathrooms, amenities, available-from,
     verified only), sort (newest, rent low→high, high→low) and
@@ -157,14 +158,23 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 -   User and listing moderation, verification review, template
     management (versioned), audit log view, AI job log view.
 
-### FR-16: Community (optional, from mockups)
+### FR-16: Community (in scope, built last)
 
 -   Per-building space: member count, channels (Notices, General,
     Maintenance, Events), building rules, chat messages, notice board
     with category (General / Urgent / Event) and pin; posting notices
     is admin-only.
--   **Not in the proposal.** Confirm with the owner before building
-    (**OWNER DECISION**). Never put chat content on-chain.
+-   Not in the proposal text, but it is a designed screen and part of
+    the design repository's module list, so it is in scope. Build it
+    after the core tenancy flow. Never put chat content on-chain.
+-   The portal page also mentions "dispute mediation resources" and
+    "landlord peer reviews". Neither is designed or specified.
+    **OWNER DECISION D14**: peer reviews of named people raise
+    moderation and defamation risk and need rules (who can review,
+    evidence of a real tenancy, reporting, takedown). Do not build
+    them without an answer.
+-   Moderation basics for chat and notices: report button, admin
+    removal, soft delete, rate limit.
 
 ### FR-17: Language
 

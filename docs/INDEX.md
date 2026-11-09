@@ -1,4 +1,4 @@
-# Bhara (ভাড়া) — Rental Agreement and Deposit Tracker
+# Rent_A_Basa (ভাড়া) — Rental Agreement and Deposit Tracker (SDP-4)
 
 **Project documentation for an autonomous coding agent.**
 
@@ -28,8 +28,10 @@ not a replacement for a registered rental agreement.
 14. [Environment variable reference](14-ENVIRONMENT.md)
 
 Source material is in `reference/`: the original project proposal (PDF)
-and five design mockups (PNG screenshots plus the exported HTML
-component bundles).
+and the design repository `Rent_A_Basa_WebDesign` (five exported `.dc.html`
+screens, an `index.html` review portal, and PNG screenshots). The
+`.dc.html` files are the source of truth; the PNGs predate the rename
+and the nav change and still say "Bhara".
 
 ## Important implementation rules
 
