@@ -119,10 +119,11 @@ they are fixed; the default shown is what to use meanwhile.
     [shadcn/ui](https://ui.shadcn.com) and [21st.dev](https://21st.dev). `card-22` is
     not mandatory across all pages; developers are free to choose appropriate card
     patterns for their domain while keeping design token consistency.
--   **Modular Component Architecture**: Deconstruct every page into
-    focused, single-responsibility components inside `src/components/<feature>/`
-    (e.g., `src/components/listings/`, `src/components/agreement/`, `src/components/ui/`).
-    Page files (`page.tsx`) must remain clean orchestrators (aiming under 200 lines).
+-   **Modular Folder & Component Architecture**: No loose component files in
+    `src/components/`. Components must be grouped into dedicated subdirectories
+    (`src/components/layout/` for global navigation/footer, `src/components/ui/` for design
+    primitives, `src/components/<feature>/` for domain-specific components) with barrel
+    `index.ts` exports. Page files (`page.tsx`) must remain clean orchestrators (aiming under 200 lines).
 -   **3 × 3 Grid Standard**: Content browse and catalog views should follow a
     3-column × 3-row layout (`grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6.5`),
     presenting 9 items per page.
@@ -133,7 +134,7 @@ they are fixed; the default shown is what to use meanwhile.
     the top of the container on page change.
 -   **Viewport-Aware Lazy Loading**: Cards or items currently in screen plus the next row
     buffer (`rootMargin: '0px 0px 380px 0px'`) are loaded and animated (`ViewportCard`
-    pattern). First row items must use priority eager loading, `fetchpriority="high"`,
+    pattern). First row items must use priority eager loading, `fetchPriority="high"`,
     cache verification, and `<link rel="preload">` in head to eliminate reload delays.
     Off-screen items render lightweight skeleton placeholders until scrolled into buffer.
 -   **Skeleton Loading Screens**: Full-page skeleton loading screens must use the

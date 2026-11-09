@@ -121,8 +121,7 @@ export function PlaceCard({
               onLoad={() => setImageLoaded(true)}
               loading={isPriority ? 'eager' : 'lazy'}
               decoding={isPriority ? 'sync' : 'async'}
-              // @ts-expect-error fetchpriority is standard in modern browsers
-              fetchpriority={isPriority ? 'high' : 'auto'}
+              fetchPriority={isPriority ? 'high' : 'auto'}
               className={`w-full h-full object-cover transition-all duration-300 group-hover:scale-105 ${
                 imageLoaded ? 'opacity-100 scale-100' : 'opacity-0 scale-105'
               }`}

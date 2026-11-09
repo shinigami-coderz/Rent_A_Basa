@@ -64,16 +64,19 @@ components.
    - Multi-page navigation standard leverages responsive pagination (such as `WheelPagination` from `src/components/ui/wheel-pagination.tsx` inspired by `ruixen.ui/wheel-pagination`): supports wheel scrolling with throttle, dynamic perspective scaling around the active page, directional controls, and auto-scroll to the top of the grid container upon page changes.
 6. **Viewport-Aware Lazy Loading**:
    - Content cards in the visible viewport plus the next buffer row (`rootMargin: '0px 0px 380px 0px'`) are dynamically loaded and animated (`ViewportCard` pattern).
-   - Above-the-fold / first-row cards must use priority eager loading (`loading="eager"`, `fetchpriority="high"`, cache detection) and preload tags to prevent reload lag. Off-screen cards render lightweight skeleton placeholders until scrolled into buffer.
+   - Above-the-fold / first-row cards must use priority eager loading (`loading="eager"`, `fetchPriority="high"`, cache detection) and preload tags to prevent reload lag. Off-screen cards render lightweight skeleton placeholders until scrolled into buffer.
 7. **Skeleton Loading Screens**:
    - Every page should implement instant streaming skeleton loading screens using the Next.js App Router `loading.tsx` convention (e.g., `src/app/<route>/loading.tsx`).
    - Skeletons must use the Rent_A_Basa brand palette shimmer (`.animate-shimmer`) and mirror exact live component dimensions to guarantee zero cumulative layout shift (CLS = 0).
 8. **Decoupled Service Layer**:
    - UI components must never hardcode backend or blockchain fetch logic directly in views.
    - All data fetching and mutations must stay decoupled behind typed service abstractions (`src/services/<domain>Service.ts`) with temporary mock JSON placeholder data. This ensures backend endpoints and smart contracts can be connected later without altering presentation components.
-9. **Senior Modular Architecture**:
-   - Deconstruct complex screens into isolated, single-responsibility components under `src/components/<feature>/` (e.g. `src/components/listings/`, `src/components/agreement/`, `src/components/ui/`).
-   - Page files (`page.tsx`) must remain clean orchestrators (aiming under 200 lines).
+9. **Senior Modular Folder Architecture**:
+   - Zero loose component files in `src/components/`. Every component belongs in a dedicated directory:
+     - `src/components/layout/` — Global layout components (`Navbar`, `Footer`, etc.) with barrel `index.ts`.
+     - `src/components/ui/` — Base UI primitives (shadcn/ui + 21st.dev) with barrel `index.ts`.
+     - `src/components/<feature>/` — Feature-specific components (e.g., `src/components/listings/`, `src/components/agreement/`) with barrel `index.ts`.
+   - Page files (`src/app/<feature>/page.tsx`) must remain clean orchestrators (aiming under 200 lines).
 
 ### B. Feature-Specific Implementations (Property Listings & Rental Agreement)
 

@@ -1,18 +1,18 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-
-import { AgreementHeader } from '@/components/agreement/AgreementHeader';
-import { BlockchainAnchoredBanner } from '@/components/agreement/BlockchainAnchoredBanner';
-import { PartiesCard } from '@/components/agreement/PartiesCard';
-import { PropertyCard } from '@/components/agreement/PropertyCard';
-import { TermRentCard } from '@/components/agreement/TermRentCard';
-import { RentIncrementCard } from '@/components/agreement/RentIncrementCard';
-import { UtilitiesRulesCard } from '@/components/agreement/UtilitiesRulesCard';
-import { ConditionsCard } from '@/components/agreement/ConditionsCard';
-import { AgreementSummaryCard } from '@/components/agreement/AgreementSummaryCard';
+import { Navbar, Footer } from '@/components/layout';
+import {
+  AgreementHeader,
+  BlockchainAnchoredBanner,
+  PartiesCard,
+  PropertyCard,
+  TermRentCard,
+  RentIncrementCard,
+  UtilitiesRulesCard,
+  ConditionsCard,
+  AgreementSummaryCard,
+} from '@/components/agreement';
 
 import { agreementService, initialAgreementState } from '@/services/agreementService';
 import { RentalAgreementState } from '@/types';

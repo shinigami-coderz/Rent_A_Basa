@@ -1,5 +1,4 @@
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
+import { Navbar, Footer } from "@/components/layout";
 import { PlaceCardSkeleton } from "@/components/ui/card-22";
 
 /**

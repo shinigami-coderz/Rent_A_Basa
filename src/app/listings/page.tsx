@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import Navbar from '@/components/Navbar';
-import Footer from '@/components/Footer';
-
-import { ListingsHeroHeader } from '@/components/listings/ListingsHeroHeader';
-import { ListingsFilterPanel } from '@/components/listings/ListingsFilterPanel';
-import { ListingsSearchSortBar } from '@/components/listings/ListingsSearchSortBar';
-import { ActiveFilterChips } from '@/components/listings/ActiveFilterChips';
-import { ListingsGrid } from '@/components/listings/ListingsGrid';
+import { Navbar, Footer } from '@/components/layout';
+import {
+  ListingsHeroHeader,
+  ListingsFilterPanel,
+  ListingsSearchSortBar,
+  ActiveFilterChips,
+  ListingsGrid,
+} from '@/components/listings';
 
 import { listingService } from '@/services/listingService';
 import { mockListings } from '@/data/mockData';
@@ -227,14 +227,13 @@ export default function ListingsPage() {
         const url = item.images?.[0] || item.imageUrl;
         if (!url) return null;
         return (
-          <link
-            key={`preload-${item.id}`}
-            rel="preload"
-            as="image"
-            href={url}
-            // @ts-expect-error fetchpriority standard attribute in modern browsers
-            fetchpriority="high"
-          />
+            <link
+              key={`preload-${item.id}`}
+              rel="preload"
+              as="image"
+              href={url}
+              fetchPriority="high"
+            />
         );
       })}
 
