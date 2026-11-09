@@ -91,7 +91,7 @@ export function PlaceCard({
       className="group bg-white rounded-[28px] border border-[#e8e3d6] p-3 shadow-[0_10px_30px_rgba(20,35,31,0.04)] hover:shadow-[0_20px_45px_rgba(20,35,31,0.09)] transition-all flex flex-col justify-between h-full"
     >
       {/* Image Carousel Header */}
-      <div className="relative h-[240px] rounded-[22px] overflow-hidden bg-[#efeadd]">
+      <div className="relative h-60 rounded-[22px] overflow-hidden bg-[#efeadd]">
         {/* Placeholder shimmer while image is loading */}
         {!imageLoaded && (
           <div className="absolute inset-0 animate-shimmer" />
@@ -131,7 +131,7 @@ export function PlaceCard({
         </AnimatePresence>
 
         {/* Soft Vignette Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/25 pointer-events-none" />
+        <div className="absolute inset-0 bg-linear-to-t from-black/40 via-transparent to-black/25 pointer-events-none" />
 
         {/* Top-Left: Verified Badge */}
         {isVerified && (
@@ -225,7 +225,7 @@ export function PlaceCard({
         </div>
 
         {/* Property Title (Soft Fraunces Serif) */}
-        <h3 className="font-serif text-[19px] font-semibold leading-tight text-[#14231f] group-hover:text-[#0e6b57] transition-colors line-clamp-1 mb-1">
+        <h3 className="font-serif text-[19px] font-semibold leading-tight text-[#14231f] line-clamp-1 mb-1">
           {title}
         </h3>
 
@@ -280,7 +280,7 @@ export function PlaceCardSkeleton() {
   return (
     <div className="bg-white rounded-[28px] border border-[#e8e3d6] p-3 shadow-xs flex flex-col justify-between h-full">
       {/* Photo Skeleton */}
-      <div className="relative h-[240px] rounded-[22px] overflow-hidden bg-[#efeadd] animate-shimmer">
+      <div className="relative h-60 rounded-[22px] overflow-hidden bg-[#efeadd] animate-shimmer">
         {/* Floating badge skeleton */}
         <div className="absolute left-3.5 top-3.5 w-20 h-6 rounded-full bg-white/70" />
         <div className="absolute right-3.5 top-3.5 w-10 h-10 rounded-full bg-white/70" />

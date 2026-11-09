@@ -25,7 +25,7 @@ export function AgreementHeader({
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-      className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-10 flex flex-wrap gap-6 items-end justify-between"
+      className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-10 flex flex-wrap gap-6 items-end justify-between"
     >
       <div>
         <div className="flex items-center gap-2 mb-2">

@@ -179,9 +179,9 @@ export default function AgreementPage() {
       />
 
       {/* Main Content Layout: Form Left, Sticky Summary Right */}
-      <div className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pb-28 flex flex-wrap md:flex-nowrap gap-8 items-start flex-1">
+      <div className="max-w-310 w-full mx-auto px-6 sm:px-10 pb-28 flex flex-wrap md:flex-nowrap gap-8 items-start flex-1">
         {/* Left Form Column (Cards 1 to 6) */}
-        <div className="flex-1 min-w-0 md:min-w-[560px] flex flex-col gap-7">
+        <div className="flex-1 min-w-0 md:min-w-140 flex flex-col gap-7">
           <PartiesCard
             isLocked={isLocked}
             landlordName={agreement.landlordName}

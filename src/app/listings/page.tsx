@@ -241,7 +241,7 @@ export default function ListingsPage() {
       <Navbar authAction="signIn" />
 
       {/* Main Container */}
-      <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
+      <main className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
         {/* Modular Hero Header */}
         <ListingsHeroHeader />
 

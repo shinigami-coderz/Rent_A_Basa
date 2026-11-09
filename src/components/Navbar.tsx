@@ -20,9 +20,9 @@ export default function Navbar({ authAction = 'signIn' }: NavbarProps) {
       initial={{ opacity: 0, y: -12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="w-full bg-[#f6f3ec] border-b border-[#e8e3d6]/50 sticky top-0 z-40 backdrop-blur-md bg-[#f6f3ec]/90"
+      className="w-full bg-[#f6f3ec]/90 border-b border-[#e8e3d6]/50 sticky top-0 z-40 backdrop-blur-md transition-shadow shadow-sm"
     >
-      <div className="max-w-[1240px] mx-auto px-6 sm:px-10 py-5 sm:py-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="max-w-310 mx-auto px-6 sm:px-10 py-5 sm:py-6 flex flex-wrap items-center justify-between gap-4">
         {/* Brand Logo */}
         <Link
           href="/listings"
