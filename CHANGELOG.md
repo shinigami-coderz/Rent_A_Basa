@@ -26,6 +26,8 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/app/listings/[id]/`: Created dedicated Property View page (`page.tsx`) and streaming skeleton screen (`loading.tsx`) displaying comprehensive information for any listing card clicked by a visitor.
+-   `src/components/listings/`: Modular suite for listing detail view (`ListingDetailHeader`, `ListingDetailGallery`, `ListingDetailSpecs`, `ListingDetailAbout`, `ListingDetailAmenities`, `ListingDetailFinancials`, `ListingDetailSidebar`) in Rent_A_Basa brand language (`// design-gap`, `docs/09-UI-DESIGN-SPEC.md` §4).
 -   `src/components/listings/`: Modular component suite (`ListingsHeroHeader`, `ListingsFilterPanel`, `ListingsSearchSortBar`, `ActiveFilterChips`, `ListingsGrid`) decoupling the Property Listings page into maintainable, single-responsibility units.
 -   `src/components/agreement/`: Modular component suite (`AgreementHeader`, `BlockchainAnchoredBanner`, `PartiesCard`, `PropertyCard`, `TermRentCard`, `RentIncrementCard`, `UtilitiesRulesCard`, `ConditionsCard`, `AgreementSummaryCard`) decoupling the Rental Agreement page into maintainable, single-responsibility units.
 -   `.agents/rules/30-frontend-ui.md` & `docs/15-DEVELOPER-RULES.md` §6: Refined developer rules into universal team standards (confirming developer page scope upfront, permitting safe additions to `next.config.ts` without mutating existing code, prioritizing shadcn/ui and 21st.dev primitives, 3x3 grid layout, pagination standards, viewport-aware lazy loading, Next.js `loading.tsx` skeleton screens, and decoupled service layers) vs. feature-specific rules (Property Listings top filter panel and `card-22` implementation).
@@ -54,6 +56,7 @@ in `Asia/Dhaka`.
 -   `docs/decisions.md` template for recording answered OWNER DECISIONS.
 
 ### Fixed
+-   Fixed skeleton loading on the Property View information page (`/listings/[id]`) by creating a pixel-accurate `ListingDetailSkeleton` component that precisely mirrors every element (breadcrumb nav, title, badge row, gallery hero with heart & counter skeletons, thumbnail strip, 6 specification sub-cards, description & highlight tags, 8 amenity cards, 4 financial term blocks, and sticky action sidebar with landlord profile and trust checklist) for both SSR streaming (`loading.tsx`) and client hydration, eliminating cumulative layout shift (CLS = 0).
 -   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
 -   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
 -   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
@@ -76,6 +79,7 @@ in `Asia/Dhaka`.
 ## [0.2.0-docs] — 2026-11-09
 
 ### Fixed
+-   Fixed skeleton loading on the Property View information page (`/listings/[id]`) by creating a pixel-accurate `ListingDetailSkeleton` component that precisely mirrors every element (breadcrumb nav, title, badge row, gallery hero with heart & counter skeletons, thumbnail strip, 6 specification sub-cards, description & highlight tags, 8 amenity cards, 4 financial term blocks, and sticky action sidebar with landlord profile and trust checklist) for both SSR streaming (`loading.tsx`) and client hydration, eliminating cumulative layout shift (CLS = 0).
 -   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
 -   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
 -   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.

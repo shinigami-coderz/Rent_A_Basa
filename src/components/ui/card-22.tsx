@@ -225,7 +225,9 @@ export function PlaceCard({
 
         {/* Property Title (Soft Fraunces Serif) */}
         <h3 className="font-serif text-[19px] font-semibold leading-tight text-[#14231f] line-clamp-1 mb-1">
-          {title}
+          <Link href={`/listings/${id}`} className="hover:text-[#0e6b57] transition-colors">
+            {title}
+          </Link>
         </h3>
 
         {/* Location Subtitle */}
@@ -259,7 +261,7 @@ export function PlaceCard({
           </div>
 
           <Link
-            href={`/agreement?propertyId=${id}`}
+            href={`/listings/${id}`}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#0e6b57] text-white text-[13px] font-semibold hover:bg-[#0b5a49] active:scale-95 transition-all shadow-xs"
           >
             <span>View</span>
