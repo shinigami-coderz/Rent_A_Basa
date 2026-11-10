@@ -26,6 +26,9 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/app/login/page.tsx` & `src/app/signup/page.tsx`: Implemented complete user authentication pages adhering to the Rent_A_Basa design language and security rules, with instant demo credentials quick-fill (Tenant Rafiq Hasan and Landlord Karim Chowdhury) and redirect to `/profile`.
+-   `src/components/auth/`: Built modular auth suite (`AuthLayout`, `LoginForm`, `SignupForm`) with role switching (Tenant vs Landlord), password visibility toggles, and mandatory onboarding disclaimer acceptance with expandable full legal copy per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1 and `AGENTS.md` Hard Rule 11.
+-   `src/components/layout/Navbar.tsx`: Connected `Sign in` action button and mobile menu items to `/login` and `/signup`.
 -   `src/app/profile/page.tsx` & `src/app/profile/loading.tsx`: Implemented the complete Rent_A_Basa (ভাড়া) User Profile and Tenancy Records page replicating `Profile.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.4), strictly adhering to record-only money rules ("Record payment", "Deposit status recorded on-chain"), 12-month visual payment status strip, digital receipt viewer with on-chain fingerprints, move-in condition audit viewer, and streaming skeleton loading state.
 -   `src/components/profile/`: Modular component suite (`ProfileSidebar`, `ProfileStatsCards`, `ProfilePaymentHistory`, `ProfileCurrentTenancy`, `RecordPaymentDialog`, `ReceiptDialog`, `EditProfileDialog`, `ConditionLogDialog`) and dataset (`src/data/mockProfile.ts`).
 -   `src/components/layout/Navbar.tsx`: Activated `Profile` navigation link with active pathname highlighting across desktop and mobile menus.
