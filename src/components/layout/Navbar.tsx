@@ -22,6 +22,8 @@ export default function Navbar({
 	const isHomeActive = pathname === "/";
 	const isListingsActive = pathname.startsWith("/listings");
 	const isAgreementActive = pathname.startsWith("/agreement");
+	const isCommunityActive = pathname.startsWith("/community");
+	const isProfileActive = pathname.startsWith("/profile");
 
 	const actionType = primaryAction ?? authAction;
 
@@ -76,20 +78,26 @@ export default function Navbar({
 					>
 						Agreement
 					</Link>
-
-					{/* Reserved sections */}
-					<span
-						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
-						title="Phase 8 Community module"
+					<Link
+						href="/community"
+						className={`transition-colors ${
+							isCommunityActive
+								? "font-semibold text-[#0e6b57]"
+								: "hover:text-[#0e6b57]"
+						}`}
 					>
 						Community
-					</span>
-					<span
-						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
-						title="Profile & verified tenancy records"
+					</Link>
+					<Link
+						href="/profile"
+						className={`transition-colors ${
+							isProfileActive
+								? "font-semibold text-[#0e6b57]"
+								: "hover:text-[#0e6b57]"
+						}`}
 					>
 						Profile
-					</span>
+					</Link>
 
 					{actionType === "getStarted" ? (
 						<Link href="/listings">
@@ -102,21 +110,25 @@ export default function Navbar({
 							</Button>
 						</Link>
 					) : actionType === "signOut" ? (
-						<Button
-							variant="dark"
-							size="default"
-							className="px-5 py-2.5 h-11 text-sm font-medium"
-						>
-							Sign out
-						</Button>
+						<Link href="/login">
+							<Button
+								variant="dark"
+								size="default"
+								className="px-5 py-2.5 h-11 text-sm font-medium"
+							>
+								Sign out
+							</Button>
+						</Link>
 					) : (
-						<Button
-							variant="dark"
-							size="default"
-							className="px-5 py-2.5 h-11 text-sm font-medium"
-						>
-							Sign in
-						</Button>
+						<Link href="/login">
+							<Button
+								variant="dark"
+								size="default"
+								className="px-5 py-2.5 h-11 text-sm font-medium"
+							>
+								Sign in
+							</Button>
+						</Link>
 					)}
 				</nav>
 
@@ -177,12 +189,41 @@ export default function Navbar({
 						>
 							Agreement
 						</Link>
+						<Link
+							href="/community"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isCommunityActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Community
+						</Link>
+						<Link
+							href="/profile"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isProfileActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Profile
+						</Link>
 
-						<div className="pt-2 border-t border-[#e8e3d6]/60">
+						<div className="pt-2 border-t border-[#e8e3d6]/60 flex flex-col gap-2">
 							<Link
-								href="/listings"
+								href="/login"
 								onClick={() => setMobileMenuOpen(false)}
-								className="block w-full text-center bg-[#0e6b57] text-white py-3 rounded-full font-semibold text-sm"
+								className="block w-full text-center border border-[#14231f] text-[#14231f] hover:bg-[#14231f] hover:text-[#f6f3ec] py-2.5 rounded-full font-semibold text-sm transition-colors"
+							>
+								Sign in
+							</Link>
+							<Link
+								href="/signup"
+								onClick={() => setMobileMenuOpen(false)}
+								className="block w-full text-center bg-[#0e6b57] text-white py-2.5 rounded-full font-semibold text-sm hover:bg-[#0b5a49] transition-colors"
 							>
 								Get started
 							</Link>
