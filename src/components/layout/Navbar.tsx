@@ -22,6 +22,7 @@ export default function Navbar({
 	const isHomeActive = pathname === "/";
 	const isListingsActive = pathname.startsWith("/listings");
 	const isAgreementActive = pathname.startsWith("/agreement");
+	const isCommunityActive = pathname.startsWith("/community");
 
 	const actionType = primaryAction ?? authAction;
 
@@ -76,14 +77,18 @@ export default function Navbar({
 					>
 						Agreement
 					</Link>
-
-					{/* Reserved sections */}
-					<span
-						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
-						title="Phase 8 Community module"
+					<Link
+						href="/community"
+						className={`transition-colors ${
+							isCommunityActive
+								? "font-semibold text-[#0e6b57]"
+								: "hover:text-[#0e6b57]"
+						}`}
 					>
 						Community
-					</span>
+					</Link>
+
+					{/* Reserved Profile section */}
 					<span
 						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
 						title="Profile & verified tenancy records"
@@ -176,6 +181,17 @@ export default function Navbar({
 							}`}
 						>
 							Agreement
+						</Link>
+						<Link
+							href="/community"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isCommunityActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Community
 						</Link>
 
 						<div className="pt-2 border-t border-[#e8e3d6]/60">

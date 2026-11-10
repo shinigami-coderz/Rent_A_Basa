@@ -26,6 +26,9 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/app/community/page.tsx` & `src/app/community/loading.tsx`: Implemented the complete Rent_A_Basa (ভাড়া) Community page replicating `Community.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.5) featuring interactive multi-channel neighbor discussions (`#General`, `#Notices`, `#Maintenance`, `#Events`), building rules, active notice board with priority tags (`Urgent`, `Pinned`, `General`), and admin notice broadcasting form.
+-   `src/components/community/`: Modular component suite (`CommunityHeader`, `CommunityChannelsSidebar`, `CommunityChatView`, `CommunityNoticeBoard`) and mock dataset (`src/data/mockCommunity.ts`) for Green View Apartments residents.
+-   `src/components/layout/Navbar.tsx`: Enabled active `Community` link in desktop navigation and mobile dropdown with route detection.
 -   `src/components/landing/FeaturedHomesSection.tsx`: Added featured verified Dhaka properties showcase directly connected to `mockListings` (using `PlaceCard` with photo carousels, specs, verified tags, and direct links to property details and agreement generation).
 -   `src/components/landing/`: Connected `ConditionLogCard`, `AiContractsSection`, and `DepositSettlementSection` to real `mockListings` data (`prop-1` in Dhanmondi, ৳ 28,000/mo) with live room photo previews, exact rent calculations, and direct `/agreement?listingId=prop-1` integration.
 -   `src/components/landing/`: Integrated Framer Motion viewport scroll animations (`whileInView`, cubic-bezier `ease: [0.16, 1, 0.3, 1]`) and interactive hover effects across all landing sections (staggered cards, elevation transforms, button tap feedback, and shadcn `Badge` integration) matching the motion style of the Property Listings and Agreement pages.
