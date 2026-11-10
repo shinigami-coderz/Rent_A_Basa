@@ -23,6 +23,7 @@ export default function Navbar({
 	const isListingsActive = pathname.startsWith("/listings");
 	const isAgreementActive = pathname.startsWith("/agreement");
 	const isCommunityActive = pathname.startsWith("/community");
+	const isProfileActive = pathname.startsWith("/profile");
 
 	const actionType = primaryAction ?? authAction;
 
@@ -87,14 +88,16 @@ export default function Navbar({
 					>
 						Community
 					</Link>
-
-					{/* Reserved Profile section */}
-					<span
-						className="text-[#52625c]/50 cursor-not-allowed select-none text-sm"
-						title="Profile & verified tenancy records"
+					<Link
+						href="/profile"
+						className={`transition-colors ${
+							isProfileActive
+								? "font-semibold text-[#0e6b57]"
+								: "hover:text-[#0e6b57]"
+						}`}
 					>
 						Profile
-					</span>
+					</Link>
 
 					{actionType === "getStarted" ? (
 						<Link href="/listings">
@@ -192,6 +195,17 @@ export default function Navbar({
 							}`}
 						>
 							Community
+						</Link>
+						<Link
+							href="/profile"
+							onClick={() => setMobileMenuOpen(false)}
+							className={`py-1.5 ${
+								isProfileActive
+									? "font-semibold text-[#0e6b57]"
+									: "text-[#14231f]"
+							}`}
+						>
+							Profile
 						</Link>
 
 						<div className="pt-2 border-t border-[#e8e3d6]/60">

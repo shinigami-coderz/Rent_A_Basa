@@ -26,6 +26,9 @@ in `Asia/Dhaka`.
 ## [Unreleased]
 
 ### Added
+-   `src/app/profile/page.tsx` & `src/app/profile/loading.tsx`: Implemented the complete Rent_A_Basa (ভাড়া) User Profile and Tenancy Records page replicating `Profile.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.4), strictly adhering to record-only money rules ("Record payment", "Deposit status recorded on-chain"), 12-month visual payment status strip, digital receipt viewer with on-chain fingerprints, move-in condition audit viewer, and streaming skeleton loading state.
+-   `src/components/profile/`: Modular component suite (`ProfileSidebar`, `ProfileStatsCards`, `ProfilePaymentHistory`, `ProfileCurrentTenancy`, `RecordPaymentDialog`, `ReceiptDialog`, `EditProfileDialog`, `ConditionLogDialog`) and dataset (`src/data/mockProfile.ts`).
+-   `src/components/layout/Navbar.tsx`: Activated `Profile` navigation link with active pathname highlighting across desktop and mobile menus.
 -   `src/app/community/page.tsx` & `src/app/community/loading.tsx`: Implemented the complete Rent_A_Basa (ভাড়া) Community page replicating `Community.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.5) featuring interactive multi-channel neighbor discussions (`#General`, `#Notices`, `#Maintenance`, `#Events`), building rules, active notice board with priority tags (`Urgent`, `Pinned`, `General`), and admin notice broadcasting form.
 -   `src/components/community/`: Modular component suite (`CommunityHeader`, `CommunityChannelsSidebar`, `CommunityChatView`, `CommunityNoticeBoard`) and mock dataset (`src/data/mockCommunity.ts`) for Green View Apartments residents.
 -   `src/components/layout/Navbar.tsx`: Enabled active `Community` link in desktop navigation and mobile dropdown with route detection.
