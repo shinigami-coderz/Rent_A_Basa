@@ -67,7 +67,7 @@ export function SignupForm() {
                 : "bg-white text-[#14231f] border-[#e1dbc9] hover:bg-[#f6f3ec]"
             }`}
           >
-            Tenant (ভাড়াটিয়া)
+            Tenant
           </button>
           <button
             type="button"
@@ -78,7 +78,7 @@ export function SignupForm() {
                 : "bg-white text-[#14231f] border-[#e1dbc9] hover:bg-[#f6f3ec]"
             }`}
           >
-            Landlord (বাড়িওয়ালা)
+            Landlord
           </button>
         </div>
       </div>

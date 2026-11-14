@@ -95,7 +95,7 @@ export function PdfPreviewDialog({
                 RESIDENTIAL TENANCY AGREEMENT
               </h2>
               <p className="text-xs text-[#52625c] uppercase tracking-wider">
-                Rent_A_Basa (ভাড়া) Digital Record Standard
+                Rent_A_Basa Digital Record Standard
               </p>
               {isLocked && (
                 <div className="inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full bg-[#dcebe4] text-[#0b5a49] text-xs font-semibold">
@@ -210,7 +210,7 @@ export function PdfPreviewDialog({
                 Statutory Notice & Record-Only Compliance
               </p>
               <p>
-                Rent_A_Basa (ভাড়া) operates strictly as a recordkeeping and evidence documentation platform. It does not hold, transfer, or escrow rental funds or security deposits. All funds are paid directly between Landlord and Tenant.
+                Rent_A_Basa operates strictly as a recordkeeping and evidence documentation platform. It does not hold, transfer, or escrow rental funds or security deposits. All funds are paid directly between Landlord and Tenant.
               </p>
             </div>
 

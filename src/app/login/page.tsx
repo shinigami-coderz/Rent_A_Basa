@@ -2,7 +2,7 @@ import { Metadata } from "next";
 import { AuthLayout, LoginForm } from "@/components/auth";
 
 export const metadata: Metadata = {
-  title: "Sign in – Rent_A_Basa (ভাড়া)",
+  title: "Sign in – Rent_A_Basa",
   description: "Sign in to manage your rental records, condition logs, and agreements.",
 };
 

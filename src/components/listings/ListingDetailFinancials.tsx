@@ -90,7 +90,7 @@ export function ListingDetailFinancials({ listing }: ListingDetailFinancialsProp
             Deposit Tracking & Non-Custodial Record
           </p>
           <p className="text-[#52625c]">
-            Rent_A_Basa (ভাড়া) does not hold funds or act as an escrow agent. Tenancy agreements, security deposits, and move-in condition photos are cryptographically anchored on an EVM blockchain test network to prevent arbitrary deductions.
+            Rent_A_Basa does not hold funds or act as an escrow agent. Tenancy agreements, security deposits, and move-in condition photos are cryptographically anchored on an EVM blockchain test network to prevent arbitrary deductions.
           </p>
         </div>
       </div>

@@ -48,7 +48,6 @@ export function ReceiptDialog({
               <span className="font-serif text-lg font-semibold text-[#0e6b57]">
                 Rent_A_Basa
               </span>
-              <span className="text-sm text-[#14231f] font-normal">ভাড়া</span>
               <span className="text-xs text-[#52625c]">· Official Receipt</span>
             </div>
             <button

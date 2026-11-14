@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Rent_A_Basa (ভাড়া) – Rental Agreement and Deposit Tracker",
+  title: "Rent_A_Basa – Rental Agreement and Deposit Tracker",
   description:
     "A shared, tamper-evident digital tenancy record for Bangladesh: bilingual agreements, move-in/move-out condition logs, and evidence-backed deposit settlement.",
 };
