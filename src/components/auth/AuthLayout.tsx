@@ -32,7 +32,6 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           className="font-serif text-2xl sm:text-[26px] font-semibold text-[#0e6b57] hover:opacity-85 transition-opacity inline-flex items-baseline gap-1.5"
         >
           <span>Rent_A_Basa</span>
-          <span className="text-[17px] text-[#14231f] font-normal">ভাড়া</span>
         </Link>
 
         {/* Language Switcher */}

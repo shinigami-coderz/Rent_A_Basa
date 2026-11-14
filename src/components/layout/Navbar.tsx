@@ -41,9 +41,6 @@ export default function Navbar({
 					className="font-serif text-[24px] sm:text-[26px] font-semibold text-[#0e6b57] hover:opacity-85 transition-opacity inline-flex items-baseline gap-2"
 				>
 					<span>Rent_A_Basa</span>
-					<span className="text-[17px] sm:text-[18px] text-[#14231f] font-normal">
-						ভাড়া
-					</span>
 				</Link>
 
 				{/* Desktop Navigation Links */}
@@ -212,21 +209,50 @@ export default function Navbar({
 							Profile
 						</Link>
 
-						<div className="pt-2 border-t border-[#e8e3d6]/60 flex flex-col gap-2">
-							<Link
-								href="/login"
-								onClick={() => setMobileMenuOpen(false)}
-								className="block w-full text-center border border-[#14231f] text-[#14231f] hover:bg-[#14231f] hover:text-[#f6f3ec] py-2.5 rounded-full font-semibold text-sm transition-colors"
-							>
-								Sign in
-							</Link>
-							<Link
-								href="/signup"
-								onClick={() => setMobileMenuOpen(false)}
-								className="block w-full text-center bg-[#0e6b57] text-white py-2.5 rounded-full font-semibold text-sm hover:bg-[#0b5a49] transition-colors"
-							>
-								Get started
-							</Link>
+						<div className="pt-2 border-t border-[#e8e3d6]/60">
+							{actionType === "getStarted" ? (
+								<Link
+									href="/listings"
+									onClick={() => setMobileMenuOpen(false)}
+									className="block w-full"
+								>
+									<Button
+										variant="dark"
+										size="default"
+										className="w-full py-2.5 h-11 text-sm font-medium rounded-full bg-[#14231f] hover:bg-[#233832] text-[#f6f3ec]"
+									>
+										Get started
+									</Button>
+								</Link>
+							) : actionType === "signOut" ? (
+								<Link
+									href="/login"
+									onClick={() => setMobileMenuOpen(false)}
+									className="block w-full"
+								>
+									<Button
+										variant="dark"
+										size="default"
+										className="w-full py-2.5 h-11 text-sm font-medium rounded-full"
+									>
+										Sign out
+									</Button>
+								</Link>
+							) : (
+								<Link
+									href="/login"
+									onClick={() => setMobileMenuOpen(false)}
+									className="block w-full"
+								>
+									<Button
+										variant="dark"
+										size="default"
+										className="w-full py-2.5 h-11 text-sm font-medium rounded-full"
+									>
+										Sign in
+									</Button>
+								</Link>
+							)}
 						</div>
 					</motion.div>
 				)}
