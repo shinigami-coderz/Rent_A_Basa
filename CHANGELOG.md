@@ -46,6 +46,7 @@ in `Asia/Dhaka`.
 -   UI Components: Removed the Bangla script word "ভাড়া" from all website components (navigation bar brand logo, authentication layout, receipt modal, signup role selectors, financial disclosures, PDF preview standard, and page title metadata).
 
 ### Fixed
+-   `src/components/layout/Navbar.tsx`: Enabled mobile navigation dropdown to mirror the desktop `actionType` branching (rendering "Sign out" when `authAction="signOut"`, "Sign in" for `signIn`, and "Get started" for `getStarted`).
 -   `src/app/layout.tsx`: Added `suppressHydrationWarning` on `<html>` and `<body>` to silence harmless hydration warnings caused by browser extension attribute injections (`bis_skin_checked`, `bis_register`).
 -   `src/app/globals.css`: Reordered `@import url(...)` for Google Fonts prior to `@import "tailwindcss"` so Turbopack/PostCSS parser satisfies CSS import ordering rules without syntax errors.
 -   `src/components/agreement/`: Added `AddConditionDialog`, `ValidationAlertDialog`, and `PdfPreviewDialog` components replacing all native browser dialogs (`prompt()`, `alert()`) with styled React modals adhering to Rent_A_Basa brand design tokens.
