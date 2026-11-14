@@ -1,0 +1,349 @@
+'use client';
+
+import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { motion, AnimatePresence } from 'framer-motion';
+import { CheckCircle2 } from 'lucide-react';
+import { Navbar, Footer } from '@/components/layout';
+import {
+  AgreementHeader,
+  BlockchainAnchoredBanner,
+  PartiesCard,
+  PropertyCard,
+  TermRentCard,
+  RentIncrementCard,
+  UtilitiesRulesCard,
+  ConditionsCard,
+  AgreementSummaryCard,
+  AddConditionDialog,
+  ValidationAlertDialog,
+  PdfPreviewDialog,
+} from '@/components/agreement';
+
+import { agreementService, initialAgreementState } from '@/services/agreementService';
+import { RentalAgreementState } from '@/types';
+import AgreementLoading from './loading';
+
+function AgreementContent() {
+  const searchParams = useSearchParams();
+  const propertyId = searchParams.get('propertyId') || 'prop-1';
+
+  // Service-driven agreement state (unique per propertyId)
+  const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
+  const [loading, setLoading] = useState(true);
+
+  // Form UI states
+  const [isAcknowledged, setIsAcknowledged] = useState(false);
+  const [isLocked, setIsLocked] = useState(false);
+  const [tenantSigned, setTenantSigned] = useState(false);
+  const [isFinalizing, setIsFinalizing] = useState(false);
+  const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
+  const [blockchainHash, setBlockchainHash] = useState<string | null>(null);
+
+  // Dialog & Modal UI states (replacing native browser popups)
+  const [isAddConditionOpen, setIsAddConditionOpen] = useState(false);
+  const [isValidationAlertOpen, setIsValidationAlertOpen] = useState(false);
+  const [validationAlertMessage, setValidationAlertMessage] = useState('');
+  const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+
+  // Load unique agreement data for this specific property
+  useEffect(() => {
+    let isMounted = true;
+    agreementService.getAgreement(propertyId).then((data) => {
+      if (isMounted) {
+        setAgreement(data);
+        setIsLocked(data.isLocked);
+        setTenantSigned(data.tenantSigned);
+        setIsAcknowledged(data.isAcknowledged);
+        if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
+        setLoading(false);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [propertyId]);
+
+  // Helper to update specific fields in agreement state
+  const updateField = <K extends keyof RentalAgreementState>(
+    field: K,
+    value: RentalAgreementState[K]
+  ) => {
+    if (isLocked) return;
+    setAgreement((prev) => ({ ...prev, [field]: value }));
+  };
+
+  // Helper for utility toggles
+  const toggleUtility = (key: keyof RentalAgreementState['utilities']) => {
+    if (isLocked) return;
+    setAgreement((prev) => ({
+      ...prev,
+      utilities: { ...prev.utilities, [key]: !prev.utilities[key] },
+    }));
+  };
+
+  // Helper for house rules toggles
+  const toggleRule = (key: keyof RentalAgreementState['houseRules']) => {
+    if (isLocked) return;
+    setAgreement((prev) => ({
+      ...prev,
+      houseRules: { ...prev.houseRules, [key]: !prev.houseRules[key] },
+    }));
+  };
+
+  // Helper for conditions toggle
+  const toggleCondition = (id: string) => {
+    if (isLocked) return;
+    setAgreement((prev) => ({
+      ...prev,
+      conditions: prev.conditions.map((c) =>
+        c.id === id ? { ...c, accepted: !c.accepted } : c
+      ),
+    }));
+  };
+
+  // Dynamic increment preview sentence based on rent-schedule-check
+  const incrementExplanation = useMemo(() => {
+    const { incrementType, monthlyRent, increaseAmount, increasePercentage, firstIncreaseDate, repeatEveryMonths } =
+      agreement;
+
+    if (incrementType === 'never') {
+      return `Rent stays fixed at ৳ ${monthlyRent.toLocaleString()} for the whole lease term. Choose "Never" to keep the rent fixed.`;
+    }
+    if (incrementType === 'fixed') {
+      const nextRent = monthlyRent + Number(increaseAmount || 0);
+      return `Rent goes from ৳ ${monthlyRent.toLocaleString()} to ৳ ${nextRent.toLocaleString()} on ${firstIncreaseDate}, then rises ৳ ${Number(
+        increaseAmount || 0
+      ).toLocaleString()} every ${repeatEveryMonths} months. Choose "Never" to keep the rent fixed for the whole term.`;
+    }
+    if (incrementType === 'percentage') {
+      const pct = Number(increasePercentage || 0);
+      const nextRent = Math.round(monthlyRent * (1 + pct / 100));
+      return `Rent starts at ৳ ${monthlyRent.toLocaleString()}. Increases by ${pct}% on ${firstIncreaseDate} (new rent: ৳ ${nextRent.toLocaleString()}), recurring every ${repeatEveryMonths} months.`;
+    }
+    return '';
+  }, [agreement]);
+
+  // Handle Save Draft via Service Layer (persisted per property)
+  const handleSaveDraft = async () => {
+    try {
+      const result = await agreementService.saveDraft(propertyId, {
+        ...agreement,
+        isAcknowledged,
+      });
+      if (result.success) {
+        setSaveStatusMessage('Draft saved successfully for this property');
+        setTimeout(() => setSaveStatusMessage(null), 3000);
+      }
+    } catch {
+      setSaveStatusMessage('Failed to save draft');
+    }
+  };
+
+  // Handle Blockchain Finalization via Service Layer (persisted per property)
+  const handleFinalize = async () => {
+    if (!isAcknowledged) {
+      setValidationAlertMessage(
+        'Please review all agreement terms and check the acknowledgment box ("I have read every term and understand it is final") before locking.'
+      );
+      setIsValidationAlertOpen(true);
+      return;
+    }
+    setIsFinalizing(true);
+    try {
+      const result = await agreementService.finalizeAndLock(propertyId, {
+        ...agreement,
+        isAcknowledged: true,
+      });
+      if (result.success) {
+        setIsLocked(true);
+        setTenantSigned(true);
+        if (result.txHash) setBlockchainHash(result.txHash);
+        setSaveStatusMessage('Agreement locked & anchored on blockchain');
+        setTimeout(() => setSaveStatusMessage(null), 4000);
+      }
+    } finally {
+      setIsFinalizing(false);
+    }
+  };
+
+  // Handle Add Condition via Dialog UI (no native prompt)
+  const handleAddConditionSubmit = (newCondData: {
+    title: string;
+    description: string;
+    stage: 'before_move_in' | 'during_tenancy';
+    required: boolean;
+  }) => {
+    const newCond = {
+      id: `c-${Date.now()}`,
+      ...newCondData,
+      accepted: true,
+    };
+    setAgreement((prev) => ({
+      ...prev,
+      conditions: [...prev.conditions, newCond],
+    }));
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signIn" />
+        <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
+          <div className="h-10 w-80 max-w-full rounded-2xl bg-[#efeadd] animate-shimmer mb-6" />
+          <div className="w-full h-96 rounded-[32px] bg-[#efeadd] animate-shimmer" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+      <Navbar authAction="signIn" />
+
+      {/* Header matching Agreement.dc.html */}
+      <AgreementHeader
+        propertyAddress={agreement.propertyAddress}
+        isLocked={isLocked}
+        saveStatusMessage={saveStatusMessage}
+        onSaveDraft={handleSaveDraft}
+        onPreviewPdf={() => setIsPdfPreviewOpen(true)}
+      />
+
+      {/* Blockchain Anchored Banner when locked */}
+      <BlockchainAnchoredBanner
+        isLocked={isLocked}
+        blockchainHash={blockchainHash}
+      />
+
+      {/* Main Content Layout: Form Left, Sticky Summary Right */}
+      <div className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pb-28 flex flex-col lg:flex-row gap-8 items-start flex-1">
+        {/* Left Form Column (Numbered Cards 1 to 6) */}
+        <div className="flex-1 w-full min-w-0 flex flex-col gap-7">
+          <PartiesCard
+            isLocked={isLocked}
+            landlordName={agreement.landlordName}
+            landlordPhone={agreement.landlordPhone}
+            landlordEmail={agreement.landlordEmail}
+            tenantName={agreement.tenantName}
+            tenantPhone={agreement.tenantPhone}
+            tenantEmail={agreement.tenantEmail}
+            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+          />
+
+          <PropertyCard
+            isLocked={isLocked}
+            propertyAddress={agreement.propertyAddress}
+            floorUnit={agreement.floorUnit}
+            propertyType={agreement.propertyType}
+            bedrooms={agreement.bedrooms}
+            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+          />
+
+          <TermRentCard
+            isLocked={isLocked}
+            startDate={agreement.startDate}
+            durationMonths={agreement.durationMonths}
+            monthlyRent={agreement.monthlyRent}
+            securityDeposit={agreement.securityDeposit}
+            rentDueDay={agreement.rentDueDay}
+            paymentMethod={agreement.paymentMethod}
+            lateFeePerDay={agreement.lateFeePerDay}
+            noticePeriodDays={agreement.noticePeriodDays}
+            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+          />
+
+          <RentIncrementCard
+            isLocked={isLocked}
+            incrementType={agreement.incrementType}
+            increaseAmount={agreement.increaseAmount}
+            increasePercentage={agreement.increasePercentage}
+            repeatEveryMonths={agreement.repeatEveryMonths}
+            firstIncreaseDate={agreement.firstIncreaseDate}
+            rentCap={agreement.rentCap}
+            incrementExplanation={incrementExplanation}
+            onChangeIncrementType={(type) => updateField('incrementType', type)}
+            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+          />
+
+          <UtilitiesRulesCard
+            isLocked={isLocked}
+            utilities={agreement.utilities}
+            houseRules={agreement.houseRules}
+            additionalNotes={agreement.additionalNotes}
+            onToggleUtility={toggleUtility}
+            onToggleRule={toggleRule}
+            onChangeNotes={(notes) => updateField('additionalNotes', notes)}
+          />
+
+          <ConditionsCard
+            isLocked={isLocked}
+            conditions={agreement.conditions}
+            onToggleCondition={toggleCondition}
+            onAddCondition={() => setIsAddConditionOpen(true)}
+          />
+        </div>
+
+        {/* Right Sticky Summary Sidebar */}
+        <AgreementSummaryCard
+          agreement={agreement}
+          isLocked={isLocked}
+          tenantSigned={tenantSigned}
+          isAcknowledged={isAcknowledged}
+          onToggleAcknowledged={setIsAcknowledged}
+          isFinalizing={isFinalizing}
+          onFinalize={handleFinalize}
+          onSaveDraft={handleSaveDraft}
+          saveStatusMessage={saveStatusMessage}
+        />
+      </div>
+
+      {/* Modal Dialog UI Components (Zero Native JS Popups) */}
+      <AddConditionDialog
+        isOpen={isAddConditionOpen}
+        onClose={() => setIsAddConditionOpen(false)}
+        onAdd={handleAddConditionSubmit}
+      />
+
+      <ValidationAlertDialog
+        isOpen={isValidationAlertOpen}
+        message={validationAlertMessage}
+        onClose={() => setIsValidationAlertOpen(false)}
+      />
+
+      <PdfPreviewDialog
+        isOpen={isPdfPreviewOpen}
+        onClose={() => setIsPdfPreviewOpen(false)}
+        agreement={agreement}
+        isLocked={isLocked}
+        blockchainHash={blockchainHash}
+      />
+
+      {/* Floating Save Notification Toast (100% zero layout shift) */}
+      <AnimatePresence>
+        {saveStatusMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.95 }}
+            className="fixed bottom-6 right-6 z-50 bg-[#14231f] text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-xs font-semibold border border-[#2a3f38]"
+          >
+            <CheckCircle2 className="w-4 h-4 text-[#48c78e]" />
+            <span>{saveStatusMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Footer />
+    </div>
+  );
+}
+
+export default function AgreementPage() {
+  return (
+    <Suspense fallback={<AgreementLoading />}>
+      <AgreementContent />
+    </Suspense>
+  );
+}
