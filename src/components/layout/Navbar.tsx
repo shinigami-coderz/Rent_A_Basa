@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -12,7 +12,7 @@ interface NavbarProps {
 	primaryAction?: "signIn" | "signOut" | "getStarted";
 }
 
-export default function Navbar({
+function NavbarContent({
 	authAction = "signIn",
 	primaryAction,
 }: NavbarProps) {
@@ -20,10 +20,10 @@ export default function Navbar({
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
 	const isHomeActive = pathname === "/";
-	const isListingsActive = pathname.startsWith("/listings");
-	const isAgreementActive = pathname.startsWith("/agreement");
-	const isCommunityActive = pathname.startsWith("/community");
-	const isProfileActive = pathname.startsWith("/profile");
+	const isListingsActive = pathname?.startsWith("/listings");
+	const isAgreementActive = pathname?.startsWith("/agreement");
+	const isCommunityActive = pathname?.startsWith("/community");
+	const isProfileActive = pathname?.startsWith("/profile");
 
 	const actionType = primaryAction ?? authAction;
 
@@ -260,3 +260,90 @@ export default function Navbar({
 		</motion.header>
 	);
 }
+
+function NavbarFallback({
+	authAction = "signIn",
+	primaryAction,
+}: NavbarProps) {
+	const actionType = primaryAction ?? authAction;
+
+	return (
+		<header className="w-full bg-[#f6f3ec]/95 border-b border-[#e8e3d6]/60 sticky top-0 z-40 backdrop-blur-md shadow-xs">
+			<div className="max-w-[1240px] mx-auto px-6 sm:px-10 py-4 sm:py-5 flex items-center justify-between gap-4">
+				<Link
+					href="/"
+					className="font-serif text-[24px] sm:text-[26px] font-semibold text-[#0e6b57] hover:opacity-85 transition-opacity inline-flex items-baseline gap-2"
+				>
+					<span>Rent_A_Basa</span>
+				</Link>
+
+				<nav className="hidden md:flex items-center gap-6 lg:gap-8 text-[15px] font-medium text-[#14231f]">
+					<Link href="/" className="hover:text-[#0e6b57] transition-colors">
+						Home
+					</Link>
+					<Link href="/listings" className="hover:text-[#0e6b57] transition-colors">
+						Find a home
+					</Link>
+					<Link href="/agreement" className="hover:text-[#0e6b57] transition-colors">
+						Agreement
+					</Link>
+					<Link href="/community" className="hover:text-[#0e6b57] transition-colors">
+						Community
+					</Link>
+					<Link href="/profile" className="hover:text-[#0e6b57] transition-colors">
+						Profile
+					</Link>
+
+					{actionType === "getStarted" ? (
+						<Link href="/listings">
+							<Button
+								variant="dark"
+								size="default"
+								className="px-6 py-2.5 h-11 text-sm font-medium rounded-full bg-[#14231f] hover:bg-[#233832] text-[#f6f3ec]"
+							>
+								Get started
+							</Button>
+						</Link>
+					) : actionType === "signOut" ? (
+						<Link href="/login">
+							<Button
+								variant="dark"
+								size="default"
+								className="px-5 py-2.5 h-11 text-sm font-medium"
+							>
+								Sign out
+							</Button>
+						</Link>
+					) : (
+						<Link href="/login">
+							<Button
+								variant="dark"
+								size="default"
+								className="px-5 py-2.5 h-11 text-sm font-medium"
+							>
+								Sign in
+							</Button>
+						</Link>
+					)}
+				</nav>
+
+				<button
+					type="button"
+					className="md:hidden p-2 text-[#14231f] hover:text-[#0e6b57] focus:outline-hidden"
+					aria-label="Toggle Navigation Menu"
+				>
+					<Menu className="w-6 h-6" />
+				</button>
+			</div>
+		</header>
+	);
+}
+
+export default function Navbar(props: NavbarProps) {
+	return (
+		<Suspense fallback={<NavbarFallback {...props} />}>
+			<NavbarContent {...props} />
+		</Suspense>
+	);
+}
+
