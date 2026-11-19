@@ -1,0 +1,170 @@
+# Changelog
+
+All notable changes to **Rent_A_Basa (ভাড়া)** and its project
+documentation are recorded here. Format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/); the application
+follows [Semantic Versioning](https://semver.org/). Dates are `YYYY-MM-DD`
+in `Asia/Dhaka`.
+
+## How to write an entry
+
+-   Add entries under `[Unreleased]` in the **same pull request** as the
+    change. One line per change, written for a reader who did not see
+    the code: what changed and why it matters.
+-   Categories: **Added**, **Changed**, **Deprecated**, **Removed**,
+    **Fixed**, **Security**, **Breaking**, **Integrity** (anything that
+    changes hashing, canonical JSON, contract templates or verification
+    results), **Decisions** (an OWNER DECISION was answered), **Docs**.
+-   Link the requirement or phase when useful, e.g. `(FR-09, Phase 6)`.
+-   Never put secrets, personal data, exploit details or real
+    agreement/photo content in an entry.
+-   At release, rename `[Unreleased]` to the version and date and start a
+    new empty `[Unreleased]`.
+
+---
+
+## [Unreleased]
+
+### Added
+-   `src/app/login/page.tsx` & `src/app/signup/page.tsx`: Implemented complete user authentication pages adhering to the Rent_A_Basa design language and security rules, with instant demo credentials quick-fill (Tenant Rafiq Hasan and Landlord Karim Chowdhury) and redirect to `/profile`.
+-   `src/components/auth/`: Built modular auth suite (`AuthLayout`, `LoginForm`, `SignupForm`) with role switching (Tenant vs Landlord), password visibility toggles, and mandatory onboarding disclaimer acceptance with expandable full legal copy per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1 and `AGENTS.md` Hard Rule 11.
+-   `src/components/layout/Navbar.tsx`: Connected `Sign in` action button and mobile menu items to `/login` and `/signup`.
+-   `src/app/profile/page.tsx` & `src/app/profile/loading.tsx`: Implemented the complete Rent_A_Basa (ভাড়া) User Profile and Tenancy Records page replicating `Profile.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.4), strictly adhering to record-only money rules ("Record payment", "Deposit status recorded on-chain"), 12-month visual payment status strip, digital receipt viewer with on-chain fingerprints, move-in condition audit viewer, and streaming skeleton loading state.
+-   `src/components/profile/`: Modular component suite (`ProfileSidebar`, `ProfileStatsCards`, `ProfilePaymentHistory`, `ProfileCurrentTenancy`, `RecordPaymentDialog`, `ReceiptDialog`, `EditProfileDialog`, `ConditionLogDialog`) and dataset (`src/data/mockProfile.ts`).
+-   `src/components/layout/Navbar.tsx`: Activated `Profile` navigation link with active pathname highlighting across desktop and mobile menus.
+-   `src/app/community/page.tsx` & `src/app/community/loading.tsx`: Implemented the complete Rent_A_Basa (ভাড়া) Community page replicating `Community.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.5) featuring interactive multi-channel neighbor discussions (`#General`, `#Notices`, `#Maintenance`, `#Events`), building rules, active notice board with priority tags (`Urgent`, `Pinned`, `General`), and admin notice broadcasting form.
+-   `src/components/community/`: Modular component suite (`CommunityHeader`, `CommunityChannelsSidebar`, `CommunityChatView`, `CommunityNoticeBoard`) and mock dataset (`src/data/mockCommunity.ts`) for Green View Apartments residents.
+-   `src/components/layout/Navbar.tsx`: Enabled active `Community` link in desktop navigation and mobile dropdown with route detection.
+-   `src/components/landing/FeaturedHomesSection.tsx`: Added featured verified Dhaka properties showcase directly connected to `mockListings` (using `PlaceCard` with photo carousels, specs, verified tags, and direct links to property details and agreement generation).
+-   `src/components/landing/`: Connected `ConditionLogCard`, `AiContractsSection`, and `DepositSettlementSection` to real `mockListings` data (`prop-1` in Dhanmondi, ৳ 28,000/mo) with live room photo previews, exact rent calculations, and direct `/agreement?listingId=prop-1` integration.
+-   `src/components/landing/`: Integrated Framer Motion viewport scroll animations (`whileInView`, cubic-bezier `ease: [0.16, 1, 0.3, 1]`) and interactive hover effects across all landing sections (staggered cards, elevation transforms, button tap feedback, and shadcn `Badge` integration) matching the motion style of the Property Listings and Agreement pages.
+-   `src/app/page.tsx`: Implemented the full Rent_A_Basa (ভাড়া) Landing Page matching `Main.dc.html` (`docs/09-UI-DESIGN-SPEC.md` §3.1), replacing temporary redirect with complete presentation of hero value propositions, problem definition, 4-step tenancy lifecycle, plain-language AI contracts preview, photo-evidence deposit settlement, and blockchain tamper-evidence trust architecture.
+-   `src/components/landing/`: Modular landing component suite (`HeroSection`, `ConditionLogCard`, `ProblemSection`, `HowItWorksSection`, `AiContractsSection`, `DepositSettlementSection`, `TrustSection`, `CallToActionSection`) replicating exact design tokens, typography (Fraunces serif & Inter), and responsive layouts.
+-   `src/components/layout/Navbar.tsx`: Updated brand logo to include Bangla script (`Rent_A_Basa ভাড়া`), added active home link detection, customizable `primaryAction` prop (`getStarted` / `signIn` / `signOut`), and mobile hamburger navigation.
+
+### Changed
+-   UI Components: Removed the Bangla script word "ভাড়া" from all website components (navigation bar brand logo, authentication layout, receipt modal, signup role selectors, financial disclosures, PDF preview standard, and page title metadata).
+
+### Fixed
+-   `src/components/layout/Navbar.tsx`: Enabled mobile navigation dropdown to mirror the desktop `actionType` branching (rendering "Sign out" when `authAction="signOut"`, "Sign in" for `signIn`, and "Get started" for `getStarted`).
+-   `src/app/layout.tsx`: Added `suppressHydrationWarning` on `<html>` and `<body>` to silence harmless hydration warnings caused by browser extension attribute injections (`bis_skin_checked`, `bis_register`).
+-   `src/app/globals.css`: Reordered `@import url(...)` for Google Fonts prior to `@import "tailwindcss"` so Turbopack/PostCSS parser satisfies CSS import ordering rules without syntax errors.
+-   `src/components/agreement/`: Added `AddConditionDialog`, `ValidationAlertDialog`, and `PdfPreviewDialog` components replacing all native browser dialogs (`prompt()`, `alert()`) with styled React modals adhering to Rent_A_Basa brand design tokens.
+-   `src/services/agreementService.ts`: Implemented unique agreement isolation per property with automatic generation from listing metadata, per-house localStorage persistence, and isolated draft saving and EVM blockchain locking.
+-   `src/app/listings/[id]/`: Created dedicated Property View page (`page.tsx`) and streaming skeleton screen (`loading.tsx`) displaying comprehensive information for any listing card clicked by a visitor.
+-   `src/components/listings/`: Modular suite for listing detail view (`ListingDetailHeader`, `ListingDetailGallery`, `ListingDetailSpecs`, `ListingDetailAbout`, `ListingDetailAmenities`, `ListingDetailFinancials`, `ListingDetailSidebar`) in Rent_A_Basa brand language (`// design-gap`, `docs/09-UI-DESIGN-SPEC.md` §4).
+-   `src/components/listings/`: Modular component suite (`ListingsHeroHeader`, `ListingsFilterPanel`, `ListingsSearchSortBar`, `ActiveFilterChips`, `ListingsGrid`) decoupling the Property Listings page into maintainable, single-responsibility units.
+-   `src/components/agreement/`: Modular component suite (`AgreementHeader`, `BlockchainAnchoredBanner`, `PartiesCard`, `PropertyCard`, `TermRentCard`, `RentIncrementCard`, `UtilitiesRulesCard`, `ConditionsCard`, `AgreementSummaryCard`) decoupling the Rental Agreement page into maintainable, single-responsibility units.
+-   `.agents/rules/30-frontend-ui.md` & `docs/15-DEVELOPER-RULES.md` §6: Refined developer rules into universal team standards (confirming developer page scope upfront, permitting safe additions to `next.config.ts` without mutating existing code, prioritizing shadcn/ui and 21st.dev primitives, 3x3 grid layout, pagination standards, viewport-aware lazy loading, Next.js `loading.tsx` skeleton screens, and decoupled service layers) vs. feature-specific rules (Property Listings top filter panel and `card-22` implementation).
+-   `src/app/listings/loading.tsx` & `src/app/agreement/loading.tsx`: Next.js App Router instant skeleton loading screens featuring full header, filter panel, 9-card shimmer grid, and pagination placeholders for instant rendering during page navigations and initial streaming.
+-   `src/components/ViewportCard.tsx`: Viewport-aware card wrapper preloading cards currently in screen plus the next row buffer (`rootMargin: 380px`), eliminating off-screen image loading and rendering warm staggered entrance animations.
+-   `src/components/ui/card-22.tsx`: Added `PlaceCardSkeleton` with Rent_A_Basa brand palette shimmer gradient animation (`.animate-shimmer`) and smooth image fade-in transitions.
+-   `src/app/listings/page.tsx`: Integrated active filter dismissal pills, 9-card animated skeleton loading grid for initial fetch and page transitions, and viewport-aware lazy loading.
+-   `src/components/ui/wheel-pagination.tsx` & `src/components/ruixen/wheel-pagination.tsx`: WheelPagination component inspired by `ruixen.ui/wheel-pagination` on 21st.dev featuring mouse-wheel scroll navigation, dynamic perspective scaling around the active page, directional click controls, and smooth layout spring transitions.
+-   `src/components/ui/card-22.tsx`: PlaceCard component inspired by `@ravikatiyar162/card-22` on 21st.dev featuring multi-photo slide carousel with hover arrow controls, dot pagination indicators, verified badge, favorite toggle, property tags, star rating, specifications strip, and direct link to Agreement.
+-   `src/components/ui/`: shadcn/ui component primitives (`Button`, `Card`, `Badge`, `Input`, `Checkbox`, `Textarea`, `Label`, `Separator`) with Tailwind CSS and `cn` helper.
+-   `src/services/listingService.ts` & `src/services/agreementService.ts`: senior-architected decoupled service layer using temporary JSON placeholder data, ready for backend API and smart contract integration.
+-   Framer Motion animations across Property Listings and Rental Agreement: staggered entrance, spring layout tab transitions for rent increment options, and interactive hover effects.
+-   High-resolution Dhaka apartment sample photos for all listing cards via Unsplash with graceful fallback.
+-   Soft font pairing: loaded Fraunces (warm soft serif) for headings and Plus Jakarta Sans / Inter for clean body typography.
+-   `src/app/listings/page.tsx`: Property Listings page with keyword/location search, top-mounted collapsible filter panel positioned above the search box, and a 3-column × 3-row (3x3 = 9 cards) layout using `PlaceCard` (`card-22`).
+-   `src/app/agreement/page.tsx`: Rental Agreement page with 6 numbered term cards (Parties, Property, Term & rent, Rent increment with dynamic schedule preview, Utilities & house rules, Conditions), sticky summary card, signature tracking, and finalization lock replicating `Agreement.dc.html`.
+-   `src/components/Navbar.tsx` and `src/components/Footer.tsx`: reusable navigation and footer components reflecting design tokens (`Rent_A_Basa ভাড়া`, Fraunces serif, brand colors).
+-   `src/types/index.ts` and `src/data/mockData.ts`: TypeScript data structures and synthetic Dhaka rental listings.
+-   `docs/15-DEVELOPER-RULES.md`: language/tooling, git workflow, PR
+    checklist, code/API/frontend/database rules, areas needing human
+    review, definition of done, and change management.
+-   `CHANGELOG.md` (this file) and the agent rule
+    `.agents/rules/60-changelog.md`.
+-   Workflow `.agents/workflows/update-changelog.md` and skill
+    `.agents/skills/changelog-entry/SKILL.md`.
+-   `docs/decisions.md` template for recording answered OWNER DECISIONS.
+
+### Fixed
+-   Fixed layout shift and button row wrapping on the Rental Agreement page when saving drafts by enforcing `shrink-0 flex-nowrap` on the header action group, removing text insertion from the metadata badge row, converting the button to a self-contained "✓ Draft saved" feedback indicator, and adding a zero-layout-shift floating toast.
+-   Fixed skeleton loading on the Property View information page (`/listings/[id]`) by creating a pixel-accurate `ListingDetailSkeleton` component that precisely mirrors every element (breadcrumb nav, title, badge row, gallery hero with heart & counter skeletons, thumbnail strip, 6 specification sub-cards, description & highlight tags, 8 amenity cards, 4 financial term blocks, and sticky action sidebar with landlord profile and trust checklist) for both SSR streaming (`loading.tsx`) and client hydration, eliminating cumulative layout shift (CLS = 0).
+-   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
+-   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
+-   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
+
+### Changed
+-   Refactored the Rental Agreement page (`/agreement`) and its modular component suite (`AgreementHeader`, `PartiesCard`, `PropertyCard`, `TermRentCard`, `RentIncrementCard`, `UtilitiesRulesCard`, `ConditionsCard`, `AgreementSummaryCard`, `loading.tsx`) to match the `Agreement.dc.html` design mockup in exact typography (Fraunces serif 24px headings, natural-case #3b4a45 labels, 13px/15px font hierarchy), 32px rounded card surfaces, 1240px container width, and integrated dynamic `propertyId` search param auto-population connecting listings to agreement drafting.
+-   Standardized frontend component folder architecture into clean, dedicated domain directories (`src/components/layout/`, `src/components/listings/`, `src/components/agreement/`, and `src/components/ui/`), added barrel `index.ts` files for each directory, moved `Navbar` and `Footer` into `src/components/layout/`, colocated `ViewportCard` into `src/components/listings/`, removed unused legacy `ruixen/` folder, and updated all imports across the app to use clean module paths.
+-   `src/app/page.tsx`: redirects to `/listings` while respecting scope boundaries (Landing page reserved for another developer).
+-   `src/app/globals.css`: configured theme tokens (background `#f6f3ec`, ink `#14231f`, brand green `#0e6b57`, amber `#e0a030`) per `docs/09-UI-DESIGN-SPEC.md`.
+-   `eslint.config.mjs`: configured to ignore `docs/**` mockup reference scripts.
+-   `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`: point to the developer rules
+    and require a changelog entry for every change.
+-   `.agents/workflows/finish-phase.md` and the `phase-report` skill now
+    check the changelog.
+-   `docs/12-AGENT-EXECUTION-PLAN.md`: new OWNER DECISION D16
+    (TypeScript default) and D17 (branch protection and reviewer).
+-   `docs/INDEX.md` and `README.md` list the new files.
+
+---
+
+## [0.2.0-docs] — 2026-11-09
+
+### Fixed
+-   Fixed layout shift and button row wrapping on the Rental Agreement page when saving drafts by enforcing `shrink-0 flex-nowrap` on the header action group, removing text insertion from the metadata badge row, converting the button to a self-contained "✓ Draft saved" feedback indicator, and adding a zero-layout-shift floating toast.
+-   Fixed skeleton loading on the Property View information page (`/listings/[id]`) by creating a pixel-accurate `ListingDetailSkeleton` component that precisely mirrors every element (breadcrumb nav, title, badge row, gallery hero with heart & counter skeletons, thumbnail strip, 6 specification sub-cards, description & highlight tags, 8 amenity cards, 4 financial term blocks, and sticky action sidebar with landlord profile and trust checklist) for both SSR streaming (`loading.tsx`) and client hydration, eliminating cumulative layout shift (CLS = 0).
+-   Fixed React DOM property warning `Invalid DOM property fetchpriority. Did you mean fetchPriority?` by updating `fetchpriority` to camelCase `fetchPriority` on `<img>` in `PlaceCard` (`src/components/ui/card-22.tsx`) and `<link rel="preload">` in `src/app/listings/page.tsx`.
+-   Fixed reload delay on above-the-fold listing images by implementing eager priority loading (`loading="eager"`, `fetchPriority="high"`, synchronous cache check on `complete`), and HTML `<link rel="preload">` tags for the first 3 cards.
+-   Resolved unconfigured remote hostname error on property listing cards by switching to standard responsive lazy-loaded image elements, leaving `next.config.ts` current parameters completely untouched.
+
+### Changed
+-   **Project renamed** from "Bhara" to **Rent_A_Basa (ভাড়া)** across all
+    documents, rules, skills and workflows. Identifiers: slug
+    `rent-a-basa`, database/code `rent_a_basa`.
+-   Design references replaced with the `Rent_A_Basa_WebDesign`
+    repository: five `.dc.html` screens plus the `index.html` review
+    portal. PNG screenshots are older than the rename and still show
+    "Bhara"; the `.dc.html` files are the source of truth.
+-   `docs/09-UI-DESIGN-SPEC.md`: unified navigation (Landing: Find a
+    home, Agreement, Community, Profile; other pages add Home and
+    Sign in/out); "List a property" is no longer in the nav.
+-   **Community** is now in scope (previously optional), built in
+    Phase 8 after the core flow.
+-   `docs/01-PROJECT-BRIEF.md`: SDP-4 context and naming conventions.
+
+### Added
+-   OWNER DECISION **D14** (Community peer reviews and mediation
+    resources are named on the portal but not designed) and **D15**
+    (signed-out navigation and the landlord "List a property" entry).
+-   Moderation basics for Community in FR-16.
+
+### Docs
+-   Explicit note that the design portal `index.html` is a review tool,
+    not an application screen.
+
+---
+
+## [0.1.1-docs] — 2026-11-09
+
+### Added
+-   Agent configuration for Antigravity and compatible tools: `AGENTS.md`,
+    `GEMINI.md`, `CLAUDE.md`.
+-   `.agents/rules/` (guardrails, backend, contracts, frontend/UI, AI
+    layer, testing), `.agents/skills/` (phase-report, source-verification,
+    contract-template-review, rent-schedule-check) and
+    `.agents/workflows/` (start-phase, finish-phase, add-migration).
+
+---
+
+## [0.1.0-docs] — 2026-11-08
+
+### Added
+-   Initial documentation pack (README and files 01–14): project brief,
+    requirements and acceptance criteria, architecture, AI services and
+    guardrails, PostgreSQL schema, API and background jobs, smart
+    contracts and blockchain, notifications and PDF reports, UI design
+    specification, deployment, security/privacy/compliance, agent
+    execution plan (Phase 0–8, owner decisions D1–D13), testing, and
+    environment variables.
+-   Reference material: project proposal PDF and the first set of five
+    design mockups.
+
+### Docs
+-   Documented mismatches to resolve: "Pay now" and "Deposit held"
+    wording versus the no-money-movement rule; Community not in the
+    proposal; undefined meaning of "Verified"; screens with no mockup.

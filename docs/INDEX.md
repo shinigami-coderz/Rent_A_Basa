@@ -26,6 +26,9 @@ not a replacement for a registered rental agreement.
 12. [Agent execution plan](12-AGENT-EXECUTION-PLAN.md)
 13. [Testing and troubleshooting](13-TESTING.md)
 14. [Environment variable reference](14-ENVIRONMENT.md)
+15. [Developer rules](15-DEVELOPER-RULES.md)
+
+Also: [Decisions log](decisions.md) and the root `CHANGELOG.md`.
 
 Source material is in `reference/`: the original project proposal (PDF)
 and the design repository `Rent_A_Basa_WebDesign` (five exported `.dc.html`

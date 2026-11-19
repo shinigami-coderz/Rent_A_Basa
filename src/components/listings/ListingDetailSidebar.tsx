@@ -1,0 +1,167 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import {
+  FileText,
+  Phone,
+  Mail,
+  ShieldCheck,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+  ArrowRight,
+  UserCheck,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Listing } from '@/types';
+
+export interface ListingDetailSidebarProps {
+  listing: Listing;
+}
+
+/**
+ * ListingDetailSidebar Component
+ * Sticky action sidebar card for drafting agreements, landlord inquiry, and trust assurances.
+ */
+export function ListingDetailSidebar({ listing }: ListingDetailSidebarProps) {
+  const [showContact, setShowContact] = useState(false);
+  const deposit = listing.securityDeposit || listing.rent * 2;
+  const landlordName = listing.landlordName || 'Mr. Karim Chowdhury';
+  const landlordPhone = listing.landlordPhone || '+880 1711-XXXXXX';
+  const landlordEmail = listing.landlordEmail || 'landlord@rentabasa.com';
+
+  return (
+    <aside className="w-full lg:w-[380px] shrink-0">
+      <div className="sticky top-24 bg-white border border-[#e8e3d6] rounded-[28px] p-6 sm:p-7 shadow-sm">
+        {/* Price Header */}
+        <div className="pb-5 border-b border-[#efeadd]">
+          <div className="flex items-baseline justify-between gap-2">
+            <div>
+              <span className="font-serif text-3xl sm:text-4xl font-bold text-[#14231f]">
+                ৳ {listing.rent.toLocaleString()}
+              </span>
+              <span className="text-sm text-[#52625c] ml-1.5 font-medium">/ month</span>
+            </div>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#f6f3ec] text-[#0e6b57] border border-[#efeadd]">
+              Available
+            </span>
+          </div>
+
+          <div className="mt-2.5 flex items-center justify-between text-xs text-[#52625c]">
+            <span>Security deposit</span>
+            <span className="font-semibold text-[#14231f]">
+              ৳ {deposit.toLocaleString()} (Refundable)
+            </span>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="py-5 flex flex-col gap-3 border-b border-[#efeadd]">
+          {/* Primary Action: Draft Agreement */}
+          <Link
+            href={`/agreement?propertyId=${listing.id}`}
+            className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-full bg-[#0e6b57] text-white font-semibold text-sm hover:bg-[#0b5a49] active:scale-98 transition-all shadow-xs"
+          >
+            <FileText className="w-4 h-4" />
+            <span>Draft Rental Agreement</span>
+            <ArrowRight className="w-4 h-4 ml-1" />
+          </Link>
+
+          {/* Secondary Action: Contact Landlord */}
+          <Button
+            variant="outline"
+            size="default"
+            onClick={() => setShowContact(!showContact)}
+            className="w-full rounded-full font-semibold text-sm py-3 h-auto border-[#e1dbc9] hover:bg-[#f6f3ec]"
+          >
+            <Phone className="w-4 h-4 mr-1 text-[#0e6b57]" />
+            <span>{showContact ? 'Hide Landlord Contact' : 'Contact Landlord'}</span>
+          </Button>
+
+          {/* Expandable Contact Information */}
+          {showContact && (
+            <div className="p-3.5 rounded-2xl bg-[#f6f3ec] border border-[#efeadd] text-xs flex flex-col gap-2 mt-1">
+              <div className="flex items-center justify-between">
+                <span className="text-[#52625c] font-medium inline-flex items-center gap-1.5">
+                  <Phone className="w-3.5 h-3.5 text-[#0e6b57]" />
+                  Direct Phone:
+                </span>
+                <a
+                  href={`tel:${landlordPhone}`}
+                  className="font-bold text-[#0e6b57] hover:underline"
+                >
+                  {landlordPhone}
+                </a>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[#52625c] font-medium inline-flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-[#0e6b57]" />
+                  Email:
+                </span>
+                <a
+                  href={`mailto:${landlordEmail}`}
+                  className="font-bold text-[#0e6b57] hover:underline"
+                >
+                  {landlordEmail}
+                </a>
+              </div>
+              <p className="text-[11px] text-[#52625c] mt-1 border-t border-[#efeadd] pt-1">
+                Please mention you discovered this listing on Rent_A_Basa.
+              </p>
+            </div>
+          )}
+        </div>
+
+        {/* Host / Landlord Profile Strip */}
+        <div className="py-5 border-b border-[#efeadd]">
+          <div className="flex items-center gap-3">
+            <div className="w-12 h-12 rounded-full bg-[#0e6b57]/10 text-[#0e6b57] flex items-center justify-center font-bold text-base border border-[#0e6b57]/20">
+              {landlordName
+                .split(' ')
+                .map((n) => n[0])
+                .join('')
+                .slice(0, 2)}
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <h4 className="text-sm font-bold text-[#14231f]">{landlordName}</h4>
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0e6b57]" />
+              </div>
+              <p className="text-xs text-[#52625c] mt-0.5">Verified Property Landlord</p>
+            </div>
+          </div>
+
+          <div className="mt-3.5 flex items-center gap-4 text-xs text-[#52625c]">
+            <span className="flex items-center gap-1">
+              <Clock className="w-3.5 h-3.5 text-[#0e6b57]" />
+              <span>Responds in 2 hours</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <UserCheck className="w-3.5 h-3.5 text-[#0e6b57]" />
+              <span>Member since 2024</span>
+            </span>
+          </div>
+        </div>
+
+        {/* Trust Points */}
+        <div className="pt-5 flex flex-col gap-2.5 text-xs text-[#52625c]">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#0e6b57] shrink-0" />
+            <span>Standardized Bangladesh rental agreement templates</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#0e6b57] shrink-0" />
+            <span>Digital stamp duty compliant contract flow</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#0e6b57] shrink-0" />
+            <span>Tamper-evident blockchain anchored condition logs</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+export default ListingDetailSidebar;

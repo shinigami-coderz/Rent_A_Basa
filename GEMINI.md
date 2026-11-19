@@ -18,6 +18,12 @@ completely before doing anything, then follow `docs/12-AGENT-EXECUTION-PLAN.md`.
 - Do not run terminal commands that deploy, delete data, or touch
   anything outside this workspace without asking.
 
+## Developer rules and changelog
+
+Follow `docs/15-DEVELOPER-RULES.md`. Every change needs a line under
+`[Unreleased]` in `CHANGELOG.md`; risky areas (auth, wallets, contracts,
+hashing, migrations, deduction logic, agent config) need human review.
+
 ## The five rules to remember
 
 1. The platform never holds or moves money.

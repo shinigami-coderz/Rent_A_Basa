@@ -7,7 +7,7 @@ Tracker described in this documentation.
 
 ### Mandatory behavior
 
-1.  Read every document in `docs/` (these files), the root README, the
+1.  Read every document in `docs/` (including `15-DEVELOPER-RULES.md`) (these files), the root README, the
     proposal PDF and all mockups in `reference/` before coding.
 2.  Inspect the actual development/hosting environment before choosing
     deployment details. Do not assume a host, domain or existing
@@ -28,9 +28,11 @@ Tracker described in this documentation.
 9.  Implement in small phases, test each phase, and report exact files
     changed and commands executed.
 10. Do not claim a phase is complete if its exit criteria are not met.
-11. Where something is marked **OWNER DECISION**, stop at the interface,
+11. Follow `docs/15-DEVELOPER-RULES.md`; log every change in
+    `CHANGELOG.md` and record answered decisions in `docs/decisions.md`.
+12. Where something is marked **OWNER DECISION**, stop at the interface,
     implement a documented stub or feature flag, and ask. Do not guess.
-12. Mockups are references: replicate tokens and layout faithfully;
+13. Mockups are references: replicate tokens and layout faithfully;
     don't copy generated runtime scripts into production code.
 
 ## Open owner decisions (ask early, in Phase 0)
@@ -52,6 +54,8 @@ Tracker described in this documentation.
 | D13 | Landlord applying with tenant requests: who can post tenant requests | Tenants only |
 | D14 | Community extras named on the design portal: "dispute mediation resources" and "landlord peer reviews" | Not built; only chat and notices |
 | D15 | Nav for signed-out users, and where landlords find "List a property" (removed from nav) | Redirect to sign-in; button on Listings and landlord dashboard |
+| D16 | Implementation language (the proposal says Node.js and React only) | TypeScript |
+| D17 | Branch protection settings and the required human reviewer | Protected `main`, owner reviews areas in `15-DEVELOPER-RULES.md` §8 |
 
 ## Phase 0 --- Discovery and decisions
 
@@ -59,7 +63,7 @@ Tasks: inspect repo and environment; read all docs; list conflicts and
 gaps (e.g. "Pay now", Community extras, "Identity verified"
 condition, stale PNG branding/nav, missing "List a property" nav link);
 record in `docs/host-discovery.md` and `docs/open-questions.md`; ask the
-owner D1–D15.
+owner D1–D17.
 
 Exit criteria: decisions recorded or defaults confirmed; no conflicts
 unresolved that block Phase 1–2.
