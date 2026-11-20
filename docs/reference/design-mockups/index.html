@@ -1,306 +1,396 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rent_A_Basa (ভাড়া) – Rental Platform Portal</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: #F6F3EC;
-      color: #14231F;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-    header {
-      background: #ffffff;
-      border-bottom: 1px solid #E8E3D6;
-      padding: 20px 40px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 10px rgba(0,0,0,0.02);
-    }
-    .brand {
-      font-family: 'Fraunces', serif;
-      font-size: 26px;
-      font-weight: 700;
-      color: #0B5A49;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      text-decoration: none;
-    }
-    .brand span {
-      font-size: 18px;
-      color: #14231F;
-      font-weight: 500;
-    }
-    .status-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      background: #DCEBE4;
-      color: #0B5A49;
-      padding: 6px 14px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .status-dot {
-      width: 8px;
-      height: 8px;
-      background: #0B5A49;
-      border-radius: 50%;
-    }
-    main {
-      flex: 1;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 48px 24px 64px;
-      width: 100%;
-    }
-    .hero-section {
-      text-align: center;
-      margin-bottom: 52px;
-    }
-    .hero-section h1 {
-      font-family: 'Fraunces', serif;
-      font-size: clamp(32px, 4.5vw, 48px);
-      line-height: 1.15;
-      margin-bottom: 16px;
-      letter-spacing: -0.02em;
-    }
-    .hero-section p {
-      font-size: 18px;
-      color: #52625C;
-      max-width: 650px;
-      margin: 0 auto;
-      line-height: 1.6;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 28px;
-    }
-    .card {
-      background: #ffffff;
-      border: 1px solid #E8E3D6;
-      border-radius: 24px;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      text-decoration: none;
-      color: inherit;
-    }
-    .card:hover {
-      transform: translateY(-4px);
-      box-shadow: 0 16px 36px rgba(20, 35, 31, 0.08);
-      border-color: #0B5A49;
-    }
-    .card-preview {
-      width: 100%;
-      height: 200px;
-      background: #EAE6DC;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-    }
-    .card-preview img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: top center;
-      transition: transform 0.3s ease;
-    }
-    .card:hover .card-preview img {
-      transform: scale(1.03);
-    }
-    .card-content {
-      padding: 24px 28px;
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-    }
-    .card-tag {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      font-weight: 700;
-      color: #0B5A49;
-      margin-bottom: 8px;
-    }
-    .card-title {
-      font-family: 'Fraunces', serif;
-      font-size: 22px;
-      font-weight: 600;
-      margin-bottom: 8px;
-      color: #14231F;
-    }
-    .card-description {
-      font-size: 14px;
-      color: #52625C;
-      line-height: 1.6;
-      margin-bottom: 24px;
-      flex: 1;
-    }
-    .card-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      border-top: 1px solid #F0ECE1;
-      padding-top: 16px;
-    }
-    .btn-launch {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #0B5A49;
-    }
-    .btn-launch svg {
-      transition: transform 0.2s ease;
-    }
-    .card:hover .btn-launch svg {
-      transform: translateX(4px);
-    }
-    footer {
-      text-align: center;
-      padding: 24px;
-      font-size: 13px;
-      color: #71817B;
-      border-top: 1px solid #E8E3D6;
-      background: #FAF7F0;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <a href="#" class="brand">
-      Rent_A_Basa <span>ভাড়া</span>
-    </a>
-    <div class="status-badge">
-      <span class="status-dot"></span>
-      Design Workspace Active
-    </div>
-  </header>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Rent_A_Basa – Rental Platform Portal</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link
+			href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"
+			rel="stylesheet"
+		/>
+		<style>
+			* {
+				box-sizing: border-box;
+				margin: 0;
+				padding: 0;
+			}
+			body {
+				font-family:
+					"Inter",
+					-apple-system,
+					BlinkMacSystemFont,
+					sans-serif;
+				background: #f6f3ec;
+				color: #14231f;
+				min-height: 100vh;
+				display: flex;
+				flex-direction: column;
+			}
+			header {
+				background: #ffffff;
+				border-bottom: 1px solid #e8e3d6;
+				padding: 20px 40px;
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				position: sticky;
+				top: 0;
+				z-index: 100;
+				box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+			}
+			.brand {
+				font-family: "Fraunces", serif;
+				font-size: 26px;
+				font-weight: 700;
+				color: #0b5a49;
+				display: flex;
+				align-items: center;
+				gap: 8px;
+				text-decoration: none;
+			}
+			.brand span {
+				font-size: 18px;
+				color: #14231f;
+				font-weight: 500;
+			}
+			.status-badge {
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				background: #dcebe4;
+				color: #0b5a49;
+				padding: 6px 14px;
+				border-radius: 999px;
+				font-size: 13px;
+				font-weight: 600;
+			}
+			.status-dot {
+				width: 8px;
+				height: 8px;
+				background: #0b5a49;
+				border-radius: 50%;
+			}
+			main {
+				flex: 1;
+				max-width: 1200px;
+				margin: 0 auto;
+				padding: 48px 24px 64px;
+				width: 100%;
+			}
+			.hero-section {
+				text-align: center;
+				margin-bottom: 52px;
+			}
+			.hero-section h1 {
+				font-family: "Fraunces", serif;
+				font-size: clamp(32px, 4.5vw, 48px);
+				line-height: 1.15;
+				margin-bottom: 16px;
+				letter-spacing: -0.02em;
+			}
+			.hero-section p {
+				font-size: 18px;
+				color: #52625c;
+				max-width: 650px;
+				margin: 0 auto;
+				line-height: 1.6;
+			}
+			.grid {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+				gap: 28px;
+			}
+			.card {
+				background: #ffffff;
+				border: 1px solid #e8e3d6;
+				border-radius: 24px;
+				overflow: hidden;
+				display: flex;
+				flex-direction: column;
+				transition:
+					transform 0.2s ease,
+					box-shadow 0.2s ease,
+					border-color 0.2s ease;
+				text-decoration: none;
+				color: inherit;
+			}
+			.card:hover {
+				transform: translateY(-4px);
+				box-shadow: 0 16px 36px rgba(20, 35, 31, 0.08);
+				border-color: #0b5a49;
+			}
+			.card-preview {
+				width: 100%;
+				height: 200px;
+				background: #eae6dc;
+				overflow: hidden;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				position: relative;
+			}
+			.card-preview img {
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+				object-position: top center;
+				transition: transform 0.3s ease;
+			}
+			.card:hover .card-preview img {
+				transform: scale(1.03);
+			}
+			.card-content {
+				padding: 24px 28px;
+				display: flex;
+				flex-direction: column;
+				flex: 1;
+			}
+			.card-tag {
+				font-size: 11px;
+				text-transform: uppercase;
+				letter-spacing: 0.08em;
+				font-weight: 700;
+				color: #0b5a49;
+				margin-bottom: 8px;
+			}
+			.card-title {
+				font-family: "Fraunces", serif;
+				font-size: 22px;
+				font-weight: 600;
+				margin-bottom: 8px;
+				color: #14231f;
+			}
+			.card-description {
+				font-size: 14px;
+				color: #52625c;
+				line-height: 1.6;
+				margin-bottom: 24px;
+				flex: 1;
+			}
+			.card-footer {
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				border-top: 1px solid #f0ece1;
+				padding-top: 16px;
+			}
+			.btn-launch {
+				display: inline-flex;
+				align-items: center;
+				gap: 8px;
+				font-size: 14px;
+				font-weight: 600;
+				color: #0b5a49;
+			}
+			.btn-launch svg {
+				transition: transform 0.2s ease;
+			}
+			.card:hover .btn-launch svg {
+				transform: translateX(4px);
+			}
+			footer {
+				text-align: center;
+				padding: 24px;
+				font-size: 13px;
+				color: #71817b;
+				border-top: 1px solid #e8e3d6;
+				background: #faf7f0;
+			}
+		</style>
+	</head>
+	<body>
+		<header>
+			<a href="#" class="brand"> Rent_A_Basa </a>
+			<div class="status-badge">
+				<span class="status-dot"></span>
+				Design Workspace Active
+			</div>
+		</header>
 
-  <main>
-    <div class="hero-section">
-      <h1>Rental Tracker & Agreement Portal</h1>
-      <p>Select any of the exported interactive design modules below to view the application screens in high fidelity.</p>
-    </div>
+		<main>
+			<div class="hero-section">
+				<h1>Rental Tracker & Agreement Portal</h1>
+				<p>
+					Select any of the exported interactive design modules below
+					to view the application screens in high fidelity.
+				</p>
+			</div>
 
-    <div class="grid">
-      <!-- Landing Page -->
-      <a href="Landing page-html/Main.dc.html" class="card">
-        <div class="card-preview">
-          <img src="Landing page@2x.png" alt="Landing Page Preview">
-        </div>
-        <div class="card-content">
-          <span class="card-tag">Public Marketing</span>
-          <h2 class="card-title">1. Landing Page</h2>
-          <p class="card-description">Overview of the Rent_A_Basa platform, value proposition for tenants & landlords in Bangladesh, and trust ledger highlights.</p>
-          <div class="card-footer">
-            <span class="btn-launch">
-              Open Landing Page
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-        </div>
-      </a>
+			<div class="grid">
+				<!-- Landing Page -->
+				<a href="Landing page-html/Main.dc.html" class="card">
+					<div class="card-preview">
+						<img
+							src="Landing page@2x.png"
+							alt="Landing Page Preview"
+						/>
+					</div>
+					<div class="card-content">
+						<span class="card-tag">Public Marketing</span>
+						<h2 class="card-title">1. Landing Page</h2>
+						<p class="card-description">
+							Overview of the Rent_A_Basa platform, value
+							proposition for tenants & landlords in Bangladesh,
+							and trust ledger highlights.
+						</p>
+						<div class="card-footer">
+							<span class="btn-launch">
+								Open Landing Page
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14M12 5l7 7-7 7" />
+								</svg>
+							</span>
+						</div>
+					</div>
+				</a>
 
-      <!-- Listings -->
-      <a href="Listings-html/Listings.dc.html" class="card">
-        <div class="card-preview">
-          <img src="Listings@2x.png" alt="Listings Preview">
-        </div>
-        <div class="card-content">
-          <span class="card-tag">Discovery & Search</span>
-          <h2 class="card-title">2. Property Listings</h2>
-          <p class="card-description">Search and filter rental flats across Dhaka & other areas with pricing, amenities, verified photos, and direct applications.</p>
-          <div class="card-footer">
-            <span class="btn-launch">
-              Open Listings
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-        </div>
-      </a>
+				<!-- Listings -->
+				<a href="Listings-html/Listings.dc.html" class="card">
+					<div class="card-preview">
+						<img src="Listings@2x.png" alt="Listings Preview" />
+					</div>
+					<div class="card-content">
+						<span class="card-tag">Discovery & Search</span>
+						<h2 class="card-title">2. Property Listings</h2>
+						<p class="card-description">
+							Search and filter rental flats across Dhaka & other
+							areas with pricing, amenities, verified photos, and
+							direct applications.
+						</p>
+						<div class="card-footer">
+							<span class="btn-launch">
+								Open Listings
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14M12 5l7 7-7 7" />
+								</svg>
+							</span>
+						</div>
+					</div>
+				</a>
 
-      <!-- Rental Agreement -->
-      <a href="Agreement-html/Agreement.dc.html" class="card">
-        <div class="card-preview">
-          <img src="Agreement@2x.png" alt="Agreement Preview">
-        </div>
-        <div class="card-content">
-          <span class="card-tag">Smart Agreement</span>
-          <h2 class="card-title">3. Rental Agreement</h2>
-          <p class="card-description">Bilingual tenancy agreement, condition logging, deposit management, rent schedules, and digital verification.</p>
-          <div class="card-footer">
-            <span class="btn-launch">
-              Open Agreement
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-        </div>
-      </a>
+				<!-- Rental Agreement -->
+				<a href="Agreement-html/Agreement.dc.html" class="card">
+					<div class="card-preview">
+						<img src="Agreement@2x.png" alt="Agreement Preview" />
+					</div>
+					<div class="card-content">
+						<span class="card-tag">Smart Agreement</span>
+						<h2 class="card-title">3. Rental Agreement</h2>
+						<p class="card-description">
+							Bilingual tenancy agreement, condition logging,
+							deposit management, rent schedules, and digital
+							verification.
+						</p>
+						<div class="card-footer">
+							<span class="btn-launch">
+								Open Agreement
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14M12 5l7 7-7 7" />
+								</svg>
+							</span>
+						</div>
+					</div>
+				</a>
 
-      <!-- Community / Dispute / Forum -->
-      <a href="Community-html/Community.dc.html" class="card">
-        <div class="card-preview">
-          <img src="Community@2x.png" alt="Community Preview">
-        </div>
-        <div class="card-content">
-          <span class="card-tag">Social & Support</span>
-          <h2 class="card-title">4. Community Forum</h2>
-          <p class="card-description">Discussions, neighbourhood insights, tenant advice, dispute mediation resources, and landlord peer reviews.</p>
-          <div class="card-footer">
-            <span class="btn-launch">
-              Open Community
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-        </div>
-      </a>
+				<!-- Community / Dispute / Forum -->
+				<a href="Community-html/Community.dc.html" class="card">
+					<div class="card-preview">
+						<img src="Community@2x.png" alt="Community Preview" />
+					</div>
+					<div class="card-content">
+						<span class="card-tag">Social & Support</span>
+						<h2 class="card-title">4. Community Forum</h2>
+						<p class="card-description">
+							Discussions, neighbourhood insights, tenant advice,
+							dispute mediation resources, and landlord peer
+							reviews.
+						</p>
+						<div class="card-footer">
+							<span class="btn-launch">
+								Open Community
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14M12 5l7 7-7 7" />
+								</svg>
+							</span>
+						</div>
+					</div>
+				</a>
 
-      <!-- Profile -->
-      <a href="Profile-html/Profile.dc.html" class="card">
-        <div class="card-preview">
-          <img src="Profile@2x.png" alt="Profile Preview">
-        </div>
-        <div class="card-content">
-          <span class="card-tag">User Account</span>
-          <h2 class="card-title">5. User Profile</h2>
-          <p class="card-description">Tenant / Landlord verification status, active leases, payment receipts, identity badge, and settings.</p>
-          <div class="card-footer">
-            <span class="btn-launch">
-              Open Profile
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-            </span>
-          </div>
-        </div>
-      </a>
-    </div>
-  </main>
+				<!-- Profile -->
+				<a href="Profile-html/Profile.dc.html" class="card">
+					<div class="card-preview">
+						<img src="Profile@2x.png" alt="Profile Preview" />
+					</div>
+					<div class="card-content">
+						<span class="card-tag">User Account</span>
+						<h2 class="card-title">5. User Profile</h2>
+						<p class="card-description">
+							Tenant / Landlord verification status, active
+							leases, payment receipts, identity badge, and
+							settings.
+						</p>
+						<div class="card-footer">
+							<span class="btn-launch">
+								Open Profile
+								<svg
+									width="18"
+									height="18"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2.5"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path d="M5 12h14M12 5l7 7-7 7" />
+								</svg>
+							</span>
+						</div>
+					</div>
+				</a>
+			</div>
+		</main>
 
-  <footer>
-    Rent_A_Basa Rental Platform Design &bull; Software Development Project (SDP-4)
-  </footer>
-</body>
+		<footer>
+			Rent_A_Basa Rental Platform Design &bull; Software Development
+			Project (SDP-4)
+		</footer>
+	</body>
 </html>
