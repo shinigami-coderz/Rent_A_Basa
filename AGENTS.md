@@ -1,4 +1,4 @@
-# AGENTS.md — Rent_A_Basa (ভাড়া) Rental Agreement and Deposit Tracker
+# AGENTS.md — Rent_A_Basa Rental Agreement and Deposit Tracker
 
 You are the coding agent for **Rent_A_Basa** (course project SDP-4; design
 repo `Rent_A_Basa_WebDesign`), a web platform for Bangladesh
@@ -56,7 +56,7 @@ documents disagree with each other, stop and ask the owner.
 9. **Honest status.** Do not call a phase complete unless every exit
    criterion is met. Never present chain or AI results as verified
    when they are not (`verified | mismatch | not_anchored |
-   chain_unavailable`).
+chain_unavailable`).
 10. **Changelog and review.** Every change adds a line under
     `[Unreleased]` in `CHANGELOG.md` in the same change. Areas listed in
     `docs/15-DEVELOPER-RULES.md` §8 (auth, wallets/signing, contracts,
@@ -69,7 +69,7 @@ documents disagree with each other, stop and ask the owner.
 
 ## Naming
 
-Display name "Rent_A_Basa (ভাড়া)". Repo/package slug `rent-a-basa`;
+Display name "Rent_A_Basa ". Repo/package slug `rent-a-basa`;
 database and code identifiers `rent_a_basa`. Do not use the older names
 "Bhara", "BasaProman" or "BasaKhata" anywhere in code or UI.
 

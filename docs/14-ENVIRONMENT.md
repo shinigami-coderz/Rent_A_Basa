@@ -30,28 +30,16 @@ JWT_REFRESH_TTL_DAYS=14
 PASSWORD_HASH_COST=REPLACE_PER_LIBRARY_GUIDANCE
 DISCLAIMER_VERSION=1
 
-# Object storage (S3-compatible) -- or Cloudinary, per owner decision
-STORAGE_DRIVER=s3
-S3_ENDPOINT=http://object-store:9000
-S3_REGION=REPLACE
-S3_BUCKET=rent-a-basa-files
-S3_ACCESS_KEY_ID=REPLACE
-S3_SECRET_ACCESS_KEY=REPLACE
-SIGNED_URL_TTL_SECONDS=300
+# Storage (ImageKit -- Decision D10)
+IMAGEKIT_PUBLIC_KEY=your_imagekit_public_key
+IMAGEKIT_PRIVATE_KEY=REPLACE_WITH_IMAGEKIT_PRIVATE_KEY
+IMAGEKIT_URL_ENDPOINT=https://ik.imagekit.io/rentabasa
 MAX_UPLOAD_MB=10
 ALLOWED_IMAGE_TYPES=image/jpeg,image/png,image/webp
 ALLOWED_DOC_TYPES=application/pdf,image/jpeg,image/png
-# CLOUDINARY_URL=REPLACE_IF_USED
 
-# AI (provider and model chosen after Phase 1 verification)
-AI_PROVIDER=REPLACE_gemini_or_openai
-AI_API_KEY=REPLACE_WITH_SECRET
-AI_MODEL_EXTRACTION=REPLACE_AFTER_VERIFICATION
-AI_MODEL_VISION=REPLACE_AFTER_VERIFICATION
-AI_REQUEST_TIMEOUT_MS=60000
-AI_DAILY_LIMIT_PER_USER=20
-AI_CONFIDENCE_HIGHLIGHT_THRESHOLD=0.8
-AI_PROMPT_VERSION=1
+# AI Service Architecture (Decision D29)
+# No external AIAdapter is used; contracts rely on deterministic pre-audited templates.
 
 # Blockchain (TEST OR PRIVATE NETWORKS ONLY)
 CHAIN_NAME=hardhat-local
