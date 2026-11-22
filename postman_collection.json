@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "rent-a-basa-collection-v1",
     "name": "Rent_A_Basa API",
-    "description": "Complete Postman collection for testing Rent_A_Basa backend endpoints (Auth, Media Uploads, Listings, Agreements, and Health).",
+    "description": "Complete Postman collection for testing Rent_A_Basa backend endpoints (Auth, Media Uploads, Listings, Agreements, Condition Logs, and Health).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -28,6 +28,11 @@
     },
     {
       "key": "agreement_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "condition_log_id",
       "value": "",
       "type": "string"
     }
@@ -486,6 +491,96 @@
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/verify",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "agreements", "{{agreement_id}}", "verify"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "condition-logs",
+      "item": [
+        {
+          "name": "List Agreement Condition Logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/condition-logs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "condition-logs"]
+            }
+          }
+        },
+        {
+          "name": "Submit Condition Log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.conditionLog) {",
+                  "    pm.collectionVariables.set('condition_log_id', json.data.conditionLog.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"move_in\",\n  \"overallNotes\": \"Move-in condition audit conducted jointly on tenancy inception.\",\n  \"photos\": [\n    {\n      \"areaName\": \"Master Bedroom\",\n      \"conditionRating\": \"good\",\n      \"notes\": \"Clean walls, minor paint scuffs, ceiling fan fully operational.\",\n      \"imagekitFileId\": \"sample_bedroom_file_id\",\n      \"url\": \"https://ik.imagekit.io/shinigamicoderz/rent_a_basa/bedroom.jpg\",\n      \"sha256Hash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"sortOrder\": 0\n    },\n    {\n      \"areaName\": \"Kitchen\",\n      \"conditionRating\": \"excellent\",\n      \"notes\": \"Sink and water flow intact, gas burners clear.\",\n      \"imagekitFileId\": \"sample_kitchen_file_id\",\n      \"url\": \"https://ik.imagekit.io/shinigamicoderz/rent_a_basa/kitchen.jpg\",\n      \"sha256Hash\": \"a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e\",\n      \"sortOrder\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/condition-logs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "condition-logs"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Condition Log (Counterparty)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Verify Condition Log Integrity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "verify"]
             }
           }
         }

@@ -27,6 +27,13 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
+  - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
+  - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
+  - `POST /api/v1/condition-logs/[id]/confirm` (counterparty confirmation activating the PostgreSQL immutability trigger per Hard Rule 6).
+  - `GET /api/v1/condition-logs/[id]/verify` (public off-chain tamper-evidence verification).
+- `postman_collection.json`: Added dedicated `condition-logs/` folder with automated variable binding for `condition_log_id`. 49/49 tests pass.
+
 - `src/server/services/services.condition.ts`: Implemented Phase BE-4, Step 4 (Condition Log Domain Services & Integrity Computation). Built domain service orchestrating inspection log submissions (`submitConditionLog`), deterministic canonical RFC 8785 evidence hashing across area photos and condition ratings (`hashConditionLogEvidence`), viewing agreement condition logs (`getConditionLogsForAgreement`), counterparty mutual inspection confirmation triggering the immutability lock (`confirmConditionInspection`), and tamper-evident proof re-verification (`verifyConditionLogIntegrity`). Added unit tests in `src/server/tests/tests.services.condition.test.ts`. 49/49 tests pass.
 
 - `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
@@ -211,6 +218,13 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
+  - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
+  - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
+  - `POST /api/v1/condition-logs/[id]/confirm` (counterparty confirmation activating the PostgreSQL immutability trigger per Hard Rule 6).
+  - `GET /api/v1/condition-logs/[id]/verify` (public off-chain tamper-evidence verification).
+- `postman_collection.json`: Added dedicated `condition-logs/` folder with automated variable binding for `condition_log_id`. 49/49 tests pass.
+
 - `src/server/services/services.condition.ts`: Implemented Phase BE-4, Step 4 (Condition Log Domain Services & Integrity Computation). Built domain service orchestrating inspection log submissions (`submitConditionLog`), deterministic canonical RFC 8785 evidence hashing across area photos and condition ratings (`hashConditionLogEvidence`), viewing agreement condition logs (`getConditionLogsForAgreement`), counterparty mutual inspection confirmation triggering the immutability lock (`confirmConditionInspection`), and tamper-evident proof re-verification (`verifyConditionLogIntegrity`). Added unit tests in `src/server/tests/tests.services.condition.test.ts`. 49/49 tests pass.
 
 - `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
@@ -280,6 +294,13 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
+  - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
+  - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
+  - `POST /api/v1/condition-logs/[id]/confirm` (counterparty confirmation activating the PostgreSQL immutability trigger per Hard Rule 6).
+  - `GET /api/v1/condition-logs/[id]/verify` (public off-chain tamper-evidence verification).
+- `postman_collection.json`: Added dedicated `condition-logs/` folder with automated variable binding for `condition_log_id`. 49/49 tests pass.
+
 - `src/server/services/services.condition.ts`: Implemented Phase BE-4, Step 4 (Condition Log Domain Services & Integrity Computation). Built domain service orchestrating inspection log submissions (`submitConditionLog`), deterministic canonical RFC 8785 evidence hashing across area photos and condition ratings (`hashConditionLogEvidence`), viewing agreement condition logs (`getConditionLogsForAgreement`), counterparty mutual inspection confirmation triggering the immutability lock (`confirmConditionInspection`), and tamper-evident proof re-verification (`verifyConditionLogIntegrity`). Added unit tests in `src/server/tests/tests.services.condition.test.ts`. 49/49 tests pass.
 
 - `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
@@ -345,6 +366,13 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
+  - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
+  - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
+  - `POST /api/v1/condition-logs/[id]/confirm` (counterparty confirmation activating the PostgreSQL immutability trigger per Hard Rule 6).
+  - `GET /api/v1/condition-logs/[id]/verify` (public off-chain tamper-evidence verification).
+- `postman_collection.json`: Added dedicated `condition-logs/` folder with automated variable binding for `condition_log_id`. 49/49 tests pass.
 
 - `src/server/services/services.condition.ts`: Implemented Phase BE-4, Step 4 (Condition Log Domain Services & Integrity Computation). Built domain service orchestrating inspection log submissions (`submitConditionLog`), deterministic canonical RFC 8785 evidence hashing across area photos and condition ratings (`hashConditionLogEvidence`), viewing agreement condition logs (`getConditionLogsForAgreement`), counterparty mutual inspection confirmation triggering the immutability lock (`confirmConditionInspection`), and tamper-evident proof re-verification (`verifyConditionLogIntegrity`). Added unit tests in `src/server/tests/tests.services.condition.test.ts`. 49/49 tests pass.
 
