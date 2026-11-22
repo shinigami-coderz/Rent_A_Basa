@@ -14,3 +14,4 @@ import "./tests.services.listing.test";
 import "./tests.lib.hasher.test";
 import "./tests.validators.agreement.test";
 import "./tests.types.agreement.test";
+import "./tests.repositories.agreement.test";
