@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
+
 - `src/server/types/types.condition.ts` & `src/server/validators/validators.condition.ts`: Implemented Phase BE-4, Step 2 (Condition Log Domain Types & Validators). Authored TypeScript interfaces (`DbConditionLog`, `ConditionPhoto`, `ConditionRating`, `ConditionLogWithPhotos`) and Zod schemas (`createConditionLogSchema`, `conditionPhotoInputSchema`) validating area inspection ratings (`excellent`, `good`, `fair`, `damaged`), minimum 1 photo requirement, and strict 64-character hexadecimal SHA-256 digests. Added unit tests in `src/server/tests/tests.validators.condition.test.ts`. 46/46 tests pass.
 
 - `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
@@ -207,6 +209,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
+
 - `src/server/types/types.condition.ts` & `src/server/validators/validators.condition.ts`: Implemented Phase BE-4, Step 2 (Condition Log Domain Types & Validators). Authored TypeScript interfaces (`DbConditionLog`, `ConditionPhoto`, `ConditionRating`, `ConditionLogWithPhotos`) and Zod schemas (`createConditionLogSchema`, `conditionPhotoInputSchema`) validating area inspection ratings (`excellent`, `good`, `fair`, `damaged`), minimum 1 photo requirement, and strict 64-character hexadecimal SHA-256 digests. Added unit tests in `src/server/tests/tests.validators.condition.test.ts`. 46/46 tests pass.
 
 - `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
@@ -272,6 +276,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
+
 - `src/server/types/types.condition.ts` & `src/server/validators/validators.condition.ts`: Implemented Phase BE-4, Step 2 (Condition Log Domain Types & Validators). Authored TypeScript interfaces (`DbConditionLog`, `ConditionPhoto`, `ConditionRating`, `ConditionLogWithPhotos`) and Zod schemas (`createConditionLogSchema`, `conditionPhotoInputSchema`) validating area inspection ratings (`excellent`, `good`, `fair`, `damaged`), minimum 1 photo requirement, and strict 64-character hexadecimal SHA-256 digests. Added unit tests in `src/server/tests/tests.validators.condition.test.ts`. 46/46 tests pass.
 
 - `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
@@ -333,6 +339,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/db/repositories/repositories.condition.ts`: Implemented Phase BE-4, Step 3 (Condition Log Database Repository). Built data access layer for creating condition logs with multi-photo evidence in atomic PostgreSQL transactions (`createConditionLog`), retrieving condition logs with sorted photos (`findConditionLogById`), listing inspection logs for an agreement (`findConditionLogsForAgreement`), and recording counterparty confirmations triggering the immutability lock (`confirmConditionLog`). Added unit tests in `src/server/tests/tests.repositories.condition.test.ts`. 47/47 tests pass.
 
 - `src/server/types/types.condition.ts` & `src/server/validators/validators.condition.ts`: Implemented Phase BE-4, Step 2 (Condition Log Domain Types & Validators). Authored TypeScript interfaces (`DbConditionLog`, `ConditionPhoto`, `ConditionRating`, `ConditionLogWithPhotos`) and Zod schemas (`createConditionLogSchema`, `conditionPhotoInputSchema`) validating area inspection ratings (`excellent`, `good`, `fair`, `damaged`), minimum 1 photo requirement, and strict 64-character hexadecimal SHA-256 digests. Added unit tests in `src/server/tests/tests.validators.condition.test.ts`. 46/46 tests pass.
 
