@@ -11,6 +11,10 @@
  */
 
 import { z } from "zod";
+import dotenv from "dotenv";
+
+// Load .env file into process.env before parsing
+dotenv.config();
 
 /**
  * Environment variable schema definition.

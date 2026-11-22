@@ -8,11 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "test": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/tests/tests.runner.ts",
-    "db:migrate": "node -r ts-node/register src/server/db/db.migrate.ts"
+    "db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
+    "dotenv": "^18.0.10",
     "framer-motion": "^14.10.1",
     "imagekit": "^6.0.0",
     "jose": "^6.2.18",
