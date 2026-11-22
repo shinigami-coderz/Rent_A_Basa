@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
+
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
   - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
   - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
@@ -218,6 +220,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
+
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
   - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
   - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
@@ -294,6 +298,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
+
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
   - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
   - `POST /api/v1/agreements/[id]/condition-logs` (submit move-in/move-out evidence with area ratings and SHA-256 digests).
@@ -366,6 +372,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
 
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
   - `GET /api/v1/agreements/[id]/condition-logs` (list inspection records for agreement participants).
