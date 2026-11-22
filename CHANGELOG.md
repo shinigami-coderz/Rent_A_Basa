@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
+
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
 
 - `src/app/login/page.tsx` & `src/app/signup/page.tsx`: Implemented complete user authentication pages adhering to the Rent_A_Basa design language and security rules, with instant demo credentials quick-fill (Tenant Rafiq Hasan and Landlord Karim Chowdhury) and redirect to `/profile`.
@@ -160,6 +162,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
+
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
 
 - OWNER DECISION **D14** (Community peer reviews and mediation
@@ -178,6 +182,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
+
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
 
 - Agent configuration for Antigravity and compatible tools: `AGENTS.md`,
@@ -192,6 +198,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
 
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
 
