@@ -333,6 +333,163 @@
           }
         }
       ]
+    },
+    {
+      "name": "agreements",
+      "item": [
+        {
+          "name": "List User Agreements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements"]
+            }
+          }
+        },
+        {
+          "name": "Initiate Agreement Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.agreement) {",
+                  "    pm.collectionVariables.set('agreement_id', json.data.agreement.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"landlordId\": \"9ed6ed28-c3c2-4a74-b844-508fbdf31a57\",\n  \"tenantId\": \"9ed6ed28-c3c2-4a74-b844-508fbdf31a57\",\n  \"terms\": {\n    \"templateType\": \"FixedTermTenancy\",\n    \"templateVersion\": \"1.0.0\",\n    \"monthlyRentBdt\": 25000,\n    \"depositBdt\": 50000,\n    \"rentDueDay\": 5,\n    \"noticePeriodDays\": 60,\n    \"startDate\": \"2026-12-01\",\n    \"endDate\": \"2027-11-30\",\n    \"utilities\": {\n      \"electricity\": \"tenant\",\n      \"water\": \"landlord\",\n      \"gas\": \"landlord\",\n      \"serviceCharge\": \"tenant\",\n      \"internet\": \"tenant\"\n    },\n    \"rentIncrement\": {\n      \"type\": \"none\"\n    },\n    \"customRules\": [\n      \"No smoking inside the premises\"\n    ]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements"]
+            }
+          }
+        },
+        {
+          "name": "Get Agreement Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Modify Agreement Terms",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateType\": \"FixedTermTenancy\",\n  \"templateVersion\": \"1.0.0\",\n  \"monthlyRentBdt\": 26000,\n  \"depositBdt\": 52000,\n  \"rentDueDay\": 7,\n  \"noticePeriodDays\": 60,\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-11-30\",\n  \"utilities\": {\n    \"electricity\": \"tenant\",\n    \"water\": \"landlord\",\n    \"gas\": \"landlord\",\n    \"serviceCharge\": \"tenant\",\n    \"internet\": \"tenant\"\n  },\n  \"rentIncrement\": {\n    \"type\": \"none\"\n  },\n  \"customRules\": [\n    \"No loud music after 11 PM\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Agreement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Sign Agreement Online",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signature\": \"0x3045022100a98f1234567890abcdef1234567890abcdef1234567890abcdef12345678022067890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1b\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/sign",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "sign"]
+            }
+          }
+        },
+        {
+          "name": "Verify Agreement Tamper-Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "verify"]
+            }
+          }
+        }
+      ]
     }
   ]
 }

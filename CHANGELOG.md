@@ -27,6 +27,16 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
+  - `GET /api/v1/agreements` (list agreements for authenticated user).
+  - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
+  - `GET /api/v1/agreements/[id]` (retrieve full details for contract parties).
+  - `PATCH /api/v1/agreements/[id]` (modify draft terms with automatic hash re-computation and confirmation resets).
+  - `POST /api/v1/agreements/[id]/confirm` (advance terms to confirmed status).
+  - `POST /api/v1/agreements/[id]/sign` (record online digital signature; transitions status to `locked` when both sign per Hard Rule 6).
+  - `GET /api/v1/agreements/[id]/verify` (public off-chain tamper-evidence verification endpoint).
+- `postman_collection.json`: Updated collection with all new Agreement endpoints (`agreements/` folder) with automated variable binding for `agreement_id`. 42/42 tests pass.
+
 - `postman_collection.json`: Added complete, ready-to-import Postman collection (`Rent_A_Basa API`) covering Health check (`/api/healthz`), Authentication (`/api/v1/auth/signup`, `login`, `me`, `refresh`, `logout`), Direct ImageKit Upload Auth (`/api/v1/uploads/imagekit-auth`), and Listings (`GET/POST /api/v1/listings`, `GET /api/v1/listings/:id`, `PATCH /api/v1/listings/:id/status`) with automatic Postman collection variable token extraction.
 - `src/server/db/db.client.ts`: Configured automatic SSL connection handling for remote database connections (e.g., Neon PostgreSQL). Applied database migrations 001, 002, and 003 successfully to the database.
 
@@ -193,6 +203,16 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
+  - `GET /api/v1/agreements` (list agreements for authenticated user).
+  - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
+  - `GET /api/v1/agreements/[id]` (retrieve full details for contract parties).
+  - `PATCH /api/v1/agreements/[id]` (modify draft terms with automatic hash re-computation and confirmation resets).
+  - `POST /api/v1/agreements/[id]/confirm` (advance terms to confirmed status).
+  - `POST /api/v1/agreements/[id]/sign` (record online digital signature; transitions status to `locked` when both sign per Hard Rule 6).
+  - `GET /api/v1/agreements/[id]/verify` (public off-chain tamper-evidence verification endpoint).
+- `postman_collection.json`: Updated collection with all new Agreement endpoints (`agreements/` folder) with automated variable binding for `agreement_id`. 42/42 tests pass.
+
 - `postman_collection.json`: Added complete, ready-to-import Postman collection (`Rent_A_Basa API`) covering Health check (`/api/healthz`), Authentication (`/api/v1/auth/signup`, `login`, `me`, `refresh`, `logout`), Direct ImageKit Upload Auth (`/api/v1/uploads/imagekit-auth`), and Listings (`GET/POST /api/v1/listings`, `GET /api/v1/listings/:id`, `PATCH /api/v1/listings/:id/status`) with automatic Postman collection variable token extraction.
 - `src/server/db/db.client.ts`: Configured automatic SSL connection handling for remote database connections (e.g., Neon PostgreSQL). Applied database migrations 001, 002, and 003 successfully to the database.
 
@@ -244,6 +264,16 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
+  - `GET /api/v1/agreements` (list agreements for authenticated user).
+  - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
+  - `GET /api/v1/agreements/[id]` (retrieve full details for contract parties).
+  - `PATCH /api/v1/agreements/[id]` (modify draft terms with automatic hash re-computation and confirmation resets).
+  - `POST /api/v1/agreements/[id]/confirm` (advance terms to confirmed status).
+  - `POST /api/v1/agreements/[id]/sign` (record online digital signature; transitions status to `locked` when both sign per Hard Rule 6).
+  - `GET /api/v1/agreements/[id]/verify` (public off-chain tamper-evidence verification endpoint).
+- `postman_collection.json`: Updated collection with all new Agreement endpoints (`agreements/` folder) with automated variable binding for `agreement_id`. 42/42 tests pass.
+
 - `postman_collection.json`: Added complete, ready-to-import Postman collection (`Rent_A_Basa API`) covering Health check (`/api/healthz`), Authentication (`/api/v1/auth/signup`, `login`, `me`, `refresh`, `logout`), Direct ImageKit Upload Auth (`/api/v1/uploads/imagekit-auth`), and Listings (`GET/POST /api/v1/listings`, `GET /api/v1/listings/:id`, `PATCH /api/v1/listings/:id/status`) with automatic Postman collection variable token extraction.
 - `src/server/db/db.client.ts`: Configured automatic SSL connection handling for remote database connections (e.g., Neon PostgreSQL). Applied database migrations 001, 002, and 003 successfully to the database.
 
@@ -291,6 +321,16 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
+  - `GET /api/v1/agreements` (list agreements for authenticated user).
+  - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
+  - `GET /api/v1/agreements/[id]` (retrieve full details for contract parties).
+  - `PATCH /api/v1/agreements/[id]` (modify draft terms with automatic hash re-computation and confirmation resets).
+  - `POST /api/v1/agreements/[id]/confirm` (advance terms to confirmed status).
+  - `POST /api/v1/agreements/[id]/sign` (record online digital signature; transitions status to `locked` when both sign per Hard Rule 6).
+  - `GET /api/v1/agreements/[id]/verify` (public off-chain tamper-evidence verification endpoint).
+- `postman_collection.json`: Updated collection with all new Agreement endpoints (`agreements/` folder) with automated variable binding for `agreement_id`. 42/42 tests pass.
 
 - `postman_collection.json`: Added complete, ready-to-import Postman collection (`Rent_A_Basa API`) covering Health check (`/api/healthz`), Authentication (`/api/v1/auth/signup`, `login`, `me`, `refresh`, `logout`), Direct ImageKit Upload Auth (`/api/v1/uploads/imagekit-auth`), and Listings (`GET/POST /api/v1/listings`, `GET /api/v1/listings/:id`, `PATCH /api/v1/listings/:id/status`) with automatic Postman collection variable token extraction.
 - `src/server/db/db.client.ts`: Configured automatic SSL connection handling for remote database connections (e.g., Neon PostgreSQL). Applied database migrations 001, 002, and 003 successfully to the database.
