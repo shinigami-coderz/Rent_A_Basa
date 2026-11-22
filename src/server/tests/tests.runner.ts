@@ -7,3 +7,4 @@
 
 import "./tests.lib.security.test";
 import "./tests.validators.auth.test";
+import "./tests.services.upload.test";
