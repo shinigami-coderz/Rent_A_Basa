@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
+
 - `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
 
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
@@ -164,6 +166,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
+
 - `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
 
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
@@ -186,6 +190,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
+
 - `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
 
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
@@ -204,6 +210,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
 
 - `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
 
