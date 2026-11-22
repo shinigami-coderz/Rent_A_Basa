@@ -16,3 +16,4 @@ import "./tests.validators.agreement.test";
 import "./tests.types.agreement.test";
 import "./tests.repositories.agreement.test";
 import "./tests.services.agreement.test";
+import "./tests.validators.condition.test";
