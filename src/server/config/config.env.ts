@@ -1,0 +1,140 @@
+/**
+ * ==============================================================================
+ * Rent_A_Basa - Server Environment Configuration
+ * File: src/server/config/config.env.ts
+ *
+ * Description:
+ *   Validates and exports strongly-typed environment variables using Zod.
+ *   Ensures fail-fast behavior in production if required secrets are missing,
+ *   while providing sensible fallback defaults during local development.
+ * ==============================================================================
+ */
+
+import { z } from "zod";
+
+/**
+ * Environment variable schema definition.
+ * All runtime configuration items are declared and validated here.
+ */
+const envSchema = z.object({
+  /**
+   * Node execution environment ('development', 'production', or 'test')
+   */
+  NODE_ENV: z
+    .enum(["development", "production", "test"])
+    .default("development")
+    .describe("Current application runtime environment"),
+
+  /**
+   * PostgreSQL database connection URI string
+   * Format: postgres://username:password@hostname:port/database_name
+   */
+  DATABASE_URL: z
+    .string()
+    .default("postgres://postgres:postgres@localhost:5432/rent_a_basa")
+    .describe("PostgreSQL connection string"),
+
+  /**
+   * Secret key used to sign and verify short-lived access JWT tokens
+   * Must be at least 16 characters long for security compliance.
+   */
+  JWT_ACCESS_SECRET: z
+    .string()
+    .min(16, "JWT_ACCESS_SECRET must be at least 16 characters for security")
+    .default("dev_jwt_access_secret_key_32_bytes_safe_default!")
+    .describe("Secret key for signing access tokens"),
+
+  /**
+   * Secret key used to sign and verify long-lived refresh JWT tokens
+   */
+  JWT_REFRESH_SECRET: z
+    .string()
+    .min(16, "JWT_REFRESH_SECRET must be at least 16 characters for security")
+    .default("dev_jwt_refresh_secret_key_32_bytes_safe_default!")
+    .describe("Secret key for signing refresh tokens"),
+
+  /**
+   * Access token time-to-live in minutes (default: 15 minutes)
+   */
+  JWT_ACCESS_TTL_MINUTES: z.coerce
+    .number()
+    .positive()
+    .default(15)
+    .describe("Access token expiration duration in minutes"),
+
+  /**
+   * Refresh token time-to-live in days (default: 14 days)
+   */
+  JWT_REFRESH_TTL_DAYS: z.coerce
+    .number()
+    .positive()
+    .default(14)
+    .describe("Refresh token expiration duration in days"),
+
+  /**
+   * ImageKit public key for direct client-side uploads (Decision D10)
+   */
+  IMAGEKIT_PUBLIC_KEY: z
+    .string()
+    .default("dev_imagekit_public_key")
+    .describe("ImageKit public key for client authentication"),
+
+  /**
+   * ImageKit private key for server-side signing and management
+   */
+  IMAGEKIT_PRIVATE_KEY: z
+    .string()
+    .default("dev_imagekit_private_key")
+    .describe("ImageKit private key for server-side token generation"),
+
+  /**
+   * ImageKit URL endpoint host for CDN asset delivery
+   */
+  IMAGEKIT_URL_ENDPOINT: z
+    .string()
+    .default("https://ik.imagekit.io/rentabasa")
+    .describe("ImageKit CDN base URL endpoint"),
+
+  /**
+   * Default application timezone for user-facing datetime rendering
+   * Database persists timestamps strictly in UTC; UI displays in Asia/Dhaka.
+   */
+  APP_TIMEZONE: z
+    .string()
+    .default("Asia/Dhaka")
+    .describe("Application display timezone"),
+});
+
+/**
+ * Inferred TypeScript type representing the fully validated environment configuration
+ */
+export type EnvConfig = z.infer<typeof envSchema>;
+
+/**
+ * Safely parses process.env against the Zod schema.
+ * In development, missing values fall back to safe local placeholders.
+ * In production, any validation failure throws an immediate fatal error to prevent runtime crashes.
+ */
+function parseEnv(): EnvConfig {
+  const result = envSchema.safeParse(process.env);
+
+  if (!result.success) {
+    console.error("❌ Environment validation error:", result.error.format());
+
+    // Allow graceful fallback for local development if developers haven't created .env yet
+    if (process.env.NODE_ENV !== "production") {
+      console.warn("⚠️ Using safe fallback defaults for non-production environment.");
+      return envSchema.parse({});
+    }
+
+    throw new Error("Fatal: Critical environment variables are missing or invalid in production.");
+  }
+
+  return result.data;
+}
+
+/**
+ * Immutable validated environment configuration instance.
+ * Import this throughout server-side modules: `import { env } from "@/server/config/config.env";`
+ */
+export const env: EnvConfig = parseEnv();

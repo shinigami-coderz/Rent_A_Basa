@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
+
 - `src/app/login/page.tsx` & `src/app/signup/page.tsx`: Implemented complete user authentication pages adhering to the Rent_A_Basa design language and security rules, with instant demo credentials quick-fill (Tenant Rafiq Hasan and Landlord Karim Chowdhury) and redirect to `/profile`.
 - `src/components/auth/`: Built modular auth suite (`AuthLayout`, `LoginForm`, `SignupForm`) with role switching (Tenant vs Landlord), password visibility toggles, and mandatory onboarding disclaimer acceptance with expandable full legal copy per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1 and `AGENTS.md` Hard Rule 11.
 - `src/components/layout/Navbar.tsx`: Connected `Sign in` action button and mobile menu items to `/login` and `/signup`.
@@ -158,6 +160,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
+
 - OWNER DECISION **D14** (Community peer reviews and mediation
   resources are named on the portal but not designed) and **D15**
   (signed-out navigation and the landlord "List a property" entry).
@@ -174,6 +178,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
+
 - Agent configuration for Antigravity and compatible tools: `AGENTS.md`,
   `GEMINI.md`, `CLAUDE.md`.
 - `.agents/rules/` (guardrails, backend, contracts, frontend/UI, AI
@@ -186,6 +192,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
 
 - Initial documentation pack (README and files 01–14): project brief,
   requirements and acceptance criteria, architecture, AI services and
