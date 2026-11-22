@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
+
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
 
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
@@ -182,6 +184,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
+
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
 
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
@@ -222,6 +226,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
+
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
 
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
@@ -258,6 +264,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
 
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
 

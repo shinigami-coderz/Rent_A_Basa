@@ -12,3 +12,4 @@ import "./tests.validators.listing.test";
 import "./tests.repositories.listing.test";
 import "./tests.services.listing.test";
 import "./tests.lib.hasher.test";
+import "./tests.validators.agreement.test";
