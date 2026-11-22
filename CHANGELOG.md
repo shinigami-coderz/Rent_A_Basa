@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
+
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
 
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
@@ -180,6 +182,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
+
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
 
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
@@ -218,6 +222,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
+
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
 
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
@@ -252,6 +258,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
 
 - `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
 
