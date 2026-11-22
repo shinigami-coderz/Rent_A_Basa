@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
+
 - `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
   - `GET /api/v1/agreements` (list agreements for authenticated user).
   - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
@@ -203,6 +205,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
+
 - `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
   - `GET /api/v1/agreements` (list agreements for authenticated user).
   - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
@@ -264,6 +268,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
+
 - `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
   - `GET /api/v1/agreements` (list agreements for authenticated user).
   - `POST /api/v1/agreements` (initiate agreement draft with RFC 8785 canonical hash).
@@ -321,6 +327,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/migrations/migrations.004_condition_logs_schema.sql`: Implemented Phase BE-4, Step 1 (Condition Logs Schema & Immutability Trigger). Created tables `condition_logs` and `condition_photos` for move-in and move-out property condition inspections. Added uniqueness constraint `(agreement_id, kind)`, per-photo SHA-256 evidence digests, and PostgreSQL trigger (`enforce_condition_log_immutability`) strictly preventing modification of confirmed condition logs per Hard Rule 6. Successfully applied migration to database. 42/42 tests pass.
 
 - `src/app/api/v1/agreements/`: Implemented Phase BE-3, Step 6 (Agreements REST API Route Handlers). Created complete API endpoints:
   - `GET /api/v1/agreements` (list agreements for authenticated user).
