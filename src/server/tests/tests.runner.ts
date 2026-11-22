@@ -19,3 +19,4 @@ import "./tests.services.agreement.test";
 import "./tests.validators.condition.test";
 import "./tests.repositories.condition.test";
 import "./tests.services.condition.test";
+import "./tests.lib.rent-schedule.test";
