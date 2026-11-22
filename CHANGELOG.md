@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
+
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
 
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
@@ -162,6 +164,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
+
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
 
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
@@ -182,6 +186,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
+
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
 
 - `src/server/`: Initiated Next.js backend foundation (Phase BE-1, Step 1) following the `foldername.filename.extension` naming convention (`src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/types/types.auth.ts`), installing backend dependencies (`pg`, `bcryptjs`, `jose`, `zod`, `@types/pg`, `@types/bcryptjs`), establishing PostgreSQL connection pool with connection pooling, transaction helper, and health checker, creating `.env.example`, adding server health probe endpoint (`/api/healthz`), and adding comprehensive JSDoc code comments across all server files.
@@ -198,6 +204,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/lib/lib.password.ts`, `src/server/lib/lib.jwt.ts`, `src/server/db/repositories/repositories.user.ts`: Implemented Phase BE-1, Step 3 (Security & Repositories). Added bcrypt password hashing (12 rounds) and verification, JWT access token generation and verification using `jose` with HS256, cryptographically random refresh token generation with SHA-256 persistence, and safe parameterized PostgreSQL queries for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard.
 
 - `src/server/db/db.migrate.ts` & `src/server/migrations/migrations.001_initial_schema.sql`: Implemented Phase BE-1, Step 2 (Database Migrations). Built deterministic SQL migration runner with transaction isolation, tracking table (`schema_migrations`), and initial DDL definitions for `users`, `user_sessions`, and `audit_logs` following the `foldername.filename.extension` standard. Added `npm run db:migrate` script.
 
