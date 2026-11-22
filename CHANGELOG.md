@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/tests/`: Implemented automated unit test suite (`tests.runner.ts`, `tests.lib.security.test.ts`, `tests.validators.auth.test.ts`) configured with `npm test` using Node.js native test runner via `ts-node`. Covers bcrypt password hashing and verification, JWT access token signing/validation, refresh token cryptographical generation/SHA-256 hashing, and complete Zod input validations including mandatory legal disclaimer acceptance and Bangladeshi phone formats. 10/10 tests pass.
+
 - `src/app/api/v1/auth/`: Implemented Phase BE-1, Step 5 (Auth API Route Handlers & Cookie Management). Built Next.js REST API route handlers (`/api/v1/auth/signup`, `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`) adhering to RFC 7807/standardized JSON error structures, JWT verification, and `src/server/lib/lib.cookies.ts` managing HttpOnly, SameSite=Lax authentication and refresh cookies. All files follow the project naming rules and include complete JSDoc documentation.
 
 - `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
@@ -168,6 +170,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/tests/`: Implemented automated unit test suite (`tests.runner.ts`, `tests.lib.security.test.ts`, `tests.validators.auth.test.ts`) configured with `npm test` using Node.js native test runner via `ts-node`. Covers bcrypt password hashing and verification, JWT access token signing/validation, refresh token cryptographical generation/SHA-256 hashing, and complete Zod input validations including mandatory legal disclaimer acceptance and Bangladeshi phone formats. 10/10 tests pass.
+
 - `src/app/api/v1/auth/`: Implemented Phase BE-1, Step 5 (Auth API Route Handlers & Cookie Management). Built Next.js REST API route handlers (`/api/v1/auth/signup`, `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`) adhering to RFC 7807/standardized JSON error structures, JWT verification, and `src/server/lib/lib.cookies.ts` managing HttpOnly, SameSite=Lax authentication and refresh cookies. All files follow the project naming rules and include complete JSDoc documentation.
 
 - `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
@@ -194,6 +198,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/tests/`: Implemented automated unit test suite (`tests.runner.ts`, `tests.lib.security.test.ts`, `tests.validators.auth.test.ts`) configured with `npm test` using Node.js native test runner via `ts-node`. Covers bcrypt password hashing and verification, JWT access token signing/validation, refresh token cryptographical generation/SHA-256 hashing, and complete Zod input validations including mandatory legal disclaimer acceptance and Bangladeshi phone formats. 10/10 tests pass.
+
 - `src/app/api/v1/auth/`: Implemented Phase BE-1, Step 5 (Auth API Route Handlers & Cookie Management). Built Next.js REST API route handlers (`/api/v1/auth/signup`, `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`) adhering to RFC 7807/standardized JSON error structures, JWT verification, and `src/server/lib/lib.cookies.ts` managing HttpOnly, SameSite=Lax authentication and refresh cookies. All files follow the project naming rules and include complete JSDoc documentation.
 
 - `src/server/validators/validators.auth.ts` & `src/server/services/services.auth.ts`: Implemented Phase BE-1, Step 4 (Validators & Auth Services). Added input validation schemas (`signupSchema`, `loginSchema`, `refreshTokenSchema`) with strict Bangladeshi phone formats, password complexity, and mandatory onboarding disclaimer acceptance check per `docs/11-SECURITY-PRIVACY-COMPLIANCE.md` §1. Created comprehensive auth domain services (`registerUser`, `authenticateUser`, `refreshSession`, `logoutUser`) with session issuance, audit logging, and `foldername.filename.extension` naming.
@@ -216,6 +222,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/tests/`: Implemented automated unit test suite (`tests.runner.ts`, `tests.lib.security.test.ts`, `tests.validators.auth.test.ts`) configured with `npm test` using Node.js native test runner via `ts-node`. Covers bcrypt password hashing and verification, JWT access token signing/validation, refresh token cryptographical generation/SHA-256 hashing, and complete Zod input validations including mandatory legal disclaimer acceptance and Bangladeshi phone formats. 10/10 tests pass.
 
 - `src/app/api/v1/auth/`: Implemented Phase BE-1, Step 5 (Auth API Route Handlers & Cookie Management). Built Next.js REST API route handlers (`/api/v1/auth/signup`, `/api/v1/auth/login`, `/api/v1/auth/me`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`) adhering to RFC 7807/standardized JSON error structures, JWT verification, and `src/server/lib/lib.cookies.ts` managing HttpOnly, SameSite=Lax authentication and refresh cookies. All files follow the project naming rules and include complete JSDoc documentation.
 

@@ -1,0 +1,9 @@
+/**
+ * Rent_A_Basa - Test Runner Entrypoint
+ * File: src/server/tests/tests.runner.ts
+ *
+ * Imports and executes all unit test suites using Node.js native test runner.
+ */
+
+import "./tests.lib.security.test";
+import "./tests.validators.auth.test";
