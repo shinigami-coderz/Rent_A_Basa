@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.rent-schedule.ts`: Implemented Phase BE-5, Step 2 (Deterministic Rent Schedule Generator). Built pure calculation module generating monthly tenancy periods (`generateRentSchedule`) from `startDate` to `endDate`, clamping due dates safely to 1–28 to eliminate February/month-end rollover bugs, and evaluating deterministic rent increment maths (`calculateRentForMonth`) across flat, fixed BDT, and capped percentage policies. Added comprehensive unit tests in `src/server/tests/tests.lib.rent-schedule.test.ts`. 53/53 tests pass.
+
 - `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
 
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
@@ -220,6 +222,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.rent-schedule.ts`: Implemented Phase BE-5, Step 2 (Deterministic Rent Schedule Generator). Built pure calculation module generating monthly tenancy periods (`generateRentSchedule`) from `startDate` to `endDate`, clamping due dates safely to 1–28 to eliminate February/month-end rollover bugs, and evaluating deterministic rent increment maths (`calculateRentForMonth`) across flat, fixed BDT, and capped percentage policies. Added comprehensive unit tests in `src/server/tests/tests.lib.rent-schedule.test.ts`. 53/53 tests pass.
+
 - `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
 
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
@@ -298,6 +302,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.rent-schedule.ts`: Implemented Phase BE-5, Step 2 (Deterministic Rent Schedule Generator). Built pure calculation module generating monthly tenancy periods (`generateRentSchedule`) from `startDate` to `endDate`, clamping due dates safely to 1–28 to eliminate February/month-end rollover bugs, and evaluating deterministic rent increment maths (`calculateRentForMonth`) across flat, fixed BDT, and capped percentage policies. Added comprehensive unit tests in `src/server/tests/tests.lib.rent-schedule.test.ts`. 53/53 tests pass.
+
 - `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
 
 - `src/app/api/v1/agreements/[id]/condition-logs/`, `src/app/api/v1/condition-logs/`: Implemented Phase BE-4, Step 5 (Condition Logs API Route Handlers & Postman Collection). Added complete endpoints:
@@ -372,6 +378,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/lib/lib.rent-schedule.ts`: Implemented Phase BE-5, Step 2 (Deterministic Rent Schedule Generator). Built pure calculation module generating monthly tenancy periods (`generateRentSchedule`) from `startDate` to `endDate`, clamping due dates safely to 1–28 to eliminate February/month-end rollover bugs, and evaluating deterministic rent increment maths (`calculateRentForMonth`) across flat, fixed BDT, and capped percentage policies. Added comprehensive unit tests in `src/server/tests/tests.lib.rent-schedule.test.ts`. 53/53 tests pass.
 
 - `src/server/migrations/migrations.005_payments_schema.sql`: Implemented Phase BE-5, Step 1 (Payments & Rent Schedule Schema). Created relational schema for `payments` tracking scheduled rent cycles with strictly positive `NUMERIC(12,2)` BDT values, period bounds, due dates, statuses (`upcoming`, `pending_confirmation`, `confirmed`, `overdue`, `disputed`), off-chain payment methods (`bank_transfer`, `bkash`, `nagad`, `cash`, `other`), transaction references, and attached receipt URLs. Enforced uniqueness constraint `(agreement_id, period_start_date)` to avoid duplicate billing cycles. Applied migration cleanly to database. 49/49 tests pass.
 
