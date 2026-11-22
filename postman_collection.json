@@ -35,6 +35,11 @@
       "key": "condition_log_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -581,6 +586,112 @@
               "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/verify",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "verify"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "payments",
+      "item": [
+        {
+          "name": "Get Agreement Rent Schedule",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/payments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "payments"]
+            }
+          }
+        },
+        {
+          "name": "Get Payment Record Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Record Rent Payment (Tenant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"bKash\",\n  \"transactionReference\": \"BKASH-9X87Y6Z5W4\",\n  \"paidAt\": \"2026-11-22T10:30:00.000Z\",\n  \"receiptUrl\": \"https://ik.imagekit.io/rentabasa/receipts/nov2026_slip.jpg\",\n  \"notes\": \"Paid full rent for November 2026 via bKash personal wallet\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/record",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}", "record"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Rent Payment (Landlord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Dispute Rent Payment (Landlord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Transaction reference BKASH-9X87Y6Z5W4 not received in landlord account\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/dispute",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}", "dispute"]
             }
           }
         }
