@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
+
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
 
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
@@ -178,6 +180,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
+
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
 
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
@@ -214,6 +218,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
+
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
 
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
@@ -246,6 +252,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/app/api/v1/listings/`, `src/app/api/v1/uploads/imagekit-auth/`, `src/server/lib/lib.auth.ts`: Implemented Phase BE-2, Step 5 (Listings & ImageKit API Route Handlers). Added `GET /api/v1/listings` for searching and paginating properties; `POST /api/v1/listings` for authenticated listing creation with attached photos; `GET /api/v1/listings/[id]` for detail view; `PATCH /api/v1/listings/[id]/status` for author status mutations; and `GET /api/v1/uploads/imagekit-auth` for direct client-side upload token generation. Created `lib.auth.ts` helper for route handler JWT verification. 25/25 automated tests pass.
 
 - `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
 
