@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
+
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
 
 - `src/server/config/config.imagekit.ts` & `src/server/services/services.upload.ts`: Implemented Phase BE-2, Step 1 (Direct Media Upload Foundation). Configured ImageKit client per Decision D10, added HMAC authentication parameter generator (`generateImageKitAuth`), and built strict upload metadata validation (`validateUploadMetadata`) enforcing category-specific MIME constraints and file size caps (10 MB photos, 5 MB receipts, 2 MB avatars). Added comprehensive unit tests in `src/server/tests/tests.services.upload.test.ts`. 15/15 tests pass.
@@ -174,6 +176,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
+
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
 
 - `src/server/config/config.imagekit.ts` & `src/server/services/services.upload.ts`: Implemented Phase BE-2, Step 1 (Direct Media Upload Foundation). Configured ImageKit client per Decision D10, added HMAC authentication parameter generator (`generateImageKitAuth`), and built strict upload metadata validation (`validateUploadMetadata`) enforcing category-specific MIME constraints and file size caps (10 MB photos, 5 MB receipts, 2 MB avatars). Added comprehensive unit tests in `src/server/tests/tests.services.upload.test.ts`. 15/15 tests pass.
@@ -206,6 +210,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
+
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
 
 - `src/server/config/config.imagekit.ts` & `src/server/services/services.upload.ts`: Implemented Phase BE-2, Step 1 (Direct Media Upload Foundation). Configured ImageKit client per Decision D10, added HMAC authentication parameter generator (`generateImageKitAuth`), and built strict upload metadata validation (`validateUploadMetadata`) enforcing category-specific MIME constraints and file size caps (10 MB photos, 5 MB receipts, 2 MB avatars). Added comprehensive unit tests in `src/server/tests/tests.services.upload.test.ts`. 15/15 tests pass.
@@ -234,6 +240,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
 
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
 

@@ -86,9 +86,9 @@ export const listingFilterSchema = z.object({
   minRent: z.coerce.number().nonnegative().optional(),
   maxRent: z.coerce.number().positive().optional(),
   bedrooms: z.coerce.number().int().min(0).optional(),
-  status: z.enum(["active", "rented", "paused", "archived"]).optional().default("active"),
-  page: z.coerce.number().int().positive().optional().default(1),
-  limit: z.coerce.number().int().positive().max(50).optional().default(12),
+  status: z.enum(["active", "rented", "paused", "archived"]).optional(),
+  page: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().positive().max(50).optional(),
 });
 
 export type ListingFilterInput = z.infer<typeof listingFilterSchema>;
