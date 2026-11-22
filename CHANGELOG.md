@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
+
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
 
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
@@ -176,6 +178,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
+
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
 
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
@@ -210,6 +214,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
+
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
 
 - `src/server/migrations/migrations.002_listings_schema.sql`, `src/server/types/types.listing.ts`, `src/server/validators/validators.listing.ts`: Implemented Phase BE-2, Step 2 (Listing Schema, Domain Types & Validators). Defined PostgreSQL relational schema for `listings` and `listing_photos` with strict `NUMERIC(12,2)` money fields in BDT, UUID primary keys, and comprehensive indexing. Authored Zod creation and query filter schemas (`createListingSchema`, `listingFilterSchema`) with automated tests in `src/server/tests/tests.validators.listing.test.ts`. 20/20 tests pass.
@@ -240,6 +246,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/services/services.listing.ts`: Implemented Phase BE-2, Step 4 (Listing Domain Services). Added `publishListing` with input validation, multi-photo transaction creation, and `LISTING_CREATED` audit logging; added `getListingDetails` with 404 boundary handling; added `searchListings` with query sanitization; added `changeListingStatus` with strict author ownership enforcement. Added unit tests in `src/server/tests/tests.services.listing.test.ts`. 25/25 tests pass.
 
 - `src/server/db/repositories/repositories.listing.ts`: Implemented Phase BE-2, Step 3 (Listing Repository & Dynamic Query Builder). Built database repository providing atomic multi-row insertions with transactions (`createListing`), rich query joins with author profile (`findListingById`), dynamic parameterized search filtering (`findListings`), and status mutations (`updateListingStatus`). Added unit tests in `src/server/tests/tests.repositories.listing.test.ts`. 23/23 tests pass.
 

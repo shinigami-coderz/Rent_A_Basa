@@ -10,3 +10,4 @@ import "./tests.validators.auth.test";
 import "./tests.services.upload.test";
 import "./tests.validators.listing.test";
 import "./tests.repositories.listing.test";
+import "./tests.services.listing.test";
