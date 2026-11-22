@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.003_agreements_schema.sql` & `src/server/types/types.agreement.ts`: Implemented Phase BE-3, Step 3 (Agreements Schema & Types). Created PostgreSQL schema for digital agreements with `NUMERIC(12,2)` money fields, canonical `terms_json` payload, 0x-prefixed 66-character bytes32 hash, and PostgreSQL trigger (`enforce_agreement_immutability`) strictly preventing modification of locked agreement terms, prices, participants, or hashes per Hard Rule 6. Defined TypeScript domain types for agreement states and honest blockchain status (Hard Rule 9). 38/38 tests pass.
+
 - `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
 
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
@@ -184,6 +186,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.003_agreements_schema.sql` & `src/server/types/types.agreement.ts`: Implemented Phase BE-3, Step 3 (Agreements Schema & Types). Created PostgreSQL schema for digital agreements with `NUMERIC(12,2)` money fields, canonical `terms_json` payload, 0x-prefixed 66-character bytes32 hash, and PostgreSQL trigger (`enforce_agreement_immutability`) strictly preventing modification of locked agreement terms, prices, participants, or hashes per Hard Rule 6. Defined TypeScript domain types for agreement states and honest blockchain status (Hard Rule 9). 38/38 tests pass.
+
 - `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
 
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
@@ -226,6 +230,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.003_agreements_schema.sql` & `src/server/types/types.agreement.ts`: Implemented Phase BE-3, Step 3 (Agreements Schema & Types). Created PostgreSQL schema for digital agreements with `NUMERIC(12,2)` money fields, canonical `terms_json` payload, 0x-prefixed 66-character bytes32 hash, and PostgreSQL trigger (`enforce_agreement_immutability`) strictly preventing modification of locked agreement terms, prices, participants, or hashes per Hard Rule 6. Defined TypeScript domain types for agreement states and honest blockchain status (Hard Rule 9). 38/38 tests pass.
+
 - `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
 
 - `src/server/lib/lib.canonical-json.ts` & `src/server/lib/lib.hasher.ts`: Implemented Phase BE-3, Step 1 (RFC 8785 Canonical JSON & Cryptographic Hasher). Built deterministic JSON canonicalizer sorting keys by Unicode code points, eliminating extra whitespace, and producing byte-for-byte reproducible UTF-8 serializations per RFC 8785. Created cryptographic hasher generating SHA-256 digests and 0x-prefixed 32-byte hex strings (`bytes32`) for on-chain contract anchoring and off-chain tamper-evidence verification. Added unit tests in `src/server/tests/tests.lib.hasher.test.ts`. 30/30 tests pass.
@@ -264,6 +270,8 @@ in `Asia/Dhaka`.
 ## [0.1.0-docs] — 2026-11-08
 
 ### Added
+
+- `src/server/migrations/migrations.003_agreements_schema.sql` & `src/server/types/types.agreement.ts`: Implemented Phase BE-3, Step 3 (Agreements Schema & Types). Created PostgreSQL schema for digital agreements with `NUMERIC(12,2)` money fields, canonical `terms_json` payload, 0x-prefixed 66-character bytes32 hash, and PostgreSQL trigger (`enforce_agreement_immutability`) strictly preventing modification of locked agreement terms, prices, participants, or hashes per Hard Rule 6. Defined TypeScript domain types for agreement states and honest blockchain status (Hard Rule 9). 38/38 tests pass.
 
 - `src/server/validators/validators.agreement.ts`: Implemented Phase BE-3, Step 2 (Agreement Template Validators). Added strongly-typed Zod schemas for the three pre-defined contract templates (`FixedTermTenancy`, `SubletRoom`, `CommercialShop`) with money validation in BDT, rent due day guard (1–28 to eliminate month-end rollover errors), cross-field date validation (`startDate < endDate`), utility responsibility mapping, and deterministic rent increment policies (none, fixed BDT, percentage <= 20% with optional cap). Added unit tests in `src/server/tests/tests.validators.agreement.test.ts`. 36/36 tests pass.
 
