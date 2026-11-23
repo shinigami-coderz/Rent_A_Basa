@@ -27,6 +27,17 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/services/services.notification.ts`, `src/server/services/services.reminder.ts` & `src/server/services/services.job.ts`: Implemented Phase BE-8, Step 4 (Notification, Milestone Reminder & Background Worker Queue Domain Services). Built domain services for:
+  - `sendNotification`: Queues in-app alerts and automatically enqueues asynchronous dispatch jobs for email notifications.
+  - `getUserNotifications`: Retrieves paginated user notifications, filterable by channel and unread status, alongside total unread counts.
+  - `markNotificationsRead` & `markAllNotificationsRead`: Updates user notification read states.
+  - `dispatchNotification`: Mock/adapter mailer dispatch service updating delivery status to `sent` or `failed`.
+  - `scanRentReminders`: Deterministic milestone scanner evaluating rent due dates across upcoming 3-day windows, due date arrivals, and overdue tenancies, producing deduplicated milestone reminders.
+  - `scanAgreementSignatureReminders`: Scans pending agreements awaiting landlord or tenant digital signatures after 24 hours.
+  - `processDueReminders`: Evaluates due milestone reminders and generates in-app notification alerts while marking reminders as `sent`.
+  - `processJobQueue`: Worker queue consumer that claims pending tasks atomically with `FOR UPDATE SKIP LOCKED`, executes handlers (`reminders.scan`, `notifications.dispatch`, `payments.status_check`), records completions, and handles bounded retry backoff.
+  - Added unit test suite `tests.services.notification.test.ts` verifying all service operations. 100/100 tests pass across 29 suites.
+
 - `src/server/db/repositories/repositories.notification.ts` & `src/server/db/repositories/repositories.job.ts`: Implemented Phase BE-8, Step 3 (Notifications, Reminders & Background Job Queue Repositories). Built comprehensive data access repositories:
   - `createNotification`: Inserts user notification alerts with status `queued` and structured metadata.
   - `findNotificationById` & `findNotificationsForUser`: Fetches user notifications with pagination, unread status filtering, and total unread inbox counts.
