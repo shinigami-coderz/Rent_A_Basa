@@ -27,6 +27,14 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/notifications/`, `src/app/api/v1/notifications/read/`, `src/app/api/v1/jobs/run/`, `src/app/api/v1/jobs/enqueue/`: Implemented Phase BE-8, Step 5 (Notification & Background Job API Route Handlers & Postman Collection). Built REST endpoints:
+  - `GET /api/v1/notifications`: List user notifications with unread counts, pagination, and status/channel filters.
+  - `POST /api/v1/notifications`: Create / queue a new notification alert.
+  - `POST /api/v1/notifications/read`: Mark specific or all unread notifications as read.
+  - `POST /api/v1/jobs/run`: Protected cron execution endpoint (`Authorization: Bearer <CRON_SECRET>` or Admin role) to claim and process background tasks batch.
+  - `POST /api/v1/jobs/enqueue`: Protected endpoint to enqueue background tasks.
+- `postman_collection.json`: Added dedicated `notifications/` and `jobs/` request folders with 7 pre-configured requests and collection variables (`notification_id`, `cron_secret`). 100/100 tests pass. Phase BE-8 complete.
+
 - `src/server/services/services.notification.ts`, `src/server/services/services.reminder.ts` & `src/server/services/services.job.ts`: Implemented Phase BE-8, Step 4 (Notification, Milestone Reminder & Background Worker Queue Domain Services). Built domain services for:
   - `sendNotification`: Queues in-app alerts and automatically enqueues asynchronous dispatch jobs for email notifications.
   - `getUserNotifications`: Retrieves paginated user notifications, filterable by channel and unread status, alongside total unread counts.

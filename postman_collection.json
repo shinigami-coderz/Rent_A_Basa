@@ -70,6 +70,16 @@
       "key": "message_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "notification_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cron_secret",
+      "value": "dev-cron-secret-change-in-production",
+      "type": "string"
     }
   ],
   "item": [
@@ -1141,6 +1151,178 @@
               "raw": "{{base_url}}/api/v1/messages/{{message_id}}",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "messages", "{{message_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "item": [
+        {
+          "name": "List User Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications?limit=20&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                { "key": "limit", "value": "20" },
+                { "key": "offset", "value": "0" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Unread In-App Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications?channel=in_app&unread=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                { "key": "channel", "value": "in_app" },
+                { "key": "unread", "value": "true" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create / Queue Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"123e4567-e89b-42d3-a456-426614174000\",\n  \"channel\": \"in_app\",\n  \"type\": \"RENT_DUE\",\n  \"title\": \"Upcoming Rent Payment Due\",\n  \"message\": \"Your scheduled rent of 25,000 BDT is due on 2026-12-01.\",\n  \"payload\": {\n    \"agreement_id\": \"{{agreement_id}}\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications"]
+            }
+          }
+        },
+        {
+          "name": "Mark Notifications As Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notificationIds\": [\n    \"{{notification_id}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/read",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications", "read"]
+            }
+          }
+        },
+        {
+          "name": "Mark All Notifications As Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/read",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications", "read"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "item": [
+        {
+          "name": "Execute Background Job Queue Batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cron_secret}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/run?batchSize=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jobs", "run"],
+              "query": [
+                { "key": "batchSize", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enqueue Background Job Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cron_secret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"reminders.scan\",\n  \"payload\": {}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/enqueue",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jobs", "enqueue"]
             }
           }
         }
