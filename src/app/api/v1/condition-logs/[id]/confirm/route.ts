@@ -11,6 +11,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { confirmConditionInspection } from "@/server/services/services.condition";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 export async function POST(
   req: NextRequest,
@@ -19,30 +27,12 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to confirm condition log",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to confirm condition log");
     }
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Condition log ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Condition log ID is required");
     }
 
     const forwardedFor = req.headers.get("x-forwarded-for");
@@ -63,54 +53,18 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("already confirmed")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/condition-logs/[id]/confirm] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to confirm condition log",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to confirm condition log");
   }
 }

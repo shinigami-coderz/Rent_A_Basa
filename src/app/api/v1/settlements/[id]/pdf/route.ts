@@ -18,6 +18,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import * as settlementRepo from "@/server/db/repositories/repositories.settlement";
 import { generateSettlementPdf } from "@/server/lib/lib.pdf";
+import {
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 export async function GET(
   req: NextRequest,
@@ -26,17 +32,14 @@ export async function GET(
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to export settlement PDF");
     }
 
     const { id } = await params;
     const settlement = await settlementRepo.findSettlementById(id);
 
     if (!settlement) {
-      return NextResponse.json(
-        { error: "Settlement statement not found" },
-        { status: 404 }
-      );
+      return apiNotFound("Settlement statement not found");
     }
 
     // Verify authorization
@@ -46,10 +49,7 @@ export async function GET(
       auth.role === "admin";
 
     if (!isParticipant) {
-      return NextResponse.json(
-        { error: "Forbidden: You are not a party to this settlement" },
-        { status: 403 }
-      );
+      return apiForbidden("Forbidden: You are not a party to this settlement");
     }
 
     const pdfBuffer = await generateSettlementPdf(settlement);
@@ -64,9 +64,6 @@ export async function GET(
     });
   } catch (error: any) {
     console.error("[Settlement PDF Export Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error generating settlement PDF" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error generating settlement PDF");
   }
 }

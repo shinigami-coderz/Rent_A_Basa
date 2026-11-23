@@ -17,6 +17,11 @@ import { authenticateRequest } from "@/server/lib/lib.auth";
 import { enqueueJobSchema } from "@/server/validators/validators.notification";
 import * as jobRepo from "@/server/db/repositories/repositories.job";
 import { env } from "@/server/config/config.env";
+import {
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 export async function POST(req: NextRequest) {
   try {
@@ -36,20 +41,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isAuthorized) {
-      return NextResponse.json(
-        { error: "Unauthorized. Admin privileges or cron secret required." },
-        { status: 401 }
-      );
+      return apiUnauthorized("Unauthorized. Admin privileges or cron secret required.");
     }
 
     const body = await req.json();
     const parseResult = enqueueJobSchema.safeParse(body);
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parseResult.error.flatten() },
-        { status: 400 }
-      );
+      return apiValidationError(parseResult.error, "Validation failed", 400);
     }
 
     const job = await jobRepo.enqueueJob(parseResult.data);
@@ -60,9 +59,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[Jobs Enqueue POST Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }

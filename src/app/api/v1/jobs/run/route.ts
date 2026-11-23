@@ -18,6 +18,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { env } from "@/server/config/config.env";
 import * as jobService from "@/server/services/services.job";
+import {
+  apiInternalError,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 export async function POST(req: NextRequest) {
   try {
@@ -39,10 +43,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!isAuthorized) {
-      return NextResponse.json(
-        { error: "Unauthorized. Valid cron token or admin privileges required." },
-        { status: 401 }
-      );
+      return apiUnauthorized("Unauthorized. Valid cron token or admin privileges required.");
     }
 
     const { searchParams } = new URL(req.url);
@@ -61,9 +62,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[Jobs Run POST Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }

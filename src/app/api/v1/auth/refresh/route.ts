@@ -13,6 +13,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { refreshSession } from "@/server/services/services.auth";
 import { setAuthCookies, REFRESH_TOKEN_COOKIE_NAME } from "@/server/lib/lib.cookies";
+import {
+  apiBadRequest,
+  apiUnauthorized,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 export async function POST(req: NextRequest) {
   try {
@@ -30,16 +35,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (!refreshToken) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Refresh token is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Refresh token is required in request body or cookie");
     }
 
     // Refresh session via domain service
@@ -48,6 +44,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         success: true,
+        message: "Session token refreshed successfully",
         data: {
           tokens,
         },
@@ -60,16 +57,18 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error: any) {
+    if (
+      error.message?.includes("Invalid") ||
+      error.message?.includes("expired") ||
+      error.message?.includes("revoked")
+    ) {
+      return apiUnauthorized(`Token refresh rejected: ${error.message}`);
+    }
+
     console.error("[POST /api/v1/auth/refresh] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "UNAUTHORIZED",
-          message: error.message || "Session refresh failed",
-        },
-      },
-      { status: 401 }
+    return apiInternalError(
+      error,
+      "Failed to refresh session token"
     );
   }
 }

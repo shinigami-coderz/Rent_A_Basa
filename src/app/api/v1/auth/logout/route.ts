@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         success: true,
+        message: "Logged out successfully",
         data: {
           message: "Logged out successfully",
         },
@@ -48,19 +49,21 @@ export async function POST(req: NextRequest) {
     clearAuthCookies(response);
 
     return response;
-  } catch (error) {
+  } catch (error: any) {
     console.error("[POST /api/v1/auth/logout] Error:", error);
 
     // Even if database session revocation fails, clear client cookies
     const response = NextResponse.json(
       {
         success: true,
+        message: "Logged out",
         data: {
           message: "Logged out",
         },
       },
       { status: 200 }
     );
+
     clearAuthCookies(response);
     return response;
   }

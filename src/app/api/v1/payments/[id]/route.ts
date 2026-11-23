@@ -12,6 +12,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { getPaymentDetails } from "@/server/services/services.payment";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/payments/[id]
@@ -23,30 +30,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view payment details",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view payment details");
     }
 
     const { id: paymentId } = await params;
     if (!paymentId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Payment ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Payment ID parameter is required");
     }
 
     const payment = await getPaymentDetails(authUser.userId, paymentId);
@@ -62,41 +51,14 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/payments/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve payment details",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve payment details");
   }
 }

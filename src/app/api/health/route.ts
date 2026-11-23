@@ -21,6 +21,9 @@ export async function GET() {
 
   const responseBody = {
     status: dbHealth.connected ? "healthy" : "degraded",
+    message: dbHealth.connected
+      ? "Rent_A_Basa backend services and database are healthy"
+      : `Health check failed: Database disconnected (${dbHealth.error || "connection timeout"})`,
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     database: dbHealth.connected

@@ -23,6 +23,15 @@ import {
   getProposalForAgreement,
 } from "@/server/services/services.settlement";
 import { createDeductionProposalSchema } from "@/server/validators/validators.settlement";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/agreements/[id]/settlement
@@ -35,30 +44,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view settlement records",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view settlement records");
     }
 
     const { id: agreementId } = await params;
     if (!agreementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID parameter is required");
     }
 
     const proposal = await getProposalForAgreement(
@@ -83,42 +74,15 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/agreements/[id]/settlement] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve settlement records",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve settlement records");
   }
 }
 
@@ -133,47 +97,23 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to propose move-out deductions",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to propose move-out deductions");
     }
 
     const { id: agreementId } = await params;
     if (!agreementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = createDeductionProposalSchema.parse(body);
+    const validationResult = createDeductionProposalSchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid deduction proposal payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -184,7 +124,7 @@ export async function POST(
     const createdProposal = await proposeDeductions(
       authUser.userId,
       agreementId,
-      validatedInput,
+      validationResult.data,
       { ipAddress, userAgent }
     );
 
@@ -199,68 +139,22 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid deduction proposal payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid deduction proposal payload");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("cannot exceed the security deposit")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "DEPOSIT_EXCEEDED",
-            message: error.message,
-          },
-        },
-        { status: 400 }
-      );
+      return apiError(error.message, 400, "DEPOSIT_EXCEEDED");
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/agreements/[id]/settlement] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to submit deduction proposal",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to submit deduction proposal");
   }
 }

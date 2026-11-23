@@ -18,6 +18,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import * as agreementRepo from "@/server/db/repositories/repositories.agreement";
 import { generateAgreementPdf } from "@/server/lib/lib.pdf";
+import {
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 export async function GET(
   req: NextRequest,
@@ -26,17 +32,14 @@ export async function GET(
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to export agreement PDF");
     }
 
     const { id } = await params;
     const agreement = await agreementRepo.findAgreementById(id);
 
     if (!agreement) {
-      return NextResponse.json(
-        { error: "Agreement not found" },
-        { status: 404 }
-      );
+      return apiNotFound("Agreement not found");
     }
 
     // Verify authorization
@@ -46,10 +49,7 @@ export async function GET(
       auth.role === "admin";
 
     if (!isParticipant) {
-      return NextResponse.json(
-        { error: "Forbidden: You are not a party to this agreement" },
-        { status: 403 }
-      );
+      return apiForbidden("Forbidden: You are not a party to this agreement");
     }
 
     const pdfBuffer = await generateAgreementPdf(agreement);
@@ -64,9 +64,6 @@ export async function GET(
     });
   } catch (error: any) {
     console.error("[Agreement PDF Export Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error generating agreement PDF" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error generating agreement PDF");
   }
 }

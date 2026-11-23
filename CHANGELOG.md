@@ -25,6 +25,10 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Changed
+
+- `src/server/lib/lib.response.ts` & all API route handlers (`src/app/api/**/route.ts`): Standardized failure and validation responses across all 46 API routes. Whenever any API request fails, the response now explicitly states *why* it failed in the top-level `message` property (including formatted Zod validation issues with field paths and failure rules, missing authentication credentials, forbidden permissions, missing resources, and conflict conditions), while guaranteeing backwards compatibility with existing clients by providing `error`, `code`, and `details`. Added unit test suite `src/server/tests/tests.lib.response.test.ts`. 122/122 tests pass across 34 suites with 0 TypeScript compilation errors.
+
 ### Added
 
 - `src/server/tests/tests.e2e.flow.test.ts`: Implemented Phase BE-11 (End-to-End Backend Verification & Final Hardening). Created comprehensive end-to-end integration and lifecycle verification suite testing all 10 domain phases in a continuous pipeline:

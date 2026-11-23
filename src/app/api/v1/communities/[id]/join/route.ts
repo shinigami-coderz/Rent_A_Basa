@@ -12,6 +12,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { joinCommunity } from "@/server/services/services.community";
+import {
+  apiBadRequest,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles POST /api/v1/communities/[id]/join
@@ -23,30 +29,12 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to join community",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to join community");
     }
 
     const { id: communityId } = await params;
     if (!communityId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Community ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Community ID parameter is required");
     }
 
     const body = await req.json().catch(() => ({}));
@@ -65,28 +53,10 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/communities/[id]/join] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to join community",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to join community");
   }
 }

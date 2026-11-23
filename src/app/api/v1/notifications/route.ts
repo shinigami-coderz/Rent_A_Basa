@@ -22,12 +22,17 @@ import {
   createNotificationSchema,
 } from "@/server/validators/validators.notification";
 import * as notificationService from "@/server/services/services.notification";
+import {
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to view notifications");
     }
 
     const { searchParams } = new URL(req.url);
@@ -39,10 +44,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parseResult.error.flatten() },
-        { status: 400 }
-      );
+      return apiValidationError(parseResult.error, "Validation failed", 400);
     }
 
     const unreadOnly = searchParams.get("unread") === "true";
@@ -54,10 +56,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
     console.error("[Notifications GET Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }
 
@@ -65,17 +64,14 @@ export async function POST(req: NextRequest) {
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to create notification");
     }
 
     const body = await req.json();
     const parseResult = createNotificationSchema.safeParse(body);
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parseResult.error.flatten() },
-        { status: 400 }
-      );
+      return apiValidationError(parseResult.error, "Validation failed", 400);
     }
 
     const notification = await notificationService.sendNotification(
@@ -88,9 +84,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[Notifications POST Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }

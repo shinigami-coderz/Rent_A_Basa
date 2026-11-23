@@ -17,6 +17,12 @@ import {
   discoverCommunities,
 } from "@/server/services/services.community";
 import { createCommunitySchema } from "@/server/validators/validators.community";
+import {
+  apiBadRequest,
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/communities?area=Banani
@@ -40,16 +46,7 @@ export async function GET(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[GET /api/v1/communities] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to discover communities",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to discover communities");
   }
 }
 
@@ -61,33 +58,18 @@ export async function POST(req: NextRequest) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to create a community",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to create a community");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = createCommunitySchema.parse(body);
+    const validationResult = createCommunitySchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid community payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -96,7 +78,7 @@ export async function POST(req: NextRequest) {
 
     const community = await createResidentialCommunity(
       authUser.userId,
-      validatedInput,
+      validationResult.data,
       { ipAddress }
     );
 
@@ -111,29 +93,10 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid community payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid community payload");
     }
 
     console.error("[POST /api/v1/communities] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to create community",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to create community");
   }
 }

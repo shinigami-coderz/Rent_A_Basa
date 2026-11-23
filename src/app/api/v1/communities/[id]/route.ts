@@ -10,6 +10,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getCommunityOverview } from "@/server/services/services.community";
+import {
+  apiBadRequest,
+  apiInternalError,
+  apiNotFound,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/communities/[id]
@@ -21,16 +26,7 @@ export async function GET(
   try {
     const { id: communityId } = await params;
     if (!communityId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Community ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Community ID parameter is required");
     }
 
     const overview = await getCommunityOverview(communityId);
@@ -44,28 +40,10 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/communities/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve community details",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve community details");
   }
 }

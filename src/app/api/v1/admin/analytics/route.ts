@@ -15,19 +15,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import * as auditRepo from "@/server/db/repositories/repositories.audit";
+import {
+  apiForbidden,
+  apiInternalError,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to view analytics");
     }
 
     if (auth.role !== "admin") {
-      return NextResponse.json(
-        { error: "Forbidden: Administrator privileges required" },
-        { status: 403 }
-      );
+      return apiForbidden("Forbidden: Administrator privileges required");
     }
 
     const analytics = await auditRepo.getSystemAnalytics();
@@ -41,9 +43,6 @@ export async function GET(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[Admin Analytics GET Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }

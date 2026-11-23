@@ -11,6 +11,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifySettlementIntegrity } from "@/server/services/services.settlement";
+import {
+  apiBadRequest,
+  apiInternalError,
+  apiNotFound,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/settlements/[id]/verify
@@ -23,16 +28,7 @@ export async function GET(
   try {
     const { id: settlementId } = await params;
     if (!settlementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Settlement ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Settlement ID parameter is required");
     }
 
     const verification = await verifySettlementIntegrity(settlementId);
@@ -62,28 +58,10 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/settlements/[id]/verify] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to verify settlement integrity",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to verify settlement integrity");
   }
 }

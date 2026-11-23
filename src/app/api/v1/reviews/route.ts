@@ -21,6 +21,15 @@ import {
   getReviewsForUser,
 } from "@/server/services/services.review";
 import { createReviewSchema } from "@/server/validators/validators.review";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/reviews?targetId=UUID&limit=20&offset=0
@@ -31,16 +40,7 @@ export async function GET(req: NextRequest) {
     const targetId = searchParams.get("targetId");
 
     if (!targetId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Query parameter 'targetId' is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Query parameter 'targetId' is required");
     }
 
     const limit = parseInt(searchParams.get("limit") || "20", 10);
@@ -57,16 +57,7 @@ export async function GET(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[GET /api/v1/reviews] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve user reviews",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve user reviews");
   }
 }
 
@@ -78,33 +69,18 @@ export async function POST(req: NextRequest) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to submit a tenancy review",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to submit a tenancy review");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = createReviewSchema.parse(body);
+    const validationResult = createReviewSchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid review payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -112,7 +88,7 @@ export async function POST(req: NextRequest) {
       undefined;
     const userAgent = req.headers.get("user-agent") || undefined;
 
-    const review = await submitTenancyReview(authUser.userId, validatedInput, {
+    const review = await submitTenancyReview(authUser.userId, validationResult.data, {
       ipAddress,
       userAgent,
     });
@@ -128,81 +104,26 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid review payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid review payload");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("already submitted a review")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "ALREADY_REVIEWED",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiError(error.message, 409, "ALREADY_REVIEWED");
     }
 
     if (error.message?.includes("Cannot review an ongoing")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "TENANCY_NOT_ENDED",
-            message: error.message,
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest(error.message, "TENANCY_NOT_ENDED");
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/reviews] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to submit review",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to submit review");
   }
 }

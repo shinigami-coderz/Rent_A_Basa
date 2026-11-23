@@ -14,38 +14,27 @@ import { NextRequest, NextResponse } from "next/server";
 import { signupSchema } from "@/server/validators/validators.auth";
 import { registerUser } from "@/server/services/services.auth";
 import { setAuthCookies } from "@/server/lib/lib.cookies";
+import {
+  apiBadRequest,
+  apiValidationError,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
 
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body must be valid JSON",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body must be valid JSON");
     }
 
     // Validate payload against Zod schema
     const validationResult = signupSchema.safeParse(body);
     if (!validationResult.success) {
-      const fieldErrors = validationResult.error.flatten().fieldErrors;
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid registration data",
-            details: fieldErrors,
-          },
-        },
-        { status: 422 }
+      return apiValidationError(
+        validationResult.error,
+        "Registration validation failed",
+        422
       );
     }
 
@@ -63,6 +52,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         success: true,
+        message: "User registered successfully",
         data: {
           user: authResult.user,
           tokens: {
@@ -84,28 +74,13 @@ export async function POST(req: NextRequest) {
     return response;
   } catch (error: any) {
     if (error.message?.includes("already registered")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiBadRequest(error.message, "CONFLICT");
     }
 
     console.error("[POST /api/v1/auth/signup] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Registration failed due to an internal server error",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Registration failed due to an internal server error"
     );
   }
 }

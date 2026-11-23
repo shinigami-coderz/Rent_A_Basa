@@ -10,6 +10,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getListingDetails } from "@/server/services/services.listing";
+import {
+  apiBadRequest,
+  apiNotFound,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 export async function GET(
   req: NextRequest,
@@ -19,16 +24,7 @@ export async function GET(
     const { id } = await params;
 
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Listing ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Listing ID is required");
     }
 
     const listing = await getListingDetails(id);
@@ -36,6 +32,7 @@ export async function GET(
     return NextResponse.json(
       {
         success: true,
+        message: "Listing details retrieved successfully",
         data: {
           listing,
         },
@@ -44,28 +41,13 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(`Listing not found: ${error.message}`);
     }
 
     console.error("[GET /api/v1/listings/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to retrieve listing details",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Failed to retrieve listing details"
     );
   }
 }

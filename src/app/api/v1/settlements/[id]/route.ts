@@ -12,6 +12,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { findSettlementById } from "@/server/db/repositories/repositories.settlement";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/settlements/[id]
@@ -23,60 +30,24 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view settlement details",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view settlement details");
     }
 
     const { id: settlementId } = await params;
     if (!settlementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Settlement ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Settlement ID parameter is required");
     }
 
     const settlement = await findSettlementById(settlementId);
     if (!settlement) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: `Settlement with ID '${settlementId}' not found`,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(`Settlement with ID '${settlementId}' not found`);
     }
 
     if (
       authUser.userId !== settlement.landlord_id &&
       authUser.userId !== settlement.tenant_id
     ) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: "Unauthorized: Only agreement participants can view this settlement",
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden("Unauthorized: Only agreement participants can view this settlement");
     }
 
     return NextResponse.json(
@@ -90,15 +61,6 @@ export async function GET(
     );
   } catch (error: any) {
     console.error("[GET /api/v1/settlements/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve settlement details",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve settlement details");
   }
 }

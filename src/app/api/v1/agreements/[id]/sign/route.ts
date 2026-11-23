@@ -13,6 +13,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { signAgreementOnline } from "@/server/services/services.agreement";
 import { z } from "zod";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 const signatureSchema = z.object({
   signature: z.string().min(10, "Cryptographic signature string is required"),
@@ -25,46 +33,18 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to sign agreement",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to sign agreement");
     }
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const body = await req.json().catch(() => null);
     const validation = signatureSchema.safeParse(body);
     if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid signature payload",
-            details: validation.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(validation.error, "Invalid signature payload");
     }
 
     const forwardedFor = req.headers.get("x-forwarded-for");
@@ -88,41 +68,14 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("already locked")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     console.error("[POST /api/v1/agreements/[id]/sign] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to sign agreement",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to sign agreement");
   }
 }

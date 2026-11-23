@@ -16,6 +16,15 @@ import {
   getConditionLogsForAgreement,
 } from "@/server/services/services.condition";
 import { createConditionLogSchema } from "@/server/validators/validators.condition";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/agreements/[id]/condition-logs
@@ -27,30 +36,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view condition logs",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view condition logs");
     }
 
     const { id: agreementId } = await params;
     if (!agreementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const logs = await getConditionLogsForAgreement(authUser.userId, agreementId);
@@ -66,42 +57,15 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/agreements/[id]/condition-logs] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve condition logs",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve condition logs");
   }
 }
 
@@ -115,59 +79,22 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to submit condition log",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to submit condition log");
     }
 
     const { id: agreementId } = await params;
     if (!agreementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body must be valid JSON",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body must be valid JSON");
     }
 
     const validationResult = createConditionLogSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid condition log data",
-            details: validationResult.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(validationResult.error, "Invalid condition log data");
     }
 
     const forwardedFor = req.headers.get("x-forwarded-for");
@@ -192,41 +119,18 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("unique_agreement_log_kind") || error.message?.includes("duplicate")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: "A condition log of this kind (move-in/move-out) has already been logged for this agreement",
-          },
-        },
-        { status: 409 }
+      return apiError(
+        "A condition log of this kind (move-in/move-out) has already been logged for this agreement",
+        409,
+        "CONFLICT"
       );
     }
 
     console.error("[POST /api/v1/agreements/[id]/condition-logs] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to submit condition log",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to submit condition log");
   }
 }

@@ -21,6 +21,14 @@ import {
   getChannelMessages,
 } from "@/server/services/services.community";
 import { postCommunityMessageSchema } from "@/server/validators/validators.community";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/channels/[id]/messages?limit=50&before=ISO_DATE
@@ -32,30 +40,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view channel messages",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view channel messages");
     }
 
     const { id: channelId } = await params;
     if (!channelId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Channel ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Channel ID parameter is required");
     }
 
     const { searchParams } = new URL(req.url);
@@ -83,42 +73,15 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/channels/[id]/messages] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve channel messages",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve channel messages");
   }
 }
 
@@ -133,52 +96,28 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to post messages",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to post messages");
     }
 
     const { id: channelId } = await params;
     if (!channelId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Channel ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Channel ID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = postCommunityMessageSchema.parse(body);
+    const validationResult = postCommunityMessageSchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid message payload");
+    }
 
     const message = await sendChannelMessage(
       authUser.userId,
       channelId,
-      validatedInput
+      validationResult.data
     );
 
     return NextResponse.json(
@@ -192,55 +131,18 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid message payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid message payload");
     }
 
     if (error.message?.includes("Unauthorized") || error.message?.includes("reserved for administrative")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/channels/[id]/messages] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to post message",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to post message");
   }
 }

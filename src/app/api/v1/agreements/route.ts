@@ -16,6 +16,13 @@ import {
   listUserAgreements,
 } from "@/server/services/services.agreement";
 import { createAgreementDraftSchema } from "@/server/validators/validators.agreement";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/agreements
@@ -25,16 +32,7 @@ export async function GET(req: NextRequest) {
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view agreements",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view agreements");
     }
 
     const agreements = await listUserAgreements(authUser.userId);
@@ -50,16 +48,7 @@ export async function GET(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[GET /api/v1/agreements] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve agreements",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve agreements");
   }
 }
 
@@ -72,46 +61,18 @@ export async function POST(req: NextRequest) {
     // 1. Authenticate user
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to initiate agreement draft",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to initiate agreement draft");
     }
 
     // 2. Parse and validate JSON body
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body must be valid JSON",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body must be valid JSON");
     }
 
     const validationResult = createAgreementDraftSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid agreement draft terms",
-            details: validationResult.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(validationResult.error, "Invalid agreement draft terms");
     }
 
     // 3. Extract client IP and User-Agent for audit log tracking
@@ -137,28 +98,10 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     console.error("[POST /api/v1/agreements] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to initiate agreement draft",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to initiate agreement draft");
   }
 }

@@ -12,6 +12,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { changeListingStatus } from "@/server/services/services.listing";
 import { z } from "zod";
+import {
+  apiBadRequest,
+  apiUnauthorized,
+  apiForbidden,
+  apiNotFound,
+  apiValidationError,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 const statusUpdateSchema = z.object({
   status: z.enum(["active", "rented", "paused", "archived"]),
@@ -25,46 +33,26 @@ export async function PATCH(
     // 1. Authenticate user
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to update listing status",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to update listing status");
     }
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Listing ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Listing ID is required in URL parameters");
     }
 
     // 2. Validate request body
     const body = await req.json().catch(() => null);
+    if (!body) {
+      return apiBadRequest("Request body must be valid JSON");
+    }
+
     const validation = statusUpdateSchema.safeParse(body);
     if (!validation.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid status value",
-            details: validation.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
+      return apiValidationError(
+        validation.error,
+        "Invalid listing status value",
+        422
       );
     }
 
@@ -83,6 +71,7 @@ export async function PATCH(
     return NextResponse.json(
       {
         success: true,
+        message: `Listing status successfully updated to '${validation.data.status}'`,
         data: {
           listing: updated,
         },
@@ -91,41 +80,17 @@ export async function PATCH(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(`Permission denied: ${error.message}`);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(`Listing not found: ${error.message}`);
     }
 
     console.error("[PATCH /api/v1/listings/[id]/status] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to update listing status",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Failed to update listing status"
     );
   }
 }

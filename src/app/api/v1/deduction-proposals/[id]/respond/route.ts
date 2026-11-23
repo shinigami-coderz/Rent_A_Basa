@@ -13,6 +13,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { respondToDeductions } from "@/server/services/services.settlement";
 import { respondDeductionProposalSchema } from "@/server/validators/validators.settlement";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles POST /api/v1/deduction-proposals/[id]/respond
@@ -24,47 +32,23 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to respond to deductions",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to respond to deductions");
     }
 
     const { id: proposalId } = await params;
     if (!proposalId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Proposal ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Proposal ID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = respondDeductionProposalSchema.parse(body);
+    const validationResult = respondDeductionProposalSchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid response payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -74,7 +58,7 @@ export async function POST(
     const updatedProposal = await respondToDeductions(
       authUser.userId,
       proposalId,
-      validatedInput,
+      validationResult.data,
       { ipAddress }
     );
 
@@ -89,58 +73,21 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid response payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid response payload");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error(
       "[POST /api/v1/deduction-proposals/[id]/respond] Error:",
       error
     );
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to submit tenant response",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to submit tenant response");
   }
 }

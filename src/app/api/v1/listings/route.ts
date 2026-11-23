@@ -14,6 +14,12 @@ import {
   publishListing,
 } from "@/server/services/services.listing";
 import { createListingSchema } from "@/server/validators/validators.listing";
+import {
+  apiBadRequest,
+  apiUnauthorized,
+  apiValidationError,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/listings
@@ -40,21 +46,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
+        message: "Listings retrieved successfully",
         data: results,
       },
       { status: 200 }
     );
   } catch (error: any) {
     console.error("[GET /api/v1/listings] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "BAD_REQUEST",
-          message: error.message || "Failed to search listings",
-        },
-      },
-      { status: 400 }
+    return apiBadRequest(
+      error.message || "Failed to search listings due to invalid query parameters",
+      "BAD_REQUEST"
     );
   }
 }
@@ -68,45 +69,21 @@ export async function POST(req: NextRequest) {
     // 1. Authenticate user
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to publish a listing",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to publish a property listing");
     }
 
     // 2. Parse and validate JSON body
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body must be valid JSON",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body must be valid JSON");
     }
 
     const validationResult = createListingSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid listing details",
-            details: validationResult.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
+      return apiValidationError(
+        validationResult.error,
+        "Listing creation validation failed",
+        422
       );
     }
 
@@ -125,6 +102,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
+        message: "Listing published successfully",
         data: {
           listing: createdListing,
         },
@@ -133,15 +111,9 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[POST /api/v1/listings] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to publish listing",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Failed to publish listing due to an internal server error"
     );
   }
 }

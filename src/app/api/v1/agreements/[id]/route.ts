@@ -14,6 +14,15 @@ import {
   modifyAgreementTerms,
 } from "@/server/services/services.agreement";
 import { agreementTermsSchema } from "@/server/validators/validators.agreement";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/agreements/[id]
@@ -25,30 +34,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view agreement",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view agreement");
     }
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const agreement = await getAgreementDetails(id, authUser.userId);
@@ -64,42 +55,15 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     console.error("[GET /api/v1/agreements/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve agreement details",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve agreement details");
   }
 }
 
@@ -114,59 +78,22 @@ export async function PATCH(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to modify agreement terms",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to modify agreement terms");
     }
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body must be valid JSON",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body must be valid JSON");
     }
 
     const validationResult = agreementTermsSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid terms parameters",
-            details: validationResult.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(validationResult.error, "Invalid terms parameters");
     }
 
     const forwardedFor = req.headers.get("x-forwarded-for");
@@ -190,54 +117,18 @@ export async function PATCH(
     );
   } catch (error: any) {
     if (error.message?.includes("Hard Rule 6 Violation") || error.message?.includes("Locked")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[PATCH /api/v1/agreements/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to update agreement terms",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to update agreement terms");
   }
 }

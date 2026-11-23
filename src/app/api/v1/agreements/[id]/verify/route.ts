@@ -10,6 +10,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { verifyAgreementIntegrity } from "@/server/services/services.agreement";
+import {
+  apiBadRequest,
+  apiInternalError,
+  apiNotFound,
+} from "@/server/lib/lib.response";
 
 export async function GET(
   req: NextRequest,
@@ -18,16 +23,7 @@ export async function GET(
   try {
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const verificationResult = await verifyAgreementIntegrity(id);
@@ -41,28 +37,10 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/agreements/[id]/verify] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to verify agreement integrity",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to verify agreement integrity");
   }
 }

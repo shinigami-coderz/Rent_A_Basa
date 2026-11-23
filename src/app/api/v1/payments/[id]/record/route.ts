@@ -17,6 +17,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { recordOffChainPayment } from "@/server/services/services.payment";
 import { recordPaymentInputSchema } from "@/server/validators/validators.payment";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles POST /api/v1/payments/[id]/record
@@ -28,47 +37,23 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to record rent payment",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to record rent payment");
     }
 
     const { id: paymentId } = await params;
     if (!paymentId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Payment ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Payment ID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = recordPaymentInputSchema.parse(body);
+    const validationResult = recordPaymentInputSchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid payment submission payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -79,7 +64,7 @@ export async function POST(
     const updatedPayment = await recordOffChainPayment(
       authUser.userId,
       paymentId,
-      validatedInput,
+      validationResult.data,
       { ipAddress, userAgent }
     );
 
@@ -94,68 +79,22 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid payment submission payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid payment submission payload");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     if (error.message?.includes("already confirmed")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     console.error("[POST /api/v1/payments/[id]/record] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to record payment",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to record payment");
   }
 }

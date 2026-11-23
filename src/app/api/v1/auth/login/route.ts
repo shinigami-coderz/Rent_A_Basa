@@ -14,37 +14,28 @@ import { NextRequest, NextResponse } from "next/server";
 import { loginSchema } from "@/server/validators/validators.auth";
 import { authenticateUser } from "@/server/services/services.auth";
 import { setAuthCookies } from "@/server/lib/lib.cookies";
+import {
+  apiBadRequest,
+  apiValidationError,
+  apiUnauthorized,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json().catch(() => null);
 
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body must be valid JSON",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body must be valid JSON");
     }
 
     // Validate payload against Zod schema
     const validationResult = loginSchema.safeParse(body);
     if (!validationResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid login credentials format",
-            details: validationResult.error.flatten().fieldErrors,
-          },
-        },
-        { status: 422 }
+      return apiValidationError(
+        validationResult.error,
+        "Login validation failed",
+        422
       );
     }
 
@@ -62,6 +53,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         success: true,
+        message: "Login successful",
         data: {
           user: authResult.user,
           tokens: {
@@ -86,28 +78,13 @@ export async function POST(req: NextRequest) {
       error.message?.includes("Invalid email or password") ||
       error.message?.includes("deactivated")
     ) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: error.message,
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized(error.message);
     }
 
     console.error("[POST /api/v1/auth/login] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Login failed due to an internal server error",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Login failed due to an internal server error"
     );
   }
 }

@@ -14,22 +14,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { generateImageKitAuth } from "@/server/services/services.upload";
+import { apiUnauthorized, apiInternalError } from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
     // Authenticate user
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to generate upload tokens",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to generate direct media upload tokens");
     }
 
     // Generate cryptographic upload parameters
@@ -38,21 +30,16 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(
       {
         success: true,
+        message: "Upload authentication token generated successfully",
         data: authParams,
       },
       { status: 200 }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error("[GET /api/v1/uploads/imagekit-auth] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to generate upload authentication token",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Failed to generate upload authentication token"
     );
   }
 }

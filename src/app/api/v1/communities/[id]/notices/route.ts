@@ -17,6 +17,14 @@ import {
   getCommunityNotices,
 } from "@/server/services/services.community";
 import { createCommunityNoticeSchema } from "@/server/validators/validators.community";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/communities/[id]/notices
@@ -28,30 +36,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view notices",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view notices");
     }
 
     const { id: communityId } = await params;
     if (!communityId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Community ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Community ID parameter is required");
     }
 
     const { searchParams } = new URL(req.url);
@@ -75,42 +65,15 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/communities/[id]/notices] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve notices",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve notices");
   }
 }
 
@@ -125,47 +88,23 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to publish notices",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to publish notices");
     }
 
     const { id: communityId } = await params;
     if (!communityId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Community ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Community ID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Request body is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Request body is required");
     }
 
-    const validatedInput = createCommunityNoticeSchema.parse(body);
+    const validationResult = createCommunityNoticeSchema.safeParse(body);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid notice payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -175,7 +114,7 @@ export async function POST(
     const notice = await publishNotice(
       authUser.userId,
       communityId,
-      validatedInput,
+      validationResult.data,
       { ipAddress }
     );
 
@@ -190,55 +129,18 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid notice payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid notice payload");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/communities/[id]/notices] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to publish notice",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to publish notice");
   }
 }

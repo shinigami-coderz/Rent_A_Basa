@@ -16,12 +16,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { markNotificationReadSchema } from "@/server/validators/validators.notification";
 import * as notificationService from "@/server/services/services.notification";
+import {
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 export async function POST(req: NextRequest) {
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to mark notifications as read");
     }
 
     const body = await req.json().catch(() => ({}));
@@ -30,10 +35,7 @@ export async function POST(req: NextRequest) {
     if (body.notificationIds && Array.isArray(body.notificationIds)) {
       const parseResult = markNotificationReadSchema.safeParse(body);
       if (!parseResult.success) {
-        return NextResponse.json(
-          { error: "Validation failed", details: parseResult.error.flatten() },
-          { status: 400 }
-        );
+        return apiValidationError(parseResult.error, "Validation failed", 400);
       }
 
       const result = await notificationService.markNotificationsRead(
@@ -57,9 +59,6 @@ export async function POST(req: NextRequest) {
     );
   } catch (error: any) {
     console.error("[Notifications Read POST Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }

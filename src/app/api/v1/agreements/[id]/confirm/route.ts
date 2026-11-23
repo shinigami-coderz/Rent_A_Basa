@@ -10,6 +10,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { confirmAgreement } from "@/server/services/services.agreement";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 export async function POST(
   req: NextRequest,
@@ -18,30 +25,12 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to confirm agreement",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to confirm agreement");
     }
 
     const { id } = await params;
     if (!id) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID is required");
     }
 
     const confirmed = await confirmAgreement(authUser.userId, id);
@@ -57,41 +46,14 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[POST /api/v1/agreements/[id]/confirm] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to confirm agreement",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to confirm agreement");
   }
 }

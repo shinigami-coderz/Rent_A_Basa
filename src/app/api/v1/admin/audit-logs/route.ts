@@ -15,19 +15,22 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { queryAuditLogsSchema } from "@/server/validators/validators.audit";
 import * as auditRepo from "@/server/db/repositories/repositories.audit";
+import {
+  apiForbidden,
+  apiInternalError,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
     const auth = await authenticateRequest(req);
     if (!auth) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      return apiUnauthorized("Authentication required to view audit logs");
     }
 
     if (auth.role !== "admin") {
-      return NextResponse.json(
-        { error: "Forbidden: Administrator privileges required" },
-        { status: 403 }
-      );
+      return apiForbidden("Forbidden: Administrator privileges required");
     }
 
     const { searchParams } = new URL(req.url);
@@ -41,10 +44,7 @@ export async function GET(req: NextRequest) {
     });
 
     if (!parseResult.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parseResult.error.flatten() },
-        { status: 400 }
-      );
+      return apiValidationError(parseResult.error, "Validation failed", 400);
     }
 
     const result = await auditRepo.findAuditLogs(parseResult.data);
@@ -52,9 +52,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(result, { status: 200 });
   } catch (error: any) {
     console.error("[Admin Audit Logs GET Error]", error);
-    return NextResponse.json(
-      { error: error?.message || "Internal server error" },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Internal server error");
   }
 }

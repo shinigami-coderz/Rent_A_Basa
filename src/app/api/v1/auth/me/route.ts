@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyAccessToken } from "@/server/lib/lib.jwt";
 import { findUserById, toSafeUser } from "@/server/db/repositories/repositories.user";
 import { ACCESS_TOKEN_COOKIE_NAME } from "@/server/lib/lib.cookies";
+import { apiUnauthorized, apiInternalError } from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
@@ -31,68 +32,36 @@ export async function GET(req: NextRequest) {
     }
 
     if (!token) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Missing authentication token",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required: Missing access token");
     }
 
     // Verify token cryptographically
     const payload = await verifyAccessToken(token);
     if (!payload) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Invalid or expired access token",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication failed: Invalid or expired access token");
     }
 
     // Retrieve fresh user record from database
     const user = await findUserById(payload.userId);
     if (!user) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "User account no longer exists",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication failed: User account no longer exists");
     }
 
     return NextResponse.json(
       {
         success: true,
+        message: "Authenticated user profile retrieved successfully",
         data: {
           user: toSafeUser(user),
         },
       },
       { status: 200 }
     );
-  } catch (error) {
+  } catch (error: any) {
     console.error("[GET /api/v1/auth/me] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to retrieve current user profile",
-        },
-      },
-      { status: 500 }
+    return apiInternalError(
+      error,
+      "Failed to retrieve current user profile"
     );
   }
 }

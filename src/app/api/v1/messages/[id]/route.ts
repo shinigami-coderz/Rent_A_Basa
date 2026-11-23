@@ -12,6 +12,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { deleteChannelMessage } from "@/server/services/services.community";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiInternalError,
+  apiUnauthorized,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles DELETE /api/v1/messages/[id]
@@ -23,30 +29,12 @@ export async function DELETE(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to delete message",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to delete message");
     }
 
     const { id: messageId } = await params;
     if (!messageId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Message ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Message ID parameter is required");
     }
 
     await deleteChannelMessage(authUser.userId, messageId);
@@ -60,28 +48,10 @@ export async function DELETE(
     );
   } catch (error: any) {
     if (error.message?.includes("unauthorized") || error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     console.error("[DELETE /api/v1/messages/[id]] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to delete message",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to delete message");
   }
 }

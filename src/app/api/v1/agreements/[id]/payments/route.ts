@@ -22,6 +22,15 @@ import {
   recordOffChainPayment,
 } from "@/server/services/services.payment";
 import { recordPaymentInputSchema } from "@/server/validators/validators.payment";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+  apiValidationError,
+} from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/agreements/[id]/payments
@@ -34,30 +43,12 @@ export async function GET(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to view rent schedule",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to view rent schedule");
     }
 
     const { id: agreementId } = await params;
     if (!agreementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID parameter is required");
     }
 
     const payments = await getRentSchedule(authUser.userId, agreementId);
@@ -75,42 +66,15 @@ export async function GET(
     );
   } catch (error: any) {
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     console.error("[GET /api/v1/agreements/[id]/payments] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to retrieve rent payment schedule",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to retrieve rent payment schedule");
   }
 }
 
@@ -126,48 +90,24 @@ export async function POST(
   try {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "UNAUTHORIZED",
-            message: "Authentication required to record rent payment",
-          },
-        },
-        { status: 401 }
-      );
+      return apiUnauthorized("Authentication required to record rent payment");
     }
 
     const { id: agreementId } = await params;
     if (!agreementId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Agreement ID parameter is required",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Agreement ID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
     if (!body || !body.paymentId) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "BAD_REQUEST",
-            message: "Missing request body or paymentId",
-          },
-        },
-        { status: 400 }
-      );
+      return apiBadRequest("Missing request body or paymentId");
     }
 
     const { paymentId, ...paymentData } = body;
-    const validatedInput = recordPaymentInputSchema.parse(paymentData);
+    const validationResult = recordPaymentInputSchema.safeParse(paymentData);
+    if (!validationResult.success) {
+      return apiValidationError(validationResult.error, "Invalid payment submission payload");
+    }
 
     const ipAddress =
       req.headers.get("x-forwarded-for") ||
@@ -178,7 +118,7 @@ export async function POST(
     const updatedPayment = await recordOffChainPayment(
       authUser.userId,
       paymentId,
-      validatedInput,
+      validationResult.data,
       { ipAddress, userAgent }
     );
 
@@ -193,68 +133,22 @@ export async function POST(
     );
   } catch (error: any) {
     if (error.name === "ZodError") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid payment submission payload",
-            details: error.errors,
-          },
-        },
-        { status: 422 }
-      );
+      return apiValidationError(error, "Invalid payment submission payload");
     }
 
     if (error.message?.includes("Unauthorized")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "FORBIDDEN",
-            message: error.message,
-          },
-        },
-        { status: 403 }
-      );
+      return apiForbidden(error.message);
     }
 
     if (error.message?.includes("not found")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "NOT_FOUND",
-            message: error.message,
-          },
-        },
-        { status: 404 }
-      );
+      return apiNotFound(error.message);
     }
 
     if (error.message?.includes("already confirmed")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: {
-            code: "CONFLICT",
-            message: error.message,
-          },
-        },
-        { status: 409 }
-      );
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     console.error("[POST /api/v1/agreements/[id]/payments] Error:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: {
-          code: "INTERNAL_SERVER_ERROR",
-          message: error.message || "Failed to record payment",
-        },
-      },
-      { status: 500 }
-    );
+    return apiInternalError(error, "Failed to record payment");
   }
 }
