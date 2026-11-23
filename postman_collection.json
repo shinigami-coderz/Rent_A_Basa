@@ -538,6 +538,23 @@
               "path": ["api", "v1", "agreements", "{{agreement_id}}", "verify"]
             }
           }
+        },
+        {
+          "name": "Download Agreement PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/pdf",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "pdf"]
+            }
+          }
         }
       ]
     },
@@ -838,6 +855,23 @@
               "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "settlements", "{{settlement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Download Settlement Statement PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/pdf",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}", "pdf"]
             }
           }
         },

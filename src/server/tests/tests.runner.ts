@@ -32,3 +32,4 @@ import "./tests.services.review.test";
 import "./tests.validators.notification.test";
 import "./tests.repositories.notification.test";
 import "./tests.services.notification.test";
+import "./tests.lib.pdf.test";
