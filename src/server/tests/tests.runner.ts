@@ -23,3 +23,4 @@ import "./tests.lib.rent-schedule.test";
 import "./tests.validators.payment.test";
 import "./tests.repositories.payment.test";
 import "./tests.services.payment.test";
+import "./tests.validators.settlement.test";
