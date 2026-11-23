@@ -27,6 +27,22 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/reviews/`, `src/app/api/v1/reviews/[id]/reply/`, `src/app/api/v1/reviews/[id]/revoke/`, `src/app/api/v1/communities/`, `src/app/api/v1/communities/[id]/`, `src/app/api/v1/communities/[id]/join/`, `src/app/api/v1/communities/[id]/notices/`, `src/app/api/v1/channels/[id]/messages/`, `src/app/api/v1/messages/[id]/`: Implemented Phase BE-7, Step 5 (Reviews & Community API Route Handlers & Postman Collection). Built complete REST endpoints for:
+  - `POST /api/v1/reviews`: Concluded tenancy review submission with completion gating, 1–5 integer ratings, and canonical bytes32 content hashing.
+  - `GET /api/v1/reviews?targetId=UUID`: Query user reviews, trust scores, and category rating averages.
+  - `POST /api/v1/reviews/[id]/reply`: Target party submits official Right of Reply (Decision D24).
+  - `POST /api/v1/reviews/[id]/revoke`: Administrator compliance revocation for abusive claims.
+  - `GET /api/v1/communities`: Discover residential communities by area.
+  - `POST /api/v1/communities`: Register new building with automatic 4-channel initialization.
+  - `GET /api/v1/communities/[id]`: Retrieve community overview and discussion channels.
+  - `POST /api/v1/communities/[id]/join`: Resident joins community with unit label.
+  - `GET /api/v1/communities/[id]/notices`: List official building announcements (pinned first).
+  - `POST /api/v1/communities/[id]/notices`: Admin/landlord broadcasts announcement.
+  - `GET /api/v1/channels/[id]/messages`: Paginated channel chat history with cursor pagination.
+  - `POST /api/v1/channels/[id]/messages`: Post message into community channel (read-only `#notices` guard).
+  - `DELETE /api/v1/messages/[id]`: Author soft-deletes chat message.
+- `postman_collection.json`: Added dedicated `reviews/` and `community/` folders with 13 pre-configured requests and collection variables (`community_id`, `channel_id`, `review_id`, `message_id`). 84/84 tests pass. Phase BE-7 complete.
+
 - `src/server/services/services.review.ts` & `src/server/services/services.community.ts`: Implemented Phase BE-7, Step 4 (Reviews & Community Domain Services & Canonical Hash Generation). Built domain services for evaluating concluded tenancies with strict completion status gating and duplicate prevention (`submitTenancyReview`), computing deterministic RFC 8785 canonical 66-character bytes32 hashes (`hashReviewContent`), submitting verified Rights of Reply (`submitRightOfReply`), administrative compliance revocations (`moderateRevokeReview`), and calculating aggregated trust score and category averages (`getReviewsForUser`). Built community management services for creating residential buildings with automated 4-channel initialization (`createResidentialCommunity`), resident onboarding (`joinCommunity`), channel discussion with membership verification and read-only `#notices` guards (`sendChannelMessage`, `getChannelMessages`), message soft-deletion (`deleteChannelMessage`), and administrative notice announcements (`publishNotice`, `getCommunityNotices`). Added unit tests in `src/server/tests/tests.services.review.test.ts`. 84/84 tests pass.
 
 - `src/server/db/repositories/repositories.review.ts` & `src/server/db/repositories/repositories.community.ts`: Implemented Phase BE-7, Step 3 (Reviews & Community Database Repositories). Built data access layer for creating concluded tenancy reviews (`createReview`), querying single reviews or participant reviews (`findReviewById`, `findReviewByAgreementAndReviewer`), fetching target user reviews with pagination (`findReviewsForTarget`), recording Right of Reply commentary (`recordReviewReply`), and administrative moderation revocations (`revokeReview`). Built residential building repositories for creating communities with automated 4-channel provisioning (`createCommunity`), managing member rosters with unit labels (`addCommunityMember`, `findCommunityMember`), sending and paginating channel messages with historical cursors and soft-deletion (`createMessage`, `findMessagesForChannel`, `softDeleteMessage`), and publishing pinned building notices (`createNotice`, `findNoticesForCommunity`). Added unit tests in `src/server/tests/tests.repositories.review.test.ts`. 81/81 tests pass.

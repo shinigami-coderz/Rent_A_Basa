@@ -50,6 +50,26 @@
       "key": "settlement_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "community_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "channel_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "review_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "message_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -837,6 +857,290 @@
               "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/verify",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "settlements", "{{settlement_id}}", "verify"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "item": [
+        {
+          "name": "Submit Tenancy Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agreementId\": \"{{agreement_id}}\",\n  \"rating\": 5,\n  \"reviewText\": \"Landlord was exceptionally cooperative, prompt with repairs, and returned the deposit on move-out day.\",\n  \"categoryRatings\": {\n    \"cleanliness\": 5,\n    \"communication\": 5,\n    \"timeliness\": 5,\n    \"maintenance\": 4,\n    \"fairness\": 5\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews"]
+            }
+          }
+        },
+        {
+          "name": "Get User Reviews & Trust Score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews?targetId={{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews"],
+              "query": [
+                {
+                  "key": "targetId",
+                  "value": "{{user_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Right of Reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"replyText\": \"Thank you! It was a pleasure having you as a tenant throughout the year.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/{{review_id}}/reply",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews", "{{review_id}}", "reply"]
+            }
+          }
+        },
+        {
+          "name": "Revoke Review (Admin Moderation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Defamatory language violating community guidelines.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/{{review_id}}/revoke",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews", "{{review_id}}", "revoke"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "community",
+      "item": [
+        {
+          "name": "Discover Communities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities?area=Banani",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities"],
+              "query": [
+                {
+                  "key": "area",
+                  "value": "Banani"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Residential Community",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Banani Pine Court Residency\",\n  \"address\": \"House 22, Road 11, Block D, Banani\",\n  \"area\": \"Banani\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities"]
+            }
+          }
+        },
+        {
+          "name": "Get Community Overview & Channels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Join Community as Resident",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitLabel\": \"Flat 3B\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}/join",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}", "join"]
+            }
+          }
+        },
+        {
+          "name": "Get Community Notices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}/notices",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}", "notices"]
+            }
+          }
+        },
+        {
+          "name": "Publish Building Notice (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"urgent\",\n  \"title\": \"Generator Fuel Refill & Maintenance\",\n  \"body\": \"Backup generator maintenance scheduled for Friday 3 PM to 5 PM. Minor interruptions may occur.\",\n  \"pinned\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}/notices",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}", "notices"]
+            }
+          }
+        },
+        {
+          "name": "Get Channel Messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/channels/{{channel_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "channels", "{{channel_id}}", "messages"]
+            }
+          }
+        },
+        {
+          "name": "Send Channel Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Good morning neighbors! Has anyone received the rooftop garden schedule?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/channels/{{channel_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "channels", "{{channel_id}}", "messages"]
+            }
+          }
+        },
+        {
+          "name": "Delete Channel Message",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/messages/{{message_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "messages", "{{message_id}}"]
             }
           }
         }
