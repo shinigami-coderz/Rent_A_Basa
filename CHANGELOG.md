@@ -27,6 +27,14 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.pdf.ts`, `src/app/api/v1/agreements/[id]/pdf/route.ts` & `src/app/api/v1/settlements/[id]/pdf/route.ts`: Implemented Phase BE-9 (PDF Export Engine). Built server-side deterministic PDF rendering engine and streaming download endpoints:
+  - `generateAgreementPdf`: Generates official A4 residential tenancy agreement PDFs containing structured premises duration, rent & deposit amounts, participant signatures, canonical bytes32 content hash, and the verbatim mandatory platform legal disclaimer (Hard Rule 11).
+  - `generateSettlementPdf`: Generates official move-out deposit deduction and settlement statement PDFs with original deposit breakdown, itemized damages and evidence references, refund calculations, participant signatures, canonical settlement hash, and mandatory legal disclaimers.
+  - `GET /api/v1/agreements/[id]/pdf`: Streams agreement PDF binary buffer with authorization checks (landlord, tenant, admin) and download attachment disposition.
+  - `GET /api/v1/settlements/[id]/pdf`: Streams settlement PDF binary buffer with authorization checks.
+  - `postman_collection.json`: Added `Download Agreement PDF` and `Download Settlement Statement PDF` requests.
+  - Added unit test suite `tests.lib.pdf.test.ts` verifying PDF magic bytes (`%PDF-`), buffer integrity, and disclaimer exactness. 103/103 tests pass across 30 suites. Phase BE-9 complete.
+
 - `src/app/api/v1/notifications/`, `src/app/api/v1/notifications/read/`, `src/app/api/v1/jobs/run/`, `src/app/api/v1/jobs/enqueue/`: Implemented Phase BE-8, Step 5 (Notification & Background Job API Route Handlers & Postman Collection). Built REST endpoints:
   - `GET /api/v1/notifications`: List user notifications with unread counts, pagination, and status/channel filters.
   - `POST /api/v1/notifications`: Create / queue a new notification alert.
