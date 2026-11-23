@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.008_reminders_notifications_jobs_schema.sql`: Implemented Phase BE-8, Step 1 (Reminders, Notifications & Scheduled Jobs Schema). Created relational schema for `reminders` (scheduled tenancy reminders: `rent_due`, `rent_overdue`, `renewal`, `notice_deadline`, `pending_signature` with unique `dedupe_key`), `notifications` (in-app and email delivery with statuses `queued`/`sent`/`failed`/`read`), and `jobs` (generic background job queue with `status`, `attempts`, `locked_by`, and `locked_at` supporting concurrent `FOR UPDATE SKIP LOCKED` worker execution). Applied migration cleanly to Neon database. 84/84 tests pass.
+
 - `src/app/api/v1/reviews/`, `src/app/api/v1/reviews/[id]/reply/`, `src/app/api/v1/reviews/[id]/revoke/`, `src/app/api/v1/communities/`, `src/app/api/v1/communities/[id]/`, `src/app/api/v1/communities/[id]/join/`, `src/app/api/v1/communities/[id]/notices/`, `src/app/api/v1/channels/[id]/messages/`, `src/app/api/v1/messages/[id]/`: Implemented Phase BE-7, Step 5 (Reviews & Community API Route Handlers & Postman Collection). Built complete REST endpoints for:
   - `POST /api/v1/reviews`: Concluded tenancy review submission with completion gating, 1–5 integer ratings, and canonical bytes32 content hashing.
   - `GET /api/v1/reviews?targetId=UUID`: Query user reviews, trust scores, and category rating averages.
