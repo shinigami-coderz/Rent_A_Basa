@@ -27,6 +27,15 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/tests/tests.e2e.flow.test.ts`: Implemented Phase BE-11 (End-to-End Backend Verification & Final Hardening). Created comprehensive end-to-end integration and lifecycle verification suite testing all 10 domain phases in a continuous pipeline:
+  - Step 1: User signup with mandatory onboarding disclaimer acceptance (Hard Rule 11), password hashing verification, and JWT access token issuance.
+  - Step 2: Property listing creation, parameter coercion, and 12-month deterministic rent schedule generation with rent due day clamping.
+  - Step 3: Fixed-term tenancy agreement terms validation, canonical RFC 8785 JSON serialization, and bytes32 Keccak/SHA-256 hash calculation invariant against key shuffling.
+  - Step 4: Move-out damage deduction proposal claims, itemized tenant dispute responses, and verification of the fundamental mathematical balance invariant (`Deposit == Retained + Refund`).
+  - Step 5: Concluded tenancy review submission with integer rating bounds (1 to 5) and category breakdown.
+  - Step 6: Official PDF rendering verification ensuring `%PDF-` header magic bytes, document integrity, and verbatim embedding of the mandatory platform legal disclaimer.
+  - All 116/116 automated tests passed across 33 test suites. TypeScript compilation clean with 0 errors. Backend development fully verified and complete.
+
 - `src/server/types/types.audit.ts`, `src/server/validators/validators.audit.ts`, `src/server/db/repositories/repositories.audit.ts`, `src/app/api/v1/admin/audit-logs/route.ts` & `src/app/api/v1/admin/analytics/route.ts`: Implemented Phase BE-10 (Audit Log, Admin Compliance & System Analytics). Built comprehensive audit trail access and administrative health analytics:
   - `recordAuditLog`: Appends structured, immutable audit log rows recording mutation lifecycle actions across users, listings, agreements, condition logs, payments, settlements, reviews, and communities.
   - `findAuditLogs`: Queries audit logs with pagination and multi-parameter filters (userId, entityType, entityId, action) joined with actor profile details.

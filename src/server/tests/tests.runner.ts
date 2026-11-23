@@ -35,3 +35,4 @@ import "./tests.services.notification.test";
 import "./tests.lib.pdf.test";
 import "./tests.validators.audit.test";
 import "./tests.repositories.audit.test";
+import "./tests.e2e.flow.test";
