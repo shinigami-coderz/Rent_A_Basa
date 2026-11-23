@@ -24,3 +24,4 @@ import "./tests.validators.payment.test";
 import "./tests.repositories.payment.test";
 import "./tests.services.payment.test";
 import "./tests.validators.settlement.test";
+import "./tests.repositories.settlement.test";
