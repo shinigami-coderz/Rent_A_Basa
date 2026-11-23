@@ -27,6 +27,15 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/types/types.audit.ts`, `src/server/validators/validators.audit.ts`, `src/server/db/repositories/repositories.audit.ts`, `src/app/api/v1/admin/audit-logs/route.ts` & `src/app/api/v1/admin/analytics/route.ts`: Implemented Phase BE-10 (Audit Log, Admin Compliance & System Analytics). Built comprehensive audit trail access and administrative health analytics:
+  - `recordAuditLog`: Appends structured, immutable audit log rows recording mutation lifecycle actions across users, listings, agreements, condition logs, payments, settlements, reviews, and communities.
+  - `findAuditLogs`: Queries audit logs with pagination and multi-parameter filters (userId, entityType, entityId, action) joined with actor profile details.
+  - `getSystemAnalytics`: Aggregates real-time platform metrics across users, active listings, tenancy agreements, recorded rent volumes in BDT, move-out settlements, average trust reviews, and background worker queue health.
+  - `GET /api/v1/admin/audit-logs`: Protected administrator endpoint for querying audit trails.
+  - `GET /api/v1/admin/analytics`: Protected administrator endpoint for platform dashboard analytics.
+  - `postman_collection.json`: Added dedicated `admin/` request folder with `Query System Audit Logs` and `Get Platform System Analytics`.
+  - Added unit test suites `tests.validators.audit.test.ts` and `tests.repositories.audit.test.ts`. 110/110 tests pass across 32 suites. Phase BE-10 complete.
+
 - `src/server/lib/lib.pdf.ts`, `src/app/api/v1/agreements/[id]/pdf/route.ts` & `src/app/api/v1/settlements/[id]/pdf/route.ts`: Implemented Phase BE-9 (PDF Export Engine). Built server-side deterministic PDF rendering engine and streaming download endpoints:
   - `generateAgreementPdf`: Generates official A4 residential tenancy agreement PDFs containing structured premises duration, rent & deposit amounts, participant signatures, canonical bytes32 content hash, and the verbatim mandatory platform legal disclaimer (Hard Rule 11).
   - `generateSettlementPdf`: Generates official move-out deposit deduction and settlement statement PDFs with original deposit breakdown, itemized damages and evidence references, refund calculations, participant signatures, canonical settlement hash, and mandatory legal disclaimers.
