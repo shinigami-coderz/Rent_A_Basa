@@ -115,6 +115,8 @@ export interface DeductionProposalWithItems extends DbDeductionProposal {
  */
 export interface SettlementWithDetails extends DbSettlement {
   proposal: DeductionProposalWithItems;
+  landlord_id: string;
+  tenant_id: string;
   landlord_name: string;
   tenant_name: string;
   property_title?: string;

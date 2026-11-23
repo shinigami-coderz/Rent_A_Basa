@@ -460,6 +460,8 @@ export async function findSettlementByAgreementId(
 
   const result = await query<
     DbSettlement & {
+      landlord_id: string;
+      tenant_id: string;
       landlord_name: string;
       tenant_name: string;
       property_title: string;
@@ -511,6 +513,8 @@ export async function findSettlementById(
 
   const result = await query<
     DbSettlement & {
+      landlord_id: string;
+      tenant_id: string;
       landlord_name: string;
       tenant_name: string;
       property_title: string;
