@@ -27,3 +27,4 @@ import "./tests.validators.settlement.test";
 import "./tests.repositories.settlement.test";
 import "./tests.services.settlement.test";
 import "./tests.validators.review.test";
+import "./tests.repositories.review.test";
