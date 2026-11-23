@@ -40,6 +40,16 @@
       "key": "payment_id",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "proposal_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settlement_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -692,6 +702,141 @@
               "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/dispute",
               "host": ["{{base_url}}"],
               "path": ["api", "v1", "payments", "{{payment_id}}", "dispute"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "settlements",
+      "item": [
+        {
+          "name": "Get Agreement Settlement & Proposal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement"]
+            }
+          }
+        },
+        {
+          "name": "Propose Move-Out Deductions (Landlord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"landlordNotes\": \"Inspection after move-out revealed wall scratches and broken tile.\",\n  \"items\": [\n    {\n      \"areaName\": \"Living Room\",\n      \"title\": \"Wall repainting\",\n      \"description\": \"Large scratch marks requiring repainting\",\n      \"amountBdt\": 2500,\n      \"evidenceUrls\": [\n        \"https://ik.imagekit.io/rentabasa/evidence/living_room_scratch.jpg\"\n      ]\n    },\n    {\n      \"areaName\": \"Kitchen\",\n      \"title\": \"Broken sink cabinet door\",\n      \"description\": \"Hinge torn off cabinet frame\",\n      \"amountBdt\": 1500,\n      \"evidenceUrls\": [\n        \"https://ik.imagekit.io/rentabasa/evidence/kitchen_hinge.jpg\"\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement"]
+            }
+          }
+        },
+        {
+          "name": "Respond to Deductions (Tenant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantResponseNotes\": \"Agreeing to living room repaint, disputing kitchen cabinet hinge which was loose at move-in.\",\n  \"responses\": [\n    {\n      \"itemId\": \"{{deduction_item_id_1}}\",\n      \"response\": \"accepted\"\n    },\n    {\n      \"itemId\": \"{{deduction_item_id_2}}\",\n      \"response\": \"disputed\",\n      \"comment\": \"This cabinet hinge was already noted as loose during move-in condition log.\",\n      \"evidenceUrls\": [\n        \"https://ik.imagekit.io/rentabasa/evidence/move_in_hinge_photo.jpg\"\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/deduction-proposals/{{proposal_id}}/respond",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "deduction-proposals", "{{proposal_id}}", "respond"]
+            }
+          }
+        },
+        {
+          "name": "Generate Settlement Statement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement/generate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement", "generate"]
+            }
+          }
+        },
+        {
+          "name": "Get Settlement Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Sign Settlement Statement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/sign",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}", "sign"]
+            }
+          }
+        },
+        {
+          "name": "Verify Settlement Tamper-Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}", "verify"]
             }
           }
         }

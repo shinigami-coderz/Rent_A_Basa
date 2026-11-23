@@ -27,6 +27,16 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/app/api/v1/agreements/[id]/settlement/`, `src/app/api/v1/agreements/[id]/settlement/generate/`, `src/app/api/v1/deduction-proposals/[id]/respond/`, `src/app/api/v1/settlements/[id]/`, `src/app/api/v1/settlements/[id]/sign/`, `src/app/api/v1/settlements/[id]/verify/`: Implemented Phase BE-6, Step 5 (Move-Out Settlement API Route Handlers & Postman Collection). Built complete REST endpoints for:
+  - `GET /api/v1/agreements/[id]/settlement`: Retrieve active deduction proposal and final settlement for agreement participants.
+  - `POST /api/v1/agreements/[id]/settlement`: Landlord submits move-out deduction proposal with itemized damage claims and ImageKit proof URLs.
+  - `POST /api/v1/agreements/[id]/settlement/generate`: Calculate final financial statement balance and compute RFC 8785 canonical hash.
+  - `POST /api/v1/deduction-proposals/[id]/respond`: Tenant accepts or disputes claims with required dispute comments.
+  - `GET /api/v1/settlements/[id]`: Retrieve single settlement record with proposal items, property, and parties.
+  - `POST /api/v1/settlements/[id]/sign`: Participant signs settlement; mutual signatures lock the record and complete the tenancy agreement.
+  - `GET /api/v1/settlements/[id]/verify`: Cryptographically re-verify settlement tamper-evidence (Hard Rule 9).
+- `postman_collection.json`: Added dedicated `settlements/` folder with 7 pre-configured requests and collection variables (`proposal_id`, `settlement_id`). 72/72 tests pass. Phase BE-6 complete.
+
 - `src/server/services/services.settlement.ts`: Implemented Phase BE-6, Step 4 (Move-Out Settlement Domain Services & Canonical Hashing). Built domain services for proposing deductions with deposit cap validation (`proposeDeductions`), recording tenant claim responses with dispute validation (`respondToDeductions`), generating final settlement statements enforcing the mathematical balance invariant $\text{Deposit} = \text{Retained} + \text{Refund}$ (`generateSettlementStatement`), executing mutual dual-signing workflow transitioning agreements to `completed` (`signSettlementStatement`), verifying settlement tamper-evident cryptographic integrity (`verifySettlementIntegrity`), and computing deterministic RFC 8785 canonical 66-character bytes32 hashes (`hashSettlementStatement`). Added unit tests in `src/server/tests/tests.services.settlement.test.ts`. 72/72 tests pass.
 
 - `src/server/db/repositories/repositories.settlement.ts`: Implemented Phase BE-6, Step 3 (Move-Out Settlement Database Repository). Built atomic PostgreSQL transactions for creating versioned deduction proposals with multi-item claims (`createDeductionProposal`), retrieving proposals with items and counterparty user metadata (`findProposalById`, `findLatestProposalForAgreement`), recording tenant item responses and recalculating disputed totals (`recordTenantResponses`), creating or updating settlement balances (`createOrUpdateSettlement`), recording mutual signatures and finalizing agreements (`recordSettlementSignature`), and retrieving full settlements by agreement or ID (`findSettlementByAgreementId`, `findSettlementById`). Added unit tests in `src/server/tests/tests.repositories.settlement.test.ts`. 69/69 tests pass.
