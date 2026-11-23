@@ -27,6 +27,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/migrations/migrations.007_reviews_community_schema.sql`: Implemented Phase BE-7, Step 1 (Concluded Tenancy Reviews, Building Notices & Community Schema). Created relational schema for `reviews` (concluded tenancy ratings 1–5, category ratings JSONB, right-of-reply text, admin revocation flag, canonical RFC 8785 bytes32 content hash), `communities` (apartment buildings/residential complexes), `community_members` (member rosters with unit labels and roles `admin`/`landlord`/`tenant`), `community_channels` (`general`, `notices`, `maintenance`, `events`), `community_messages` (channel chat with soft-deletion), and `community_notices` (pinned official announcements with categories `general`/`urgent`/`event`/`maintenance`). Applied migration cleanly to Neon database. 72/72 tests pass.
+
 - `src/app/api/v1/agreements/[id]/settlement/`, `src/app/api/v1/agreements/[id]/settlement/generate/`, `src/app/api/v1/deduction-proposals/[id]/respond/`, `src/app/api/v1/settlements/[id]/`, `src/app/api/v1/settlements/[id]/sign/`, `src/app/api/v1/settlements/[id]/verify/`: Implemented Phase BE-6, Step 5 (Move-Out Settlement API Route Handlers & Postman Collection). Built complete REST endpoints for:
   - `GET /api/v1/agreements/[id]/settlement`: Retrieve active deduction proposal and final settlement for agreement participants.
   - `POST /api/v1/agreements/[id]/settlement`: Landlord submits move-out deduction proposal with itemized damage claims and ImageKit proof URLs.
