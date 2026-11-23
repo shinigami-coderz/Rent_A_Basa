@@ -29,3 +29,5 @@ import "./tests.services.settlement.test";
 import "./tests.validators.review.test";
 import "./tests.repositories.review.test";
 import "./tests.services.review.test";
+import "./tests.validators.notification.test";
+import "./tests.repositories.notification.test";

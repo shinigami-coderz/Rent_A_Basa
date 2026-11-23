@@ -27,6 +27,21 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/db/repositories/repositories.notification.ts` & `src/server/db/repositories/repositories.job.ts`: Implemented Phase BE-8, Step 3 (Notifications, Reminders & Background Job Queue Repositories). Built comprehensive data access repositories:
+  - `createNotification`: Inserts user notification alerts with status `queued` and structured metadata.
+  - `findNotificationById` & `findNotificationsForUser`: Fetches user notifications with pagination, unread status filtering, and total unread inbox counts.
+  - `markNotificationsAsRead`: Batch marks notifications as read with `read_at = NOW()`.
+  - `updateNotificationStatus`: Transitions delivery states (`sent`, `failed`) and records error logs.
+  - `createReminder`: Inserts scheduled tenancy milestone reminders with `ON CONFLICT (dedupe_key) DO NOTHING` to prevent duplicate alerts across cron intervals.
+  - `findDueReminders` & `updateReminderStatus`: Scans pending reminders due for delivery and updates their lifecycle status.
+  - `enqueueJob`: Enqueues background tasks into `jobs` table with scheduled `run_at` timestamps and retry limits.
+  - `claimNextJob`: Atomically locks and claims the next executable task using PostgreSQL row-level `FOR UPDATE SKIP LOCKED`.
+  - `completeJob`: Marks background tasks as completed.
+  - `failJob`: Handles failed background executions with bounded exponential backoff retries (`2^attempts * 10s`, capped at 1h) and marks status `failed` when max attempts are exhausted.
+  - Added unit test suite `tests.repositories.notification.test.ts` verifying all repository operations. 95/95 tests pass across 28 suites.
+
+- `src/server/types/types.notification.ts` & `src/server/validators/validators.notification.ts`: Implemented Phase BE-8, Step 2 (Notification, Reminder & Background Job Domain Types & Request Validators). Defined domain types for `ReminderKind`, `ReminderStatus`, `NotificationChannel`, `NotificationStatus`, `NotificationType`, `JobStatus`, `JobType`, `DbReminder`, `DbNotification`, `DbJob`, `NotificationSummary`, and Zod request validation schemas (`createNotificationSchema`, `queryNotificationsSchema`, `markNotificationReadSchema`, `enqueueJobSchema`). Added unit test suite `src/server/tests/tests.validators.notification.test.ts`. 89/89 tests pass across 27 suites.
+
 - `src/server/migrations/migrations.008_reminders_notifications_jobs_schema.sql`: Implemented Phase BE-8, Step 1 (Reminders, Notifications & Scheduled Jobs Schema). Created relational schema for `reminders` (scheduled tenancy reminders: `rent_due`, `rent_overdue`, `renewal`, `notice_deadline`, `pending_signature` with unique `dedupe_key`), `notifications` (in-app and email delivery with statuses `queued`/`sent`/`failed`/`read`), and `jobs` (generic background job queue with `status`, `attempts`, `locked_by`, and `locked_at` supporting concurrent `FOR UPDATE SKIP LOCKED` worker execution). Applied migration cleanly to Neon database. 84/84 tests pass.
 
 - `src/app/api/v1/reviews/`, `src/app/api/v1/reviews/[id]/reply/`, `src/app/api/v1/reviews/[id]/revoke/`, `src/app/api/v1/communities/`, `src/app/api/v1/communities/[id]/`, `src/app/api/v1/communities/[id]/join/`, `src/app/api/v1/communities/[id]/notices/`, `src/app/api/v1/channels/[id]/messages/`, `src/app/api/v1/messages/[id]/`: Implemented Phase BE-7, Step 5 (Reviews & Community API Route Handlers & Postman Collection). Built complete REST endpoints for:
