@@ -2,7 +2,7 @@
 
 ## Instructions to the coding agent
 
-You are implementing Rent_A_Basa (ভাড়া), the Rental Agreement and Deposit
+You are implementing Rent_A_Basa , the Rental Agreement and Deposit
 Tracker described in this documentation.
 
 ### Mandatory behavior
@@ -37,25 +37,25 @@ Tracker described in this documentation.
 
 ## Open owner decisions (ask early, in Phase 0)
 
-| # | Decision | Default if the owner says "your call" |
-|---|---|---|
-| D1 | Hosting target and domain | Local Docker Compose only until chosen |
-| D2 | Blockchain network (local Hardhat / public testnet / private chain) and relayer funding | Local Hardhat for dev; private chain for demo |
-| D3 | AI provider (Gemini vs OpenAI) and budget | Adapter with one provider selected after Phase 1 verification |
-| D4 | "Verified" meaning for users and listings, and the method | Manual admin review; label "Verified by Rent_A_Basa admin" with criteria shown |
-| D5 | Login method (email only vs phone OTP) and SMS provider | Email + password |
-| D6 | Payment recording methods and whether any gateway is ever integrated | Record-only; no gateway |
-| D7 | Community module timing (it is designed and in scope) | Build in Phase 8, after the core flow |
-| D8 | Paisa support and percentage-rounding rule | Whole taka stored as `numeric(12,2)`; round to nearest taka |
-| D9 | Data retention/deletion policy and legal review | Draft policy; flag for legal review |
-| D10 | Object storage choice (S3-compatible vs Cloudinary) | S3-compatible (MinIO locally) |
-| D11 | Email provider | Mail catcher in dev; provider TBD |
-| D12 | Scope of the Sublet/Room types for agreements | Same agreement form for all types |
-| D13 | Landlord applying with tenant requests: who can post tenant requests | Tenants only |
-| D14 | Community extras named on the design portal: "dispute mediation resources" and "landlord peer reviews" | Not built; only chat and notices |
-| D15 | Nav for signed-out users, and where landlords find "List a property" (removed from nav) | Redirect to sign-in; button on Listings and landlord dashboard |
-| D16 | Implementation language (the proposal says Node.js and React only) | TypeScript |
-| D17 | Branch protection settings and the required human reviewer | Protected `main`, owner reviews areas in `15-DEVELOPER-RULES.md` §8 |
+| #   | Decision                                                                                               | Default if the owner says "your call"                                          |
+| --- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| D1  | Hosting target and domain                                                                              | Local Docker Compose only until chosen                                         |
+| D2  | Blockchain network (local Hardhat / public testnet / private chain) and relayer funding                | Local Hardhat for dev; private chain for demo                                  |
+| D3  | AI provider (Gemini vs OpenAI) and budget                                                              | Adapter with one provider selected after Phase 1 verification                  |
+| D4  | "Verified" meaning for users and listings, and the method                                              | Manual admin review; label "Verified by Rent_A_Basa admin" with criteria shown |
+| D5  | Login method (email only vs phone OTP) and SMS provider                                                | Email + password                                                               |
+| D6  | Payment recording methods and whether any gateway is ever integrated                                   | Record-only; no gateway                                                        |
+| D7  | Community module timing (it is designed and in scope)                                                  | Build in Phase 8, after the core flow                                          |
+| D8  | Paisa support and percentage-rounding rule                                                             | Whole taka stored as `numeric(12,2)`; round to nearest taka                    |
+| D9  | Data retention/deletion policy and legal review                                                        | Draft policy; flag for legal review                                            |
+| D10 | Object storage choice (S3-compatible vs Cloudinary)                                                    | S3-compatible (MinIO locally)                                                  |
+| D11 | Email provider                                                                                         | Mail catcher in dev; provider TBD                                              |
+| D12 | Scope of the Sublet/Room types for agreements                                                          | Same agreement form for all types                                              |
+| D13 | Landlord applying with tenant requests: who can post tenant requests                                   | Tenants only                                                                   |
+| D14 | Community extras named on the design portal: "dispute mediation resources" and "landlord peer reviews" | Not built; only chat and notices                                               |
+| D15 | Nav for signed-out users, and where landlords find "List a property" (removed from nav)                | Redirect to sign-in; button on Listings and landlord dashboard                 |
+| D16 | Implementation language (the proposal says Node.js and React only)                                     | TypeScript                                                                     |
+| D17 | Branch protection settings and the required human reviewer                                             | Protected `main`, owner reviews areas in `15-DEVELOPER-RULES.md` §8            |
 
 ## Phase 0 --- Discovery and decisions
 
@@ -160,7 +160,7 @@ demo release.
 
 At the end of each phase, report:
 
-``` text
+```text
 PHASE:
 STATUS: Complete / Blocked / Needs owner input
 

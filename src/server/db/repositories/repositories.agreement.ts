@@ -1,0 +1,291 @@
+/**
+ * Rent_A_Basa - Digital Tenancy Agreement Database Repository
+ * File: src/server/db/repositories/repositories.agreement.ts
+ *
+ * Description:
+ *   Data access layer for digital tenancy agreements.
+ *   Provides parameterized PostgreSQL queries for drafting, party confirmations,
+ *   cryptographic signature recording, and blockchain anchor status updates.
+ *
+ * Complies with:
+ *   - Hard Rule 6 (Immutability of locked agreements)
+ *   - Hard Rule 9 (Honest chain status reporting)
+ *
+ * Follows naming convention: foldername.filename.extension
+ */
+
+import { query } from "../db.client";
+import {
+  DbAgreement,
+  AgreementWithParties,
+  AgreementStatus,
+  ChainStatus,
+} from "../../types/types.agreement";
+import { CreateAgreementDraftInput } from "../../validators/validators.agreement";
+
+/**
+ * Parameters for inserting a new agreement draft
+ */
+export interface CreateAgreementParams extends CreateAgreementDraftInput {
+  agreementHash: string; // 0x-prefixed 66-character bytes32 hash
+}
+
+/**
+ * Inserts a new tenancy agreement draft into the `agreements` table.
+ *
+ * @param params - Agreement draft details and canonical terms hash
+ * @returns The newly created DbAgreement row
+ */
+export async function createAgreement(
+  params: CreateAgreementParams
+): Promise<DbAgreement> {
+  const sql = `
+    INSERT INTO agreements (
+      property_id, landlord_id, tenant_id, template_type, status,
+      monthly_rent_bdt, deposit_bdt, start_date, end_date,
+      notice_period_days, rent_due_day, terms_json, agreement_hash,
+      chain_status
+    ) VALUES (
+      $1, $2, $3, $4, 'draft',
+      $5, $6, $7, $8,
+      $9, $10, $11, $12,
+      'not_anchored'
+    )
+    RETURNING *;
+  `;
+
+  const values = [
+    params.propertyId || null,
+    params.landlordId,
+    params.tenantId,
+    params.terms.templateType,
+    params.terms.monthlyRentBdt,
+    params.terms.depositBdt,
+    params.terms.startDate,
+    params.terms.endDate,
+    params.terms.noticePeriodDays,
+    params.terms.rentDueDay,
+    JSON.stringify(params.terms),
+    params.agreementHash,
+  ];
+
+  const result = await query<DbAgreement>(sql, values);
+  return result.rows[0];
+}
+
+/**
+ * Retrieves an agreement by its UUID including joined participant information
+ * (names, emails, phones, and EVM public wallet addresses).
+ *
+ * @param id - Agreement UUID
+ * @returns AgreementWithParties or null if not found
+ */
+export async function findAgreementById(
+  id: string
+): Promise<AgreementWithParties | null> {
+  const sql = `
+    SELECT 
+      a.*,
+      l.name as landlord_name,
+      l.email as landlord_email,
+      l.phone as landlord_phone,
+      l.wallet_address as landlord_wallet,
+      t.name as tenant_name,
+      t.email as tenant_email,
+      t.phone as tenant_phone,
+      t.wallet_address as tenant_wallet,
+      p.title as property_title,
+      p.area as property_area
+    FROM agreements a
+    JOIN users l ON a.landlord_id = l.id
+    JOIN users t ON a.tenant_id = t.id
+    LEFT JOIN listings p ON a.property_id = p.id
+    WHERE a.id = $1
+    LIMIT 1;
+  `;
+
+  const result = await query<AgreementWithParties>(sql, [id]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Lists all agreements where a given user participates as either landlord or tenant.
+ *
+ * @param userId - Target user UUID
+ * @returns Array of agreements with joined party data
+ */
+export async function findAgreementsForUser(
+  userId: string
+): Promise<AgreementWithParties[]> {
+  const sql = `
+    SELECT 
+      a.*,
+      l.name as landlord_name,
+      l.email as landlord_email,
+      l.phone as landlord_phone,
+      l.wallet_address as landlord_wallet,
+      t.name as tenant_name,
+      t.email as tenant_email,
+      t.phone as tenant_phone,
+      t.wallet_address as tenant_wallet,
+      p.title as property_title,
+      p.area as property_area
+    FROM agreements a
+    JOIN users l ON a.landlord_id = l.id
+    JOIN users t ON a.tenant_id = t.id
+    LEFT JOIN listings p ON a.property_id = p.id
+    WHERE a.landlord_id = $1 OR a.tenant_id = $1
+    ORDER BY a.created_at DESC;
+  `;
+
+  const result = await query<AgreementWithParties>(sql, [userId]);
+  return result.rows;
+}
+
+/**
+ * Updates draft terms and computes a new terms hash.
+ * If agreement was in 'pending_confirmation', resets back to 'draft' so parties re-review.
+ *
+ * @param id - Agreement UUID
+ * @param terms - Updated terms object
+ * @param newHash - Recalculated RFC 8785 hash
+ * @returns Updated DbAgreement or null
+ */
+export async function updateAgreementTerms(
+  id: string,
+  terms: any,
+  newHash: string
+): Promise<DbAgreement | null> {
+  const sql = `
+    UPDATE agreements
+    SET 
+      monthly_rent_bdt = $1,
+      deposit_bdt = $2,
+      start_date = $3,
+      end_date = $4,
+      notice_period_days = $5,
+      rent_due_day = $6,
+      terms_json = $7,
+      agreement_hash = $8,
+      status = 'draft',
+      updated_at = NOW()
+    WHERE id = $9 AND status IN ('draft', 'pending_confirmation')
+    RETURNING *;
+  `;
+
+  const values = [
+    terms.monthlyRentBdt,
+    terms.depositBdt,
+    terms.startDate,
+    terms.endDate,
+    terms.noticePeriodDays,
+    terms.rentDueDay,
+    JSON.stringify(terms),
+    newHash,
+    id,
+  ];
+
+  const result = await query<DbAgreement>(sql, values);
+  return result.rows[0] || null;
+}
+
+/**
+ * Updates the agreement status (e.g. from draft -> pending_confirmation -> confirmed).
+ *
+ * @param id - Agreement UUID
+ * @param status - Target status
+ * @returns Updated DbAgreement or null
+ */
+export async function updateAgreementStatus(
+  id: string,
+  status: AgreementStatus
+): Promise<DbAgreement | null> {
+  const sql = `
+    UPDATE agreements
+    SET status = $1, updated_at = NOW()
+    WHERE id = $2
+    RETURNING *;
+  `;
+  const result = await query<DbAgreement>(sql, [status, id]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Records an online digital cryptographic signature (EIP-712) for either landlord or tenant.
+ * If both signatures are now recorded, transitions the agreement to 'locked'.
+ *
+ * @param id - Agreement UUID
+ * @param role - Signer role ('landlord' or 'tenant')
+ * @param signature - Cryptographic signature string
+ * @param isNowLocked - Boolean indicating whether both parties have signed
+ * @returns Updated DbAgreement
+ */
+export async function recordSignature(
+  id: string,
+  role: "landlord" | "tenant",
+  signature: string,
+  isNowLocked: boolean
+): Promise<DbAgreement | null> {
+  let sql: string;
+
+  if (role === "landlord") {
+    sql = `
+      UPDATE agreements
+      SET 
+        landlord_signed_at = NOW(),
+        landlord_signature = $1,
+        status = CASE WHEN $2 = TRUE THEN 'locked' ELSE status END,
+        updated_at = NOW()
+      WHERE id = $3 AND status IN ('confirmed', 'pending_confirmation')
+      RETURNING *;
+    `;
+  } else {
+    sql = `
+      UPDATE agreements
+      SET 
+        tenant_signed_at = NOW(),
+        tenant_signature = $1,
+        status = CASE WHEN $2 = TRUE THEN 'locked' ELSE status END,
+        updated_at = NOW()
+      WHERE id = $3 AND status IN ('confirmed', 'pending_confirmation')
+      RETURNING *;
+    `;
+  }
+
+  const result = await query<DbAgreement>(sql, [signature, isNowLocked, id]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Updates the blockchain anchoring status and transaction hash.
+ *
+ * @param id - Agreement UUID
+ * @param chainStatus - 'not_anchored', 'pending_confirmation', 'verified', 'mismatch', 'chain_unavailable'
+ * @param txHash - Optional transaction hash
+ * @param contractAddress - Optional contract address
+ * @returns Updated DbAgreement
+ */
+export async function updateAgreementChainStatus(
+  id: string,
+  chainStatus: ChainStatus,
+  txHash?: string | null,
+  contractAddress?: string | null
+): Promise<DbAgreement | null> {
+  const sql = `
+    UPDATE agreements
+    SET 
+      chain_status = $1,
+      chain_tx_hash = COALESCE($2, chain_tx_hash),
+      contract_address = COALESCE($3, contract_address),
+      updated_at = NOW()
+    WHERE id = $4
+    RETURNING *;
+  `;
+  const result = await query<DbAgreement>(sql, [
+    chainStatus,
+    txHash || null,
+    contractAddress || null,
+    id,
+  ]);
+  return result.rows[0] || null;
+}

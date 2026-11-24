@@ -1,5 +1,21 @@
 # 07 --- Smart Contracts and Blockchain
 
+> [!NOTE]
+> **Extended Documentation Suite Available**:
+> This document represents the initial smart contract concepts from the proposal stage. For the full, production-grade blockchain backend technical specification—strictly scoped to **Agreement**, **Payment record**, and **Review** using **Hardhat**—refer to the dedicated documentation suite in this folder:
+> - [README.md](README.md) — Scope, purpose, and reading order
+> - [01-OVERVIEW-AND-BOUNDARY.md](01-OVERVIEW-AND-BOUNDARY.md) — System boundaries and field-by-field storage matrix
+> - [02-HARDHAT-PROJECT-SETUP.md](02-HARDHAT-PROJECT-SETUP.md) — Hardhat v2, TypeScript, and Ignition configuration
+> - [03-AGREEMENT-CONTRACT.md](03-AGREEMENT-CONTRACT.md) — Agreement contract data model and state machine
+> - [04-PAYMENT-RECORD-CONTRACT.md](04-PAYMENT-RECORD-CONTRACT.md) — Payment and deposit recording and confirmation
+> - [05-REVIEW-CONTRACT.md](05-REVIEW-CONTRACT.md) — Tenancy-linked reviews and defamation mitigations
+> - [06-WALLET-SIGNING-AND-TX-FLOW.md](06-WALLET-SIGNING-AND-TX-FLOW.md) — EIP-712 signing, transaction lifecycle, and gas relayer
+> - [07-DEPLOYMENT-AND-NETWORKS.md](07-DEPLOYMENT-AND-NETWORKS.md) — Ethereum Sepolia and local node deployment
+> - [08-EVENT-INDEXING-AND-SYNC-INTERFACE.md](08-EVENT-INDEXING-AND-SYNC-INTERFACE.md) — Event indexing and Next.js interface
+> - [09-SECURITY-AND-THREAT-MODEL.md](09-SECURITY-AND-THREAT-MODEL.md) — Threat model and audit checklist
+> - [10-TESTING-WITH-HARDHAT.md](10-TESTING-WITH-HARDHAT.md) — Hardhat testing standards, coverage, and gas limits
+> - [11-BLOCKCHAIN-EXECUTION-PLAN.md](11-BLOCKCHAIN-EXECUTION-PLAN.md) — Phased build plan and exit criteria
+
 ## 1. Principles
 
 -   The chain is an **independent, tamper-evident witness**, not a payment
@@ -72,9 +88,8 @@ decided rule). The AI output must pass it exactly.
 
 ## 4. Pipeline before deployment
 
-1.  AI maps confirmed terms → params (`04-AI-SERVICES.md`).
-2.  **Deterministic cross-check**: params recomputed from the confirmed
-    terms by code; any mismatch with the AI output blocks deployment.
+1.  Parties configure terms directly online through structured web forms (Decision D29; zero AI).
+2.  **Deterministic validation**: params validated against template JSON schema; any bounds violation blocks signing.
 3.  Schema validation.
 4.  Static analysis on the template source (e.g. Slither) and compile
     warnings = errors. Templates themselves are audited once per

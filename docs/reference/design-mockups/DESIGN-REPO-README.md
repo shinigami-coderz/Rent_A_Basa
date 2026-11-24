@@ -1,11 +1,13 @@
-# Rent_A_Basa (ভাড়া) – Rental Tracker & Agreement Web Design
+# Rent_A_Basa – Rental Tracker & Agreement Web Design
 
 > High-fidelity interactive UI design and prototype for the **Rental Tracker and Agreement** system (Software Development Project - SDP-4).
 
 ---
 
 ## 📌 Project Overview
-**Rent_A_Basa (ভাড়া)** is a digital platform designed for tenants and landlords in Bangladesh. It simplifies the entire tenancy lifecycle by maintaining tamper-evident, mutually agreed digital records covering:
+
+**Rent_A_Basa ** is a digital platform designed for tenants and landlords in Bangladesh. It simplifies the entire tenancy lifecycle by maintaining tamper-evident, mutually agreed digital records covering:
+
 - Property discovery & listings
 - Bilingual tenancy agreements (Bangla & English)
 - Move-in/move-out condition logs with timestamped photos
@@ -15,6 +17,7 @@
 ---
 
 ## 🖥️ Screen Modules
+
 This repository contains the interactive design components:
 
 1. **[Landing Page](Landing%20page-html/Main.dc.html)** (`Landing page-html/Main.dc.html`) — Overview, value propositions, features, and trust framework.
@@ -32,19 +35,24 @@ All pages are interlinked via the unified top navigation bar.
 Because these screens use standalone component runtimes and web fonts, serving them through a local HTTP server prevents browser security/CORS restrictions.
 
 ### Option 1: One-Click (Windows)
+
 Double-click `start_server.bat` in the project root. It will spin up a local server and open your browser automatically.
 
 ### Option 2: Python HTTP Server (Cross-platform)
+
 Run the following in your terminal:
+
 ```bash
 python -m http.server 8000
 ```
+
 Then navigate to:
 **[http://localhost:8000](http://localhost:8000)**
 
 ---
 
 ## 📁 Repository Structure
+
 ```text
 rental_Agreement_Design/
 ├── index.html                           # Central Portal Hub with visual screen cards
@@ -67,4 +75,5 @@ rental_Agreement_Design/
 ---
 
 ## 👥 Authors & License
+
 Developed for Software Development Project (SDP-4).

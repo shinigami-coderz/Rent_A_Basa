@@ -1,0 +1,1409 @@
+{
+  "info": {
+    "_postman_id": "rent-a-basa-collection-v1",
+    "name": "Rent_A_Basa API",
+    "description": "Complete Postman collection for testing Rent_A_Basa backend endpoints (Auth, Media Uploads, Listings, Agreements, Condition Logs, and Health).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "refresh_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "listing_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "agreement_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "condition_log_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "proposal_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "settlement_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "community_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "channel_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "review_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "message_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "notification_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "cron_secret",
+      "value": "dev-cron-secret-change-in-production",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "health",
+      "item": [
+        {
+          "name": "Check Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/healthz",
+              "host": ["{{base_url}}"],
+              "path": ["api", "healthz"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "auth",
+      "item": [
+        {
+          "name": "User Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', json.data.tokens.accessToken);",
+                  "    pm.collectionVariables.set('refresh_token', json.data.tokens.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tariqul Islam\",\n  \"email\": \"tariqul.tenant@example.com\",\n  \"phone\": \"+8801712345678\",\n  \"password\": \"Password123\",\n  \"role\": \"tenant\",\n  \"disclaimerAccepted\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/signup",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "signup"]
+            }
+          }
+        },
+        {
+          "name": "User Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', json.data.tokens.accessToken);",
+                  "    pm.collectionVariables.set('refresh_token', json.data.tokens.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tariqul.tenant@example.com\",\n  \"password\": \"Password123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/login",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Get Current User (Me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/me",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "me"]
+            }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.tokens) {",
+                  "    pm.collectionVariables.set('access_token', json.data.tokens.accessToken);",
+                  "    pm.collectionVariables.set('refresh_token', json.data.tokens.refreshToken);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/refresh",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/logout",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "auth", "logout"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "uploads",
+      "item": [
+        {
+          "name": "ImageKit Upload Auth Token",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/uploads/imagekit-auth",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "uploads", "imagekit-auth"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "listings",
+      "item": [
+        {
+          "name": "Search & Filter Listings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/listings?area=Dhanmondi&propertyType=flat&page=1&limit=12",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "listings"],
+              "query": [
+                {
+                  "key": "area",
+                  "value": "Dhanmondi"
+                },
+                {
+                  "key": "propertyType",
+                  "value": "flat"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "12"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Listing",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.listing) {",
+                  "    pm.collectionVariables.set('listing_id', json.data.listing.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"vacancy\",\n  \"title\": \"Spacious 3-Bed Family Apartment in Dhanmondi\",\n  \"description\": \"Well-ventilated flat with modern fittings, south-facing balcony, lift, generator, and parking.\",\n  \"propertyType\": \"flat\",\n  \"area\": \"Dhanmondi\",\n  \"address\": \"House 42, Road 9/A, Dhanmondi R/A, Dhaka\",\n  \"monthlyRentBdt\": 35000,\n  \"depositBdt\": 70000,\n  \"bedrooms\": 3,\n  \"bathrooms\": 3,\n  \"sqft\": 1650,\n  \"amenities\": [\"lift\", \"generator\", \"gas_line\", \"parking\"],\n  \"availableFrom\": \"2026-12-01\",\n  \"photos\": [\n    {\n      \"imagekitFileId\": \"sample_file_id\",\n      \"url\": \"https://ik.imagekit.io/shinigamicoderz/rent_a_basa/sample.jpg\",\n      \"sortOrder\": 0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/listings",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "listings"]
+            }
+          }
+        },
+        {
+          "name": "Get Listing Details",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/listings/{{listing_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "listings", "{{listing_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Update Listing Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"rented\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/listings/{{listing_id}}/status",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "listings", "{{listing_id}}", "status"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "agreements",
+      "item": [
+        {
+          "name": "List User Agreements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements"]
+            }
+          }
+        },
+        {
+          "name": "Initiate Agreement Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.agreement) {",
+                  "    pm.collectionVariables.set('agreement_id', json.data.agreement.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"landlordId\": \"9ed6ed28-c3c2-4a74-b844-508fbdf31a57\",\n  \"tenantId\": \"9ed6ed28-c3c2-4a74-b844-508fbdf31a57\",\n  \"terms\": {\n    \"templateType\": \"FixedTermTenancy\",\n    \"templateVersion\": \"1.0.0\",\n    \"monthlyRentBdt\": 25000,\n    \"depositBdt\": 50000,\n    \"rentDueDay\": 5,\n    \"noticePeriodDays\": 60,\n    \"startDate\": \"2026-12-01\",\n    \"endDate\": \"2027-11-30\",\n    \"utilities\": {\n      \"electricity\": \"tenant\",\n      \"water\": \"landlord\",\n      \"gas\": \"landlord\",\n      \"serviceCharge\": \"tenant\",\n      \"internet\": \"tenant\"\n    },\n    \"rentIncrement\": {\n      \"type\": \"none\"\n    },\n    \"customRules\": [\n      \"No smoking inside the premises\"\n    ]\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements"]
+            }
+          }
+        },
+        {
+          "name": "Get Agreement Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Modify Agreement Terms",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"templateType\": \"FixedTermTenancy\",\n  \"templateVersion\": \"1.0.0\",\n  \"monthlyRentBdt\": 26000,\n  \"depositBdt\": 52000,\n  \"rentDueDay\": 7,\n  \"noticePeriodDays\": 60,\n  \"startDate\": \"2026-12-01\",\n  \"endDate\": \"2027-11-30\",\n  \"utilities\": {\n    \"electricity\": \"tenant\",\n    \"water\": \"landlord\",\n    \"gas\": \"landlord\",\n    \"serviceCharge\": \"tenant\",\n    \"internet\": \"tenant\"\n  },\n  \"rentIncrement\": {\n    \"type\": \"none\"\n  },\n  \"customRules\": [\n    \"No loud music after 11 PM\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Agreement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Sign Agreement Online",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"signature\": \"0x3045022100a98f1234567890abcdef1234567890abcdef1234567890abcdef12345678022067890abcdef1234567890abcdef1234567890abcdef1234567890abcdef1b\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/sign",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "sign"]
+            }
+          }
+        },
+        {
+          "name": "Verify Agreement Tamper-Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "verify"]
+            }
+          }
+        },
+        {
+          "name": "Download Agreement PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/pdf",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "pdf"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "condition-logs",
+      "item": [
+        {
+          "name": "List Agreement Condition Logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/condition-logs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "condition-logs"]
+            }
+          }
+        },
+        {
+          "name": "Submit Condition Log",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.conditionLog) {",
+                  "    pm.collectionVariables.set('condition_log_id', json.data.conditionLog.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"move_in\",\n  \"overallNotes\": \"Move-in condition audit conducted jointly on tenancy inception.\",\n  \"photos\": [\n    {\n      \"areaName\": \"Master Bedroom\",\n      \"conditionRating\": \"good\",\n      \"notes\": \"Clean walls, minor paint scuffs, ceiling fan fully operational.\",\n      \"imagekitFileId\": \"sample_bedroom_file_id\",\n      \"url\": \"https://ik.imagekit.io/shinigamicoderz/rent_a_basa/bedroom.jpg\",\n      \"sha256Hash\": \"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\n      \"sortOrder\": 0\n    },\n    {\n      \"areaName\": \"Kitchen\",\n      \"conditionRating\": \"excellent\",\n      \"notes\": \"Sink and water flow intact, gas burners clear.\",\n      \"imagekitFileId\": \"sample_kitchen_file_id\",\n      \"url\": \"https://ik.imagekit.io/shinigamicoderz/rent_a_basa/kitchen.jpg\",\n      \"sha256Hash\": \"a591a6d40bf420404a011733cfb7b190d62c65bf0bcda32b57b277d9ad9f146e\",\n      \"sortOrder\": 1\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/condition-logs",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "condition-logs"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Condition Log (Counterparty)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Verify Condition Log Integrity",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "verify"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "payments",
+      "item": [
+        {
+          "name": "Get Agreement Rent Schedule",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/payments",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "payments"]
+            }
+          }
+        },
+        {
+          "name": "Get Payment Record Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Record Rent Payment (Tenant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethod\": \"bKash\",\n  \"transactionReference\": \"BKASH-9X87Y6Z5W4\",\n  \"paidAt\": \"2026-11-22T10:30:00.000Z\",\n  \"receiptUrl\": \"https://ik.imagekit.io/rentabasa/receipts/nov2026_slip.jpg\",\n  \"notes\": \"Paid full rent for November 2026 via bKash personal wallet\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/record",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}", "record"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Rent Payment (Landlord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/confirm",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}", "confirm"]
+            }
+          }
+        },
+        {
+          "name": "Dispute Rent Payment (Landlord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Transaction reference BKASH-9X87Y6Z5W4 not received in landlord account\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/dispute",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "payments", "{{payment_id}}", "dispute"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "settlements",
+      "item": [
+        {
+          "name": "Get Agreement Settlement & Proposal",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement"]
+            }
+          }
+        },
+        {
+          "name": "Propose Move-Out Deductions (Landlord)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"landlordNotes\": \"Inspection after move-out revealed wall scratches and broken tile.\",\n  \"items\": [\n    {\n      \"areaName\": \"Living Room\",\n      \"title\": \"Wall repainting\",\n      \"description\": \"Large scratch marks requiring repainting\",\n      \"amountBdt\": 2500,\n      \"evidenceUrls\": [\n        \"https://ik.imagekit.io/rentabasa/evidence/living_room_scratch.jpg\"\n      ]\n    },\n    {\n      \"areaName\": \"Kitchen\",\n      \"title\": \"Broken sink cabinet door\",\n      \"description\": \"Hinge torn off cabinet frame\",\n      \"amountBdt\": 1500,\n      \"evidenceUrls\": [\n        \"https://ik.imagekit.io/rentabasa/evidence/kitchen_hinge.jpg\"\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement"]
+            }
+          }
+        },
+        {
+          "name": "Respond to Deductions (Tenant)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tenantResponseNotes\": \"Agreeing to living room repaint, disputing kitchen cabinet hinge which was loose at move-in.\",\n  \"responses\": [\n    {\n      \"itemId\": \"{{deduction_item_id_1}}\",\n      \"response\": \"accepted\"\n    },\n    {\n      \"itemId\": \"{{deduction_item_id_2}}\",\n      \"response\": \"disputed\",\n      \"comment\": \"This cabinet hinge was already noted as loose during move-in condition log.\",\n      \"evidenceUrls\": [\n        \"https://ik.imagekit.io/rentabasa/evidence/move_in_hinge_photo.jpg\"\n      ]\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/deduction-proposals/{{proposal_id}}/respond",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "deduction-proposals", "{{proposal_id}}", "respond"]
+            }
+          }
+        },
+        {
+          "name": "Generate Settlement Statement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement/generate",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement", "generate"]
+            }
+          }
+        },
+        {
+          "name": "Get Settlement Details",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Download Settlement Statement PDF",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/pdf",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}", "pdf"]
+            }
+          }
+        },
+        {
+          "name": "Sign Settlement Statement",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/sign",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}", "sign"]
+            }
+          }
+        },
+        {
+          "name": "Verify Settlement Tamper-Evidence",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/verify",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "settlements", "{{settlement_id}}", "verify"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "reviews",
+      "item": [
+        {
+          "name": "Submit Tenancy Review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agreementId\": \"{{agreement_id}}\",\n  \"rating\": 5,\n  \"reviewText\": \"Landlord was exceptionally cooperative, prompt with repairs, and returned the deposit on move-out day.\",\n  \"categoryRatings\": {\n    \"cleanliness\": 5,\n    \"communication\": 5,\n    \"timeliness\": 5,\n    \"maintenance\": 4,\n    \"fairness\": 5\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews"]
+            }
+          }
+        },
+        {
+          "name": "Get User Reviews & Trust Score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews?targetId={{user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews"],
+              "query": [
+                {
+                  "key": "targetId",
+                  "value": "{{user_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Right of Reply",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"replyText\": \"Thank you! It was a pleasure having you as a tenant throughout the year.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/{{review_id}}/reply",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews", "{{review_id}}", "reply"]
+            }
+          }
+        },
+        {
+          "name": "Revoke Review (Admin Moderation)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Defamatory language violating community guidelines.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/reviews/{{review_id}}/revoke",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "reviews", "{{review_id}}", "revoke"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "community",
+      "item": [
+        {
+          "name": "Discover Communities",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities?area=Banani",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities"],
+              "query": [
+                {
+                  "key": "area",
+                  "value": "Banani"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create Residential Community",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Banani Pine Court Residency\",\n  \"address\": \"House 22, Road 11, Block D, Banani\",\n  \"area\": \"Banani\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities"]
+            }
+          }
+        },
+        {
+          "name": "Get Community Overview & Channels",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}"]
+            }
+          }
+        },
+        {
+          "name": "Join Community as Resident",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"unitLabel\": \"Flat 3B\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}/join",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}", "join"]
+            }
+          }
+        },
+        {
+          "name": "Get Community Notices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}/notices",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}", "notices"]
+            }
+          }
+        },
+        {
+          "name": "Publish Building Notice (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"urgent\",\n  \"title\": \"Generator Fuel Refill & Maintenance\",\n  \"body\": \"Backup generator maintenance scheduled for Friday 3 PM to 5 PM. Minor interruptions may occur.\",\n  \"pinned\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/communities/{{community_id}}/notices",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "communities", "{{community_id}}", "notices"]
+            }
+          }
+        },
+        {
+          "name": "Get Channel Messages",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/channels/{{channel_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "channels", "{{channel_id}}", "messages"]
+            }
+          }
+        },
+        {
+          "name": "Send Channel Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Good morning neighbors! Has anyone received the rooftop garden schedule?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/channels/{{channel_id}}/messages",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "channels", "{{channel_id}}", "messages"]
+            }
+          }
+        },
+        {
+          "name": "Delete Channel Message",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/messages/{{message_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "messages", "{{message_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "notifications",
+      "item": [
+        {
+          "name": "List User Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications?limit=20&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                { "key": "limit", "value": "20" },
+                { "key": "offset", "value": "0" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Unread In-App Notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications?channel=in_app&unread=true",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications"],
+              "query": [
+                { "key": "channel", "value": "in_app" },
+                { "key": "unread", "value": "true" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create / Queue Notification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"123e4567-e89b-42d3-a456-426614174000\",\n  \"channel\": \"in_app\",\n  \"type\": \"RENT_DUE\",\n  \"title\": \"Upcoming Rent Payment Due\",\n  \"message\": \"Your scheduled rent of 25,000 BDT is due on 2026-12-01.\",\n  \"payload\": {\n    \"agreement_id\": \"{{agreement_id}}\"\n  }\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications"]
+            }
+          }
+        },
+        {
+          "name": "Mark Notifications As Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"notificationIds\": [\n    \"{{notification_id}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/read",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications", "read"]
+            }
+          }
+        },
+        {
+          "name": "Mark All Notifications As Read",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/notifications/read",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "notifications", "read"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "jobs",
+      "item": [
+        {
+          "name": "Execute Background Job Queue Batch",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cron_secret}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/run?batchSize=10",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jobs", "run"],
+              "query": [
+                { "key": "batchSize", "value": "10" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Enqueue Background Job Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{cron_secret}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"reminders.scan\",\n  \"payload\": {}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/jobs/enqueue",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "jobs", "enqueue"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "admin",
+      "item": [
+        {
+          "name": "Query System Audit Logs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/audit-logs?limit=50&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "audit-logs"],
+              "query": [
+                { "key": "limit", "value": "50" },
+                { "key": "offset", "value": "0" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Platform System Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/analytics",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "analytics"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

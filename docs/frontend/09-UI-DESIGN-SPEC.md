@@ -33,7 +33,7 @@ them for layout only, never for brand text or nav.
 Typography: headings **Fraunces** (serif), body/UI **Inter**; hashes in
 monospace. Bangla needs a Bangla-capable fallback (e.g. a Noto Sans
 Bengali / Noto Serif Bengali family — verify licence and load only
-needed weights for low-end devices). Brand mark: "Rent_A_Basa ভাড়া" in green
+needed weights for low-end devices). Brand mark: "Rent_A_Basa" in green
 Fraunces. Large rounded corners (cards ≈ 20–28 px, pills fully
 rounded), soft shadows, generous whitespace. Confirm exact sizes from
 the HTML before coding.
@@ -43,7 +43,7 @@ Do not rely on colour alone for status; always pair with text/icon
 
 ## 2. Global layout
 
--   Top nav: logo left ("Rent_A_Basa ভাড়া"); links right; dark pill
+-   Top nav: logo left ("Rent_A_Basa"); links right; dark pill
     button. The current mockups use one unified nav across all pages:
     **Landing**: Find a home · Agreement · Community · Profile · Get
     started. **Listings**: Home · Find a home · Agreement · Community ·
