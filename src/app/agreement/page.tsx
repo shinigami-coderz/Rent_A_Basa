@@ -34,6 +34,8 @@ function AgreementContent() {
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
   const [loading, setLoading] = useState(true);
   const [authChecking, setAuthChecking] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   // Form UI states
   const [isAcknowledged, setIsAcknowledged] = useState(false);
@@ -53,46 +55,61 @@ function AgreementContent() {
   useEffect(() => {
     let isMounted = true;
     async function initAgreement() {
-      const user = await authService.getCurrentUser();
-      if (!isMounted) return;
-      if (!user) {
-        const nextUrl =
-          typeof window !== 'undefined'
-            ? `${window.location.pathname}${window.location.search}`
-            : '/agreement';
-        router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
-        return;
-      }
-      setAuthChecking(false);
+      setAuthError(null);
+      try {
+        const user = await authService.getCurrentUser();
+        if (!isMounted) return;
+        if (!user) {
+          const nextUrl =
+            typeof window !== 'undefined'
+              ? `${window.location.pathname}${window.location.search}`
+              : '/agreement';
+          router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
+          return;
+        }
+        setAuthChecking(false);
 
-      const data = await agreementService.getAgreement(propertyId);
-      if (isMounted) {
-        setAgreement({
-          ...data,
-          ...(user.role === 'tenant'
-            ? {
-                tenantName: user.name,
-                tenantEmail: user.email,
-                tenantPhone: user.phone,
-              }
-            : {
-                landlordName: user.name,
-                landlordEmail: user.email,
-                landlordPhone: user.phone,
-              }),
-        });
-        setIsLocked(data.isLocked);
-        setTenantSigned(data.tenantSigned);
-        setIsAcknowledged(data.isAcknowledged);
-        if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
-        setLoading(false);
+        const data = await agreementService.getAgreement(propertyId);
+        if (isMounted) {
+          setAgreement({
+            ...data,
+            ...(!data.isLocked
+              ? user.role === 'tenant'
+                ? {
+                    tenantName: user.name,
+                    tenantEmail: user.email,
+                    tenantPhone: user.phone,
+                  }
+                : {
+                    landlordName: user.name,
+                    landlordEmail: user.email,
+                    landlordPhone: user.phone,
+                  }
+              : {}),
+          });
+          setIsLocked(data.isLocked);
+          setTenantSigned(data.tenantSigned);
+          setIsAcknowledged(data.isAcknowledged);
+          if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setAuthError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to verify your session. Please try again.'
+          );
+          setAuthChecking(false);
+          setLoading(false);
+        }
       }
     }
     initAgreement();
     return () => {
       isMounted = false;
     };
-  }, [propertyId, router]);
+  }, [propertyId, router, retryTick]);
 
   // Helper to update specific fields in agreement state
   const updateField = <K extends keyof RentalAgreementState>(
@@ -192,6 +209,13 @@ function AgreementContent() {
         setSaveStatusMessage('Agreement locked & anchored on blockchain');
         setTimeout(() => setSaveStatusMessage(null), 4000);
       }
+    } catch (err) {
+      setValidationAlertMessage(
+        err instanceof Error
+          ? err.message
+          : 'Failed to sign and lock agreement. Please try again.'
+      );
+      setIsValidationAlertOpen(true);
     } finally {
       setIsFinalizing(false);
     }
@@ -214,6 +238,31 @@ function AgreementContent() {
       conditions: [...prev.conditions, newCond],
     }));
   };
+
+  if (authError) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signOut" />
+        <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-16 pb-28 flex-1 flex flex-col items-center text-center">
+          <div className="rounded-3xl bg-[#fbe3da] text-[#9b3a1e] p-6 max-w-md w-full">
+            <p className="text-sm font-medium mb-4">{authError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthChecking(true);
+                setLoading(true);
+                setRetryTick((t) => t + 1);
+              }}
+              className="px-5 py-2.5 rounded-full bg-[#14231f] text-[#f6f3ec] text-xs font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (authChecking || loading) {
     return (

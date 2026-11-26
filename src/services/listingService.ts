@@ -61,7 +61,7 @@ function mapServerListingToFrontend(item: ListingWithPhotos): Listing {
       furnished: amenitiesSet.has("furnished"),
       cctv: amenitiesSet.has("cctv"),
       securityGuard: amenitiesSet.has("security_guard"),
-      intercom: amenitiesSet.has("wifi"),
+      ...(amenitiesSet.has("intercom") ? { intercom: true } : {}),
     },
     imageUrl: photos[0],
     images: photos.length > 0 ? photos : undefined,
@@ -75,14 +75,14 @@ function applyClientFilters(
   return items
     .filter((item) => {
       if (filters.searchQuery?.trim()) {
-        const q = filters.searchQuery.toLowerCase();
+        const q = filters.searchQuery.trim().toLowerCase();
         const matchTitle = item.title.toLowerCase().includes(q);
         const matchLocation = item.location.toLowerCase().includes(q);
         if (!matchTitle && !matchLocation) return false;
       }
 
       if (filters.location?.trim()) {
-        const loc = filters.location.toLowerCase();
+        const loc = filters.location.trim().toLowerCase();
         if (
           !item.location.toLowerCase().includes(loc) &&
           !item.area.toLowerCase().includes(loc)
@@ -160,14 +160,39 @@ class ListingService {
         params.set("bedrooms", filters.bedrooms);
       }
 
-      const query = params.toString();
-      const data = await apiRequest<{
+      const pageSize = 50;
+      params.set("limit", String(pageSize));
+      params.set("page", "1");
+
+      const firstPage = await apiRequest<{
         listings: ListingWithPhotos[];
         totalCount: number;
-      }>(`/api/v1/listings${query ? `?${query}` : ""}`);
+      }>(`/api/v1/listings?${params.toString()}`);
 
-      if (data.listings && data.listings.length > 0) {
-        const mapped = data.listings.map(mapServerListingToFrontend);
+      if (Array.isArray(firstPage.listings)) {
+        const allServerListings = [...firstPage.listings];
+        const totalCount = Number(firstPage.totalCount || allServerListings.length);
+        const totalPages = Math.ceil(totalCount / pageSize);
+
+        if (totalPages > 1) {
+          const restPages = await Promise.all(
+            Array.from({ length: totalPages - 1 }, (_, i) => {
+              const pageParams = new URLSearchParams(params);
+              pageParams.set("page", String(i + 2));
+              return apiRequest<{
+                listings: ListingWithPhotos[];
+                totalCount: number;
+              }>(`/api/v1/listings?${pageParams.toString()}`);
+            })
+          );
+          for (const pageData of restPages) {
+            if (Array.isArray(pageData.listings)) {
+              allServerListings.push(...pageData.listings);
+            }
+          }
+        }
+
+        const mapped = allServerListings.map(mapServerListingToFrontend);
         return applyClientFilters(mapped, filters);
       }
     } catch {

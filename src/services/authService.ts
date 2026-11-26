@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/apiClient";
+import { apiRequest, ApiError } from "@/lib/apiClient";
 
 export interface AuthUser {
   id: string;
@@ -59,8 +59,11 @@ export const authService = {
     try {
       const res = await apiRequest<{ user: AuthUser }>("/api/v1/auth/me");
       return res.user;
-    } catch {
-      return null;
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        return null;
+      }
+      throw error;
     }
   },
 };

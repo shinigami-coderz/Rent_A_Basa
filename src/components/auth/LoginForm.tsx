@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2 } from "lucide-react";
 import { authService } from "@/services/authService";
 import { ApiError } from "@/lib/apiClient";
+import { resolveSafeNextPath, buildAuthSwitchHref } from "@/lib/safeRedirect";
 
 export function LoginForm() {
   const router = useRouter();
@@ -17,6 +18,12 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [signupHref, setSignupHref] = useState("/signup");
+
+  useEffect(() => {
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    setSignupHref(buildAuthSwitchHref("/signup", nextParam));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -31,9 +38,7 @@ export function LoginForm() {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      const target =
-        nextParam && nextParam.startsWith("/") ? nextParam : "/profile";
-      router.push(target);
+      router.push(resolveSafeNextPath(nextParam));
     } catch (error) {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
@@ -161,7 +166,7 @@ export function LoginForm() {
       <div className="text-center pt-4 border-t border-[#efeadd] text-xs text-[#52625c]">
         Don’t have an account?{" "}
         <Link
-          href="/signup"
+          href={signupHref}
           className="font-semibold text-[#0e6b57] hover:underline"
         >
           Create account

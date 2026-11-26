@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/tests/tests.runner.ts",
-    "db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts"
+    "db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts",
+    "db:seed": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.seed.ts"
   },
   "dependencies": {
     "@types/pdfkit": "^0.17.7",

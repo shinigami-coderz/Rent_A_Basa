@@ -11,16 +11,13 @@ import {
   CommunityNoticeBoard,
 } from "@/components/community";
 import type { ChatMessage, CommunityNotice } from "@/data/mockCommunity";
-import { authService, type AuthUser } from "@/services/authService";
-import { apiRequest, ApiError } from "@/lib/apiClient";
+import type { AuthUser } from "@/services/authService";
+import {
+  communityService,
+  type CommunityChannelItem,
+} from "@/services/communityService";
+import { ApiError } from "@/lib/apiClient";
 import CommunityLoading from "./loading";
-
-interface CommunityChannelItem {
-  id: string;
-  name: string;
-  description: string;
-  unreadCount?: number;
-}
 
 export default function CommunityPage() {
   const router = useRouter();
@@ -34,112 +31,38 @@ export default function CommunityPage() {
   const [activeChannelId, setActiveChannelId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [notices, setNotices] = useState<CommunityNotice[]>([]);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
     async function initCommunity() {
-      const user = await authService.getCurrentUser();
-      if (!isMounted) return;
-
-      if (!user) {
-        router.replace("/login?next=/community");
-        return;
-      }
-
-      setCurrentUser(user);
-
+      setLoadError(null);
+      setErrorBanner(null);
       try {
-        const listRes = await apiRequest<{
-          communities: Array<{
-            id: string;
-            name: string;
-            area?: string;
-            address?: string;
-            member_count?: number;
-          }>;
-        }>("/api/v1/communities");
-
-        const first = listRes.communities?.[0];
-        if (!first || !isMounted) {
-          setAuthChecking(false);
+        const overview = await communityService.loadCommunityOverview();
+        if (!isMounted) return;
+        if (!overview.user) {
+          router.replace("/login?next=/community");
           return;
         }
-
-        setCommunityId(first.id);
-        setBuildingName(first.name);
-        setLocation(first.area || first.address || "Dhaka, Bangladesh");
-        setNeighborCount(Number(first.member_count || 1));
-
-        const [detail, noticesRes] = await Promise.all([
-          apiRequest<{
-            community?: {
-              name?: string;
-              area?: string;
-              member_count?: number;
-            };
-            channels?: Array<{
-              id: string;
-              name: string;
-              description?: string;
-            }>;
-          }>(`/api/v1/communities/${encodeURIComponent(first.id)}`),
-          apiRequest<{
-            notices: Array<{
-              id: string;
-              title: string;
-              content: string;
-              priority?: string;
-              is_pinned?: boolean;
-              created_at?: string;
-              author_name?: string;
-            }>;
-          }>(`/api/v1/communities/${encodeURIComponent(first.id)}/notices`).catch(
-            () => ({ notices: [] })
-          ),
-        ]);
-
-        if (!isMounted) return;
-
-        if (detail.community?.name) setBuildingName(detail.community.name);
-        if (detail.community?.area) setLocation(detail.community.area);
-        if (detail.community?.member_count !== undefined) {
-          setNeighborCount(Number(detail.community.member_count));
+        setCurrentUser(overview.user);
+        setCommunityId(overview.communityId);
+        setBuildingName(overview.buildingName);
+        setLocation(overview.location);
+        setNeighborCount(overview.neighborCount);
+        setChannels(overview.channels);
+        if (overview.channels.length > 0) {
+          setActiveChannelId(overview.channels[0].id);
         }
-
-        if (detail.channels && detail.channels.length > 0) {
-          setChannels(
-            detail.channels.map((c) => ({
-              id: c.id,
-              name: c.name,
-              description: c.description || "",
-            }))
-          );
-          setActiveChannelId(detail.channels[0].id);
-        }
-
-        if (noticesRes.notices) {
-          setNotices(
-            noticesRes.notices.map((n) => ({
-              id: n.id,
-              title: n.title,
-              content: n.content,
-              category:
-                (n.priority as CommunityNotice["category"]) || "general",
-              isPinned: Boolean(n.is_pinned),
-              postedBy: n.author_name || "Building Admin",
-              postedRole: "Admin",
-              postedAt: n.created_at ? n.created_at.slice(0, 10) : "Today",
-              createdAt: n.created_at || new Date().toISOString(),
-            }))
-          );
-        }
+        setNotices(overview.notices);
       } catch (err) {
         if (isMounted) {
-          setErrorBanner(
+          setLoadError(
             err instanceof ApiError
               ? err.message
-              : "Failed to load community data."
+              : "Failed to load community data. Please try again."
           );
         }
       } finally {
@@ -150,47 +73,33 @@ export default function CommunityPage() {
     return () => {
       isMounted = false;
     };
-  }, [router]);
+  }, [router, retryTick]);
 
   useEffect(() => {
     if (!activeChannelId) return;
     let isMounted = true;
     async function loadMessages() {
       try {
-        const res = await apiRequest<{
-          messages: Array<{
-            id: string;
-            channel_id: string;
-            sender_id: string;
-            sender_name?: string;
-            content: string;
-            created_at: string;
-          }>;
-        }>(`/api/v1/channels/${encodeURIComponent(activeChannelId)}/messages`);
-
-        if (isMounted && res.messages) {
-          setMessages(
-            res.messages.map((m) => ({
-              id: m.id,
-              channelId: m.channel_id,
-              senderId: m.sender_id,
-              senderName: m.sender_name || "Resident",
-              senderInitials: (m.sender_name || "RS").slice(0, 2).toUpperCase(),
-              senderFlat: "Resident",
-              senderRole: "tenant",
-              avatarBg: "bg-[#0e6b57]",
-              content: m.content,
-              timestamp: new Date(m.created_at).toLocaleTimeString([], {
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-              isSelf: currentUser ? m.sender_id === currentUser.id : false,
-            }))
-          );
+        const history = await communityService.loadChannelMessages(
+          activeChannelId,
+          currentUser?.id
+        );
+        if (isMounted) {
+          setMessages((prev) => {
+            const historyIds = new Set(history.map((m) => m.id));
+            const preserved = prev.filter((m) => !historyIds.has(m.id));
+            return [...history, ...preserved];
+          });
         }
       } catch (err) {
-        if (isMounted && err instanceof ApiError) {
-          setErrorBanner(err.message);
+        if (isMounted) {
+          setErrorBanner(
+            err instanceof ApiError
+              ? err.message
+              : err instanceof Error
+              ? err.message
+              : "Failed to load channel messages."
+          );
         }
       }
     }
@@ -198,7 +107,7 @@ export default function CommunityPage() {
     return () => {
       isMounted = false;
     };
-  }, [activeChannelId, currentUser]);
+  }, [activeChannelId, currentUser?.id]);
 
   const activeChannel: CommunityChannelItem = channels.find(
     (c) => c.id === activeChannelId
@@ -215,85 +124,84 @@ export default function CommunityPage() {
     );
   };
 
-  const handleSendMessage = async (channelId: string, content: string) => {
+  const handleSendMessage = async (
+    channelId: string,
+    content: string
+  ): Promise<boolean> => {
+    if (!currentUser) return false;
     setErrorBanner(null);
     try {
-      const res = await apiRequest<{
-        message: {
-          id: string;
-          channel_id: string;
-          sender_id: string;
-          content: string;
-          created_at: string;
-        };
-      }>(`/api/v1/channels/${encodeURIComponent(channelId)}/messages`, {
-        method: "POST",
-        body: JSON.stringify({ content }),
-      });
-
-      const posted = res.message;
-      const newMessage: ChatMessage = {
-        id: posted.id,
-        channelId: posted.channel_id,
-        senderId: posted.sender_id,
-        senderName: currentUser?.name || "You",
-        senderInitials: (currentUser?.name || "YO")
-          .slice(0, 2)
-          .toUpperCase(),
-        senderFlat: currentUser?.role === "landlord" ? "Landlord" : "Resident",
-        senderRole: currentUser?.role === "landlord" ? "landlord" : "tenant",
-        avatarBg: "bg-[#0e6b57]",
-        content: posted.content,
-        timestamp: new Date(posted.created_at).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        isSelf: true,
-      };
-      setMessages((prev) => [...prev, newMessage]);
+      const posted = await communityService.sendMessage(
+        channelId,
+        content,
+        currentUser
+      );
+      setMessages((prev) =>
+        prev.some((m) => m.id === posted.id) ? prev : [...prev, posted]
+      );
+      return true;
     } catch (err) {
       setErrorBanner(
-        err instanceof ApiError ? err.message : "Failed to send message."
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : "Failed to send message."
       );
+      return false;
     }
   };
 
   const handleAddNotice = async (
     noticeData: Omit<CommunityNotice, "id" | "createdAt">
-  ) => {
-    if (!communityId) return;
+  ): Promise<boolean> => {
+    if (!communityId) {
+      setErrorBanner("Join or select a community before posting a notice.");
+      return false;
+    }
     setErrorBanner(null);
     try {
-      const res = await apiRequest<{
-        notice: {
-          id: string;
-          title: string;
-          content: string;
-          priority?: string;
-          created_at: string;
-        };
-      }>(`/api/v1/communities/${encodeURIComponent(communityId)}/notices`, {
-        method: "POST",
-        body: JSON.stringify({
-          title: noticeData.title,
-          content: noticeData.content,
-          priority: noticeData.category,
-        }),
-      });
-
-      const created = res.notice;
-      const newNotice: CommunityNotice = {
-        ...noticeData,
-        id: created.id,
-        createdAt: created.created_at,
-      };
-      setNotices((prev) => [newNotice, ...prev]);
+      const created = await communityService.publishNotice(
+        communityId,
+        noticeData
+      );
+      setNotices((prev) => [created, ...prev]);
+      return true;
     } catch (err) {
       setErrorBanner(
-        err instanceof ApiError ? err.message : "Failed to publish notice."
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+          ? err.message
+          : "Failed to publish notice."
       );
+      return false;
     }
   };
+
+  if (loadError) {
+    return (
+      <div className="min-h-screen flex flex-col bg-[#f6f3ec] text-[#14231f]">
+        <Navbar authAction="signOut" />
+        <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-16 pb-20 flex-1 flex flex-col items-center text-center">
+          <div className="rounded-3xl bg-[#fbe3da] text-[#9b3a1e] p-6 max-w-md w-full">
+            <p className="text-sm font-medium mb-4">{loadError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthChecking(true);
+                setRetryTick((t) => t + 1);
+              }}
+              className="px-5 py-2.5 rounded-full bg-[#14231f] text-[#f6f3ec] text-xs font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (authChecking || !currentUser) {
     return <CommunityLoading />;
