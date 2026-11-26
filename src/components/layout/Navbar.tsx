@@ -2,10 +2,11 @@
 
 import { useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
+import { authService } from "@/services/authService";
 
 interface NavbarProps {
 	authAction?: "signIn" | "signOut";
@@ -17,7 +18,14 @@ function NavbarContent({
 	primaryAction,
 }: NavbarProps) {
 	const pathname = usePathname();
+	const router = useRouter();
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+	const handleSignOut = async () => {
+		setMobileMenuOpen(false);
+		await authService.logout().catch(() => undefined);
+		router.push("/login");
+	};
 
 	const isHomeActive = pathname === "/";
 	const isListingsActive = pathname?.startsWith("/listings");
@@ -107,15 +115,15 @@ function NavbarContent({
 							</Button>
 						</Link>
 					) : actionType === "signOut" ? (
-						<Link href="/login">
-							<Button
-								variant="dark"
-								size="default"
-								className="px-5 py-2.5 h-11 text-sm font-medium"
-							>
-								Sign out
-							</Button>
-						</Link>
+						<Button
+							type="button"
+							onClick={handleSignOut}
+							variant="dark"
+							size="default"
+							className="px-5 py-2.5 h-11 text-sm font-medium cursor-pointer"
+						>
+							Sign out
+						</Button>
 					) : (
 						<Link href="/login">
 							<Button
@@ -225,19 +233,15 @@ function NavbarContent({
 									</Button>
 								</Link>
 							) : actionType === "signOut" ? (
-								<Link
-									href="/login"
-									onClick={() => setMobileMenuOpen(false)}
-									className="block w-full"
+								<Button
+									type="button"
+									onClick={handleSignOut}
+									variant="dark"
+									size="default"
+									className="w-full py-2.5 h-11 text-sm font-medium rounded-full cursor-pointer"
 								>
-									<Button
-										variant="dark"
-										size="default"
-										className="w-full py-2.5 h-11 text-sm font-medium rounded-full"
-									>
-										Sign out
-									</Button>
-								</Link>
+									Sign out
+								</Button>
 							) : (
 								<Link
 									href="/login"
