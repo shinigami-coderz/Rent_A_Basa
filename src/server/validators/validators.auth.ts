@@ -84,3 +84,92 @@ export const refreshTokenSchema = z.object({
 });
 
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
+
+/**
+ * Validates email verification submission token.
+ */
+export const verifyEmailSchema = z.object({
+  token: z.string().trim().min(1, "Verification token is required"),
+});
+
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+/**
+ * Validates request to resend email verification token.
+ */
+export const resendVerificationSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email address format"),
+});
+
+export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
+
+/**
+ * Validates National Identity (NID) document submission.
+ * Enforces Bangladeshi NID formats (old 10/17 digit smart cards, new 13 digit cards).
+ */
+export const verifyNidSchema = z.object({
+  nidNumber: z
+    .string()
+    .trim()
+    .min(10, "NID number must be at least 10 digits")
+    .max(17, "NID number cannot exceed 17 digits")
+    .regex(/^\d+$/, "NID number must contain only numbers"),
+
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full legal name must be at least 2 characters long")
+    .max(100, "Full legal name cannot exceed 100 characters"),
+
+  dateOfBirth: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format"),
+
+  nidFrontPhotoUrl: z
+    .string()
+    .url("A valid secure URL for the front of the NID document is required")
+    .trim(),
+
+  nidBackPhotoUrl: z
+    .string()
+    .url("A valid secure URL for the back of the NID document is required")
+    .trim(),
+});
+
+export type VerifyNidInput = z.infer<typeof verifyNidSchema>;
+
+/**
+ * Validates administrator review of an NID verification submission.
+ */
+export const reviewVerificationSchema = z
+  .object({
+    action: z.enum(["approve", "reject"], {
+      message: "Action must be either 'approve' or 'reject'",
+    }),
+    adminNotes: z
+      .string()
+      .max(500, "Admin notes cannot exceed 500 characters")
+      .optional(),
+    rejectionReason: z
+      .string()
+      .max(500, "Rejection reason cannot exceed 500 characters")
+      .optional(),
+  })
+  .refine(
+    (data) => {
+      if (data.action === "reject" && (!data.rejectionReason || data.rejectionReason.trim().length === 0)) {
+        return false;
+      }
+      return true;
+    },
+    {
+      message: "Rejection reason is required when rejecting a verification request",
+      path: ["rejectionReason"],
+    }
+  );
+
+export type ReviewVerificationInput = z.infer<typeof reviewVerificationSchema>;

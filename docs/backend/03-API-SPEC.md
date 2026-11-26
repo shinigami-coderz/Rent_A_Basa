@@ -29,22 +29,96 @@
   ```json
   {
     "success": true,
+    "message": "Account created. A verification email has been dispatched. Please verify your email to access the application.",
     "user": {
       "id": "usr_9b3e104a",
       "name": "Rafiq Hasan",
       "email": "rafiq@example.com",
       "role": "tenant",
+      "emailVerified": false,
+      "nidVerified": false,
       "walletAddress": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8"
     }
   }
   ```
 - **Errors**: `400 Bad Request` (Zod validation), `409 Conflict` (`EMAIL_OR_PHONE_ALREADY_EXISTS`).
 
-### 2.2. `POST /api/v1/auth/login`
+### 2.2. `POST /api/v1/auth/verify-email`
+- **Role**: Public
+- **Description**: Verifies a user's email address using the token received in the verification email.
+- **Request Schema**: `{ "token": "a4f89c02b3e8..." }` or `{ "email": "rafiq@example.com", "otp": "481923" }`
+- **Response Schema** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "message": "Email address successfully verified. You may now log in.",
+    "emailVerified": true
+  }
+  ```
+- **Errors**: `400 Bad Request` (`INVALID_OR_EXPIRED_TOKEN`), `404 Not Found` (`USER_NOT_FOUND`).
+
+### 2.3. `POST /api/v1/auth/resend-verification`
+- **Role**: Public (Rate-limited: max 3 requests per 15 minutes)
+- **Description**: Re-sends the verification email for an unverified account.
+- **Request Schema**: `{ "email": "rafiq@example.com" }`
+- **Response Schema** (`200 OK`): `{ "success": true, "message": "Verification email dispatched" }`
+- **Errors**: `400 Bad Request` (`ALREADY_VERIFIED`), `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`).
+
+### 2.4. `POST /api/v1/auth/login`
 - **Role**: Public
 - **Request Schema**: `{ "email": "rafiq@example.com", "password": "SecurePassword123!" }`
 - **Response Schema** (`200 OK`): Sets HttpOnly cookies; returns user profile object.
-- **Errors**: `401 Unauthorized` (`INVALID_CREDENTIALS`).
+- **Errors**:
+  - `401 Unauthorized` (`INVALID_CREDENTIALS`).
+  - `403 Forbidden` (`EMAIL_VERIFICATION_REQUIRED`: "Please verify your email before using the application. Check your inbox for the verification link.").
+
+### 2.5. `POST /api/v1/auth/verify-nid`
+- **Role**: Authenticated User (Tenant or Landlord with verified email)
+- **Description**: Submits Bangladeshi National Identity Card details for administrative verification.
+- **Request Schema**:
+  ```json
+  {
+    "nidNumber": "19901234567890123",
+    "fullName": "Rafiq Hasan",
+    "dateOfBirth": "1990-05-15",
+    "nidFrontPhotoUrl": "https://ik.imagekit.io/rentabasa/nid/front_123.jpg",
+    "nidBackPhotoUrl": "https://ik.imagekit.io/rentabasa/nid/back_123.jpg"
+  }
+  ```
+- **Response Schema** (`202 Accepted`):
+  ```json
+  {
+    "success": true,
+    "message": "National Identity (NID) details submitted successfully. An administrator will review your documents within 24 hours.",
+    "status": "pending"
+  }
+  ```
+- **Errors**: `400 Bad Request` (Invalid NID format / missing photos), `409 Conflict` (`NID_ALREADY_SUBMITTED_OR_VERIFIED`).
+
+### 2.6. `GET /api/v1/auth/verification-status`
+- **Role**: Authenticated User
+- **Response Schema** (`200 OK`):
+  ```json
+  {
+    "success": true,
+    "data": {
+      "emailVerified": true,
+      "nidVerified": false,
+      "nidStatus": "pending",
+      "nidRejectionReason": null
+    }
+  }
+  ```
+
+### 2.7. `GET /api/v1/admin/verifications`
+- **Role**: Platform Administrator
+- **Query Parameters**: `status` (`pending`, `verified`, `rejected`), `page`, `limit`.
+- **Response Schema** (`200 OK`): Paginated queue of NID verification requests with user profiles and document links.
+
+### 2.8. `POST /api/v1/admin/verifications/:id/review`
+- **Role**: Platform Administrator
+- **Request Schema**: `{ "action": "approve" }` or `{ "action": "reject", "rejectionReason": "NID photo unreadable" }`
+- **Response Schema** (`200 OK`): `{ "success": true, "message": "NID verification request reviewed", "status": "verified" }`
 
 ---
 
@@ -79,13 +153,49 @@
 - **Role**: Public
 - **Response Schema** (`200 OK`): Full property record including specifications, amenities, and landlord profile card.
 
+### 3.3. `POST /api/v1/listings`
+- **Role**: Authenticated Landlord with verified email AND verified NID (`email_verified = true` and `nid_verified = true`)
+- **Description**: Creates a new real estate property listing.
+- **Request Schema**:
+  ```json
+  {
+    "title": "Modern 3-BHK Family Flat in Dhanmondi",
+    "description": "Spacious flat with generator, lift, and parking.",
+    "area": "Dhanmondi",
+    "address": "House 12, Road 8/A, Dhanmondi, Dhaka",
+    "propertyType": "flat",
+    "bedrooms": 3,
+    "bathrooms": 3,
+    "sizeSqFt": 1450,
+    "monthlyRentBdt": 28000,
+    "depositAmountBdt": 56000,
+    "availableFrom": "2026-12-01",
+    "amenities": ["lift", "parking", "generator", "gas"],
+    "photos": ["https://ik.imagekit.io/rentabasa/prop-1/living.jpg"]
+  }
+  ```
+- **Response Schema** (`201 Created`): Returns newly created listing object.
+- **Errors**:
+  - `400 Bad Request` (Validation errors).
+  - `401 Unauthorized` (Not authenticated).
+  - `403 Forbidden` (`EMAIL_VERIFICATION_REQUIRED`: "Verify your email to perform actions in Rent_A_Basa").
+  - `403 Forbidden` (`NID_VERIFICATION_REQUIRED`: "Only NID-verified landlords can create property listings. Please submit your NID for verification first.").
+
+### 3.4. `POST /api/v1/listings/:id/apply`
+- **Role**: Authenticated Tenant with verified email AND verified NID (`email_verified = true` and `nid_verified = true`)
+- **Description**: Submits an application to rent the specified property.
+- **Request Schema**: `{ "message": "Interested in moving in on Dec 1st." }`
+- **Response Schema** (`201 Created`): `{ "success": true, "message": "Rental application submitted" }`
+- **Errors**:
+  - `403 Forbidden` (`NID_VERIFICATION_REQUIRED`: "Only NID-verified tenants can apply to rent properties. Please submit your NID for verification first.").
+
 ---
 
 ## 4. Agreement and Tenancy Lifecycle Endpoints
 
 ### 4.1. `POST /api/v1/agreements`
-- **Role**: Landlord / Admin
-- **Description**: Drafts a new rental agreement and stores off-chain terms.
+- **Role**: Landlord / Admin (Requires verified email and verified NID for both Landlord and Tenant)
+- **Description**: Drafts a new rental agreement and stores off-chain terms. Both participating parties must have `nid_verified = true`.
 - **Request Schema**:
   ```json
   {
@@ -102,6 +212,9 @@
   }
   ```
 - **Response Schema** (`201 Created`): Returns agreement object with computed `agreementHash`.
+- **Errors**:
+  - `400 Bad Request` (Zod validation).
+  - `403 Forbidden` (`NID_VERIFICATION_REQUIRED`: "Both the landlord and the tenant must be NID-verified to initiate a rental agreement.").
 
 ### 4.2. `POST /api/v1/agreements/:id/sign` `[ON-CHAIN ACTION]`
 - **Role**: Landlord or Tenant of agreement

@@ -88,6 +88,12 @@ flowchart TD
   3. Complies with Hard Rule 4 ("AI never writes contract code and never makes binding decisions").
   4. Keeps backend infrastructure lightweight, predictable, and zero-cost for university project deployment.
 
+### Decision D30: Two-Tier User Verification Gates
+- **Decision**: Enforce a strict two-tier verification architecture:
+  1. **Tier 1 (Email Verification)**: Every registered user must verify their email address via a secure token/OTP before accessing protected features. Middleware blocks unverified accounts (`email_verified = false`) with `403 Forbidden` (`EMAIL_VERIFICATION_REQUIRED`).
+  2. **Tier 2 (National Identity / NID Verification)**: Only NID-verified users (`nid_verified = true`) can create property listings (landlords) or apply for/enter into rental agreements (tenants).
+  3. **Privacy Compliance (Hard Rule 2)**: NID numbers are encrypted at rest with AES-256/pgcrypto; document photos reside in private cloud storage accessible solely via short-lived signed URLs for admin verification; **zero NID or identity data is stored on-chain**.
+
 ---
 
 ## 3. Directory and Module Boundaries

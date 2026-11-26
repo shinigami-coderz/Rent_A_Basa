@@ -10,7 +10,17 @@
  */
 
 import { query } from "../db.client";
-import { DbUser, SafeUser, UserSession, UserRole, AuditLogEntry } from "../../types/types.auth";
+import {
+  DbUser,
+  SafeUser,
+  UserSession,
+  UserRole,
+  AuditLogEntry,
+  DbVerificationRequest,
+  SafeVerificationRequest,
+  NidVerificationStatus,
+} from "../../types/types.auth";
+import { decryptField, maskNidNumber } from "../../lib/lib.encryption";
 
 /**
  * Parameters required to register a new user account.
@@ -26,11 +36,11 @@ export interface CreateUserParams {
 }
 
 /**
- * Strips password_hash from a full DbUser row to produce a SafeUser.
+ * Strips password_hash and email_verification_token from a full DbUser row to produce a SafeUser.
  */
 export function toSafeUser(user: DbUser): SafeUser {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { password_hash, ...safeUser } = user;
+  const { password_hash, email_verification_token, ...safeUser } = user;
   return safeUser;
 }
 
@@ -185,4 +195,285 @@ export async function recordAuditLog(entry: AuditLogEntry): Promise<void> {
     entry.payload ? JSON.stringify(entry.payload) : null,
     entry.ipAddress || null,
   ]);
+}
+
+/**
+ * Stores a cryptographically generated email verification token for a user.
+ */
+export async function setEmailVerificationToken(
+  userId: string,
+  token: string,
+  expiresAt: Date
+): Promise<void> {
+  const sql = `
+    UPDATE users
+    SET
+      email_verification_token = $1,
+      email_verification_expires_at = $2,
+      updated_at = NOW()
+    WHERE id = $3;
+  `;
+  await query(sql, [token, expiresAt, userId]);
+}
+
+/**
+ * Finds a user by their unexpired email verification token.
+ */
+export async function findUserByVerificationToken(token: string): Promise<DbUser | null> {
+  const sql = `
+    SELECT * FROM users
+    WHERE email_verification_token = $1
+      AND (email_verification_expires_at IS NULL OR email_verification_expires_at > NOW())
+    LIMIT 1;
+  `;
+  const result = await query<DbUser>(sql, [token]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Marks a user's email as verified and invalidates the single-use token.
+ */
+export async function markEmailAsVerified(userId: string): Promise<DbUser> {
+  const sql = `
+    UPDATE users
+    SET
+      email_verified = TRUE,
+      email_verified_at = NOW(),
+      email_verification_token = NULL,
+      email_verification_expires_at = NULL,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+  const result = await query<DbUser>(sql, [userId]);
+  if (!result.rows[0]) {
+    throw new Error(`User with ID ${userId} not found`);
+  }
+  return result.rows[0];
+}
+
+/**
+ * Updates a user's NID verification status and associated metadata in the `users` table.
+ */
+export async function updateUserNidStatus(
+  userId: string,
+  status: NidVerificationStatus,
+  options: {
+    nidVerified?: boolean;
+    nidVerifiedAt?: Date | null;
+    rejectionReason?: string | null;
+    frontUrl?: string | null;
+    backUrl?: string | null;
+  } = {}
+): Promise<DbUser> {
+  const sql = `
+    UPDATE users
+    SET
+      nid_verification_status = $2,
+      nid_verified = COALESCE($3, nid_verified),
+      nid_verified_at = COALESCE($4, nid_verified_at),
+      nid_rejection_reason = $5,
+      nid_front_photo_url = COALESCE($6, nid_front_photo_url),
+      nid_back_photo_url = COALESCE($7, nid_back_photo_url),
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+
+  const result = await query<DbUser>(sql, [
+    userId,
+    status,
+    options.nidVerified !== undefined ? options.nidVerified : null,
+    options.nidVerifiedAt || null,
+    options.rejectionReason || null,
+    options.frontUrl || null,
+    options.backUrl || null,
+  ]);
+
+  if (!result.rows[0]) {
+    throw new Error(`User with ID ${userId} not found`);
+  }
+  return result.rows[0];
+}
+
+/**
+ * Parameters for creating a document verification submission.
+ */
+export interface CreateVerificationRequestParams {
+  userId: string;
+  verificationType?: string;
+  nidNumberEncrypted?: Buffer | null;
+  nidFrontPhotoUrl: string;
+  nidBackPhotoUrl: string;
+  fullName?: string | null;
+  dateOfBirth?: string | null;
+}
+
+/**
+ * Creates an entry in the `verification_requests` review queue.
+ */
+export async function createVerificationRequest(
+  params: CreateVerificationRequestParams
+): Promise<DbVerificationRequest> {
+  const sql = `
+    INSERT INTO verification_requests (
+      user_id,
+      verification_type,
+      nid_number_encrypted,
+      nid_front_photo_url,
+      nid_back_photo_url,
+      full_name,
+      date_of_birth,
+      status
+    ) VALUES (
+      $1, $2, $3, $4, $5, $6, $7, 'pending'
+    )
+    RETURNING *;
+  `;
+
+  const result = await query<DbVerificationRequest>(sql, [
+    params.userId,
+    params.verificationType || "nid",
+    params.nidNumberEncrypted || null,
+    params.nidFrontPhotoUrl,
+    params.nidBackPhotoUrl,
+    params.fullName || null,
+    params.dateOfBirth || null,
+  ]);
+
+  return result.rows[0];
+}
+
+/**
+ * Finds a verification request by its unique UUID.
+ */
+export async function findVerificationRequestById(id: string): Promise<DbVerificationRequest | null> {
+  const sql = `SELECT * FROM verification_requests WHERE id = $1 LIMIT 1;`;
+  const result = await query<DbVerificationRequest>(sql, [id]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Finds the latest verification request submitted by a user.
+ */
+export async function findLatestVerificationRequestByUserId(
+  userId: string
+): Promise<DbVerificationRequest | null> {
+  const sql = `
+    SELECT * FROM verification_requests
+    WHERE user_id = $1
+    ORDER BY created_at DESC
+    LIMIT 1;
+  `;
+  const result = await query<DbVerificationRequest>(sql, [userId]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Lists verification requests for administrative review.
+ */
+export async function findVerificationRequests(
+  status?: string,
+  limit: number = 20,
+  offset: number = 0
+): Promise<{ requests: SafeVerificationRequest[]; total: number }> {
+  let whereClause = "";
+  const params: any[] = [];
+
+  if (status && status !== "all") {
+    whereClause = "WHERE vr.status = $1";
+    params.push(status);
+  }
+
+  const countSql = `SELECT COUNT(*) AS total FROM verification_requests vr ${whereClause};`;
+  const countResult = await query<{ total: string }>(countSql, params);
+  const total = parseInt(countResult.rows[0]?.total || "0", 10);
+
+  const dataParams = [...params, limit, offset];
+  const limitParamIdx = params.length + 1;
+  const offsetParamIdx = params.length + 2;
+
+  const dataSql = `
+    SELECT
+      vr.id,
+      vr.user_id,
+      vr.verification_type,
+      vr.nid_number_encrypted,
+      vr.nid_front_photo_url,
+      vr.nid_back_photo_url,
+      vr.full_name,
+      vr.date_of_birth,
+      vr.status,
+      vr.reviewed_by,
+      vr.reviewed_at,
+      vr.admin_notes,
+      vr.created_at,
+      vr.updated_at,
+      u.email AS user_email,
+      u.name AS user_name,
+      u.role AS user_role
+    FROM verification_requests vr
+    JOIN users u ON u.id = vr.user_id
+    ${whereClause}
+    ORDER BY vr.created_at DESC
+    LIMIT $${limitParamIdx} OFFSET $${offsetParamIdx};
+  `;
+
+  const result = await query<any>(dataSql, dataParams);
+
+  const requests: SafeVerificationRequest[] = result.rows.map((row) => {
+    let maskedNid: string | null = null;
+    if (row.nid_number_encrypted) {
+      try {
+        const decrypted = decryptField(row.nid_number_encrypted);
+        maskedNid = maskNidNumber(decrypted);
+      } catch {
+        maskedNid = "************";
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { nid_number_encrypted, ...safeRow } = row;
+    return {
+      ...safeRow,
+      nid_number_masked: maskedNid,
+    };
+  });
+
+  return { requests, total };
+}
+
+/**
+ * Updates a verification request review outcome.
+ */
+export async function updateVerificationRequest(
+  id: string,
+  params: {
+    status: "verified" | "rejected";
+    reviewedBy: string;
+    adminNotes?: string | null;
+    reviewedAt?: Date;
+  }
+): Promise<DbVerificationRequest | null> {
+  const sql = `
+    UPDATE verification_requests
+    SET
+      status = $2,
+      reviewed_by = $3,
+      admin_notes = $4,
+      reviewed_at = COALESCE($5, NOW()),
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+
+  const result = await query<DbVerificationRequest>(sql, [
+    id,
+    params.status,
+    params.reviewedBy,
+    params.adminNotes || null,
+    params.reviewedAt || new Date(),
+  ]);
+
+  return result.rows[0] || null;
 }

@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { findUserById } from "@/server/db/repositories/repositories.user";
 import {
   searchListings,
   publishListing,
@@ -17,6 +18,7 @@ import { createListingSchema } from "@/server/validators/validators.listing";
 import {
   apiBadRequest,
   apiUnauthorized,
+  apiForbidden,
   apiValidationError,
   apiInternalError,
 } from "@/server/lib/lib.response";
@@ -70,6 +72,14 @@ export async function POST(req: NextRequest) {
     const authUser = await authenticateRequest(req);
     if (!authUser) {
       return apiUnauthorized("Authentication required to publish a property listing");
+    }
+
+    // 2. Enforce NID verification requirement for listing creation
+    const user = await findUserById(authUser.userId);
+    if (!user?.nid_verified) {
+      return apiForbidden(
+        "National ID (NID) verification is required to create property listings. Please submit your NID for verification first."
+      );
     }
 
     // 2. Parse and validate JSON body

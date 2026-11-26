@@ -4,7 +4,7 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 
 ## 1. Functional requirements
 
-### FR-01: Authentication, roles and profiles
+### FR-01: Authentication, roles, profiles, and verification
 
 -   Register and log in with email + password (phone OTP is an OWNER
     DECISION; no SMS provider is assumed).
@@ -12,9 +12,16 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 -   JWT sessions with expiry; refresh strategy documented.
 -   Profile fields seen in the mockup: name, role, phone, email, current
     address, landlord/community link, "Verified" badge.
--   "Verified" status is set only by an approved method (**OWNER
-    DECISION**: manual admin review of uploaded ID, or a provider). Do not
-    fake verification.
+-   **Email Verification (Mandatory Application Access Gate)**:
+    - Upon registration, an email verification token or secure OTP is dispatched to the user's email address via SMTP.
+    - New accounts start in unverified status (`email_verified = false`).
+    - **Gate**: Only users with verified email (`email_verified = true`) can use the application. Any attempt by an unverified user to access authenticated application features is rejected with `403 Forbidden` (`EMAIL_VERIFICATION_REQUIRED`).
+    - Dedicated verification endpoints: `POST /api/v1/auth/verify-email` and `POST /api/v1/auth/resend-verification` (rate-limited).
+-   **National Identity (NID) Verification (Mandatory Marketplace Gate)**:
+    - User submits Bangladeshi National Identity Card details: NID number, full legal name, date of birth, and front/back photos of the NID card (`POST /api/v1/auth/verify-nid`).
+    - Lifecycle states: `none` (unsubmitted), `pending` (submitted, awaiting admin review), `verified` (approved by admin), `rejected` (rejected with feedback).
+    - Security & Privacy: NID number is encrypted at rest (AES-256 / `pgcrypto`). NID document photos are stored off-chain in private storage, accessible only to authorized administrators via short-lived signed URLs. **Zero NID data is placed on-chain (Hard Rule 2)**.
+    - Status check endpoint: `GET /api/v1/auth/verification-status`.
 -   Onboarding shows the mandatory disclaimer; acceptance is stored with
     timestamp and version.
 
@@ -24,10 +31,11 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
     address, type (Flat / Room / Duplex / Sublet), bedrooms, bathrooms,
     sqft, monthly rent, deposit, amenities (Lift, Parking, Generator,
     Gas supply, Furnished), available-from date, photos, terms.
+-   **NID Verification Gate for Landlords**: Only NID-verified landlords (`nid_verified = true` and `nid_verification_status = 'verified'`) can create, publish, edit, or activate listings (`POST /api/v1/listings`). Unverified landlords are blocked with `403 Forbidden` (`NID_VERIFICATION_REQUIRED`).
 -   Tenants may also post **tenant requests** (desired area, budget,
-    type, move-in date).
+    type, move-in date); posting requests requires NID-verified status.
 -   "Verified" listing badge requires an admin-approved process
-    (**OWNER DECISION** on criteria).
+    (confirms landlord NID and property ownership/authority).
 -   Photos are validated (type, size), stored off-chain and hashed.
 
 ### FR-03: Search and applications
@@ -38,8 +46,8 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
     verified only), sort (newest, rent low→high, high→low) and
     pagination, matching the Listings mockup.
 -   Save/unsave listings (heart icon).
--   Tenants apply to a listing; landlords view applicants, shortlist,
-    accept or decline; status changes notify both sides.
+-   **NID Verification Gate for Tenants**: Only NID-verified tenants (`nid_verified = true`) can apply to listings or take rent (`POST /api/v1/listings/:id/apply`). Unverified tenants are blocked with `403 Forbidden` (`NID_VERIFICATION_REQUIRED`).
+-   Landlords view applicants, shortlist, accept or decline; status changes notify both sides.
 -   Accepting an applicant can start an agreement draft pre-filled with
     both parties and the property.
 
@@ -47,6 +55,7 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 
 -   Six-section form per the Agreement mockup: Parties, Property, Term
     and rent, Rent increment, Utilities and house rules, Conditions.
+-   **NID Verification Gate for Tenancy Agreements**: Both landlord and tenant MUST have verified NID status (`nid_verified = true`) to initiate (`POST /api/v1/agreements`), modify, confirm, or digitally sign an agreement.
 -   Live summary card (rent, deposit, term, rent increase, notice,
     condition count) and a plain-language rent-increment preview.
 -   Autosave draft; both parties can view; edits by either party reset
@@ -155,8 +164,8 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 
 ### FR-15: Admin
 
--   User and listing moderation, verification review, template
-    management (versioned), audit log view, AI job log view.
+-   User and listing moderation, NID verification review queue (`GET /api/v1/admin/verifications`, `POST /api/v1/admin/verifications/:id/review`), template
+    management (versioned), audit log view, background job monitoring.
 
 ### FR-16: Community (in scope, built last)
 
@@ -221,3 +230,7 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
 12. All user-facing AI content is labelled as an AI suggestion.
 13. Onboarding disclaimer must be accepted before using the platform.
 14. All tests in `13-TESTING.md` pass.
+15. Unverified email users cannot access authenticated application features; unauthorized requests return HTTP 403 Forbidden (`EMAIL_VERIFICATION_REQUIRED`).
+16. Unverified NID landlords cannot create, edit, or publish property listings; listing submission returns HTTP 403 Forbidden (`NID_VERIFICATION_REQUIRED`).
+17. Unverified NID tenants cannot submit rental applications or participate in rental agreements; application or draft initiation returns HTTP 403 Forbidden (`NID_VERIFICATION_REQUIRED`).
+18. Personal NID numbers, document photographs, and identity verification notes are stored encrypted off-chain and strictly excluded from blockchain transactions, calldata, and events (Hard Rule 2).

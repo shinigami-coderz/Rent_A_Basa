@@ -7,6 +7,8 @@
 
 import "./tests.lib.security.test";
 import "./tests.validators.auth.test";
+import "./tests.validators.verification.test";
+import "./tests.services.verification.test";
 import "./tests.services.upload.test";
 import "./tests.validators.listing.test";
 import "./tests.repositories.listing.test";

@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { findUserById } from "@/server/db/repositories/repositories.user";
 import { signAgreementOnline } from "@/server/services/services.agreement";
 import { z } from "zod";
 import {
@@ -34,6 +35,14 @@ export async function POST(
     const authUser = await authenticateRequest(req);
     if (!authUser) {
       return apiUnauthorized("Authentication required to sign agreement");
+    }
+
+    // Enforce NID verification for signer
+    const signer = await findUserById(authUser.userId);
+    if (!signer?.nid_verified) {
+      return apiForbidden(
+        "You must complete National ID (NID) verification before signing a digital tenancy agreement."
+      );
     }
 
     const { id } = await params;
