@@ -32,6 +32,7 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `docs/SECURITY-AUDIT-REPORT.md`: Conducted exhaustive defense-in-depth source code security audit of backend REST API and blockchain smart contracts per `.agents/skills/security-audit/SKILL.md`. Verified 100% compliance with Hard Rules 1–11, confirmed 0 critical/high findings, documented 5 medium, 1 low, and 1 informational findings with source traces, impact analyses, and concrete code remediations.
 - `docs/BLOCKCHAIN-AND-BACKEND-FAQ.md`: Authored comprehensive technical Q&A reference guide documenting all smart contract parameters, lifecycle states, offline payment duplicate protection, trust metrics, Next.js backend architecture, network comparison (Hardhat vs. Ganache vs. Sepolia), and the platform gasless relayer / non-custodial wallet model.
 
 - `docs/FRONTEND-INTEGRATION-GUIDE.md`: Authored exhaustive frontend developer handover guide and complete REST API catalog covering all 51 Next.js route handlers, cookie-based session authentication, mandatory email & NID verification gates, ImageKit direct upload workflows, gasless EIP-191 personal signing TypeScript snippets, Hard Rule 9 UI badge styles, and standard error responses.
