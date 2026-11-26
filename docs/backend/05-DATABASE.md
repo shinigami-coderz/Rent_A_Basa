@@ -11,12 +11,22 @@ may refine names but must keep the semantics.
 
 ```sql
 users(id, email unique, phone, password_hash, role enum('tenant','landlord','admin'),
-      full_name, locale enum('bn','en') default 'en', verified_status enum('none','pending','verified','rejected'),
+      full_name, locale enum('bn','en') default 'en',
+      email_verified bool default false, email_verified_at timestamptz,
+      email_verification_token varchar(255), email_verification_expires_at timestamptz,
+      nid_number_encrypted bytea, nid_front_photo_url text, nid_back_photo_url text,
+      nid_verified bool default false, nid_verified_at timestamptz,
+      nid_verification_status enum('none','pending','verified','rejected') default 'none',
+      nid_rejection_reason text,
       disclaimer_version, disclaimer_accepted_at, last_login_at, status)
 profiles(user_id pk fk, current_address, avatar_file_id, bio)
 wallets(id, user_id fk unique, address unique, encrypted_private_key bytea,
         key_version int, created_at)          -- key never leaves backend
-verification_requests(id, user_id, method, file_ids[], status, reviewed_by, reviewed_at, note)
+verification_requests(id, user_id fk, verification_type varchar(32) default 'nid',
+                      nid_number_encrypted bytea, nid_front_photo_url text, nid_back_photo_url text,
+                      status enum('pending','verified','rejected') default 'pending',
+                      reviewed_by fk, reviewed_at timestamptz, admin_notes text,
+                      created_at, updated_at)
 ```
 
 ## 2. Marketplace

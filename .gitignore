@@ -1,8 +1,13 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# ==============================================================================
+# Rent_A_Basa - Master Git Ignore Configuration
+# ==============================================================================
 
-# dependencies
-/node_modules
-/.pnp
+# ------------------------------------------------------------------------------
+# 1. Dependencies (Root and Sub-packages)
+# ------------------------------------------------------------------------------
+node_modules/
+*/node_modules/
+.pnp
 .pnp.*
 .yarn/*
 !.yarn/patches
@@ -10,33 +15,72 @@
 !.yarn/releases
 !.yarn/versions
 
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+# ------------------------------------------------------------------------------
+# 2. Environment Variables & Secrets (Hard Rule 7: Never commit secrets)
+# ------------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+!**/.env.example
 *.pem
+*.key
 
-# debug
+# ------------------------------------------------------------------------------
+# 3. Next.js & Web Builds
+# ------------------------------------------------------------------------------
+.next/
+out/
+build/
+dist/
+.vercel/
+
+# ------------------------------------------------------------------------------
+# 4. Hardhat & Smart Contracts Build Outputs
+# ------------------------------------------------------------------------------
+contracts/artifacts/
+contracts/cache/
+contracts/typechain/
+contracts/typechain-types/
+contracts/dist/
+contracts/coverage/
+contracts/coverage.json
+contracts/ignition/deployments/
+.solidity-coverage/
+# Preserve exported contract ABIs consumed by the Next.js backend
+!src/server/blockchain/artifacts/**
+
+# ------------------------------------------------------------------------------
+# 5. TypeScript & Compiler Cache
+# ------------------------------------------------------------------------------
+*.tsbuildinfo
+next-env.d.ts
+
+# ------------------------------------------------------------------------------
+# 6. Logs & Debugging
+# ------------------------------------------------------------------------------
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
+*.log
 
-# env files
-.env*
-!.env.example
+# ------------------------------------------------------------------------------
+# 7. Operating System & IDE Files
+# ------------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
 
-# vercel
-.vercel
+# Remix IDE Desktop runtime & cache
+.deps/
+*/.deps/
+.states/
+*/.states/
+.workspaces/
+*/.workspaces/
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts

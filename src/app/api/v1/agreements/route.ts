@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { findUserById } from "@/server/db/repositories/repositories.user";
 import {
   initiateAgreementDraft,
   listUserAgreements,
@@ -75,12 +76,27 @@ export async function POST(req: NextRequest) {
       return apiValidationError(validationResult.error, "Invalid agreement draft terms");
     }
 
-    // 3. Extract client IP and User-Agent for audit log tracking
+    // 3. Enforce NID verification for both contracting parties
+    const landlord = await findUserById(validationResult.data.landlordId);
+    if (!landlord?.nid_verified) {
+      return apiForbidden(
+        "Landlord must complete National ID (NID) verification before creating a tenancy agreement."
+      );
+    }
+
+    const tenant = await findUserById(validationResult.data.tenantId);
+    if (!tenant?.nid_verified) {
+      return apiForbidden(
+        "Tenant must complete National ID (NID) verification before entering into a tenancy agreement."
+      );
+    }
+
+    // 4. Extract client IP and User-Agent for audit log tracking
     const forwardedFor = req.headers.get("x-forwarded-for");
     const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
     const userAgent = req.headers.get("user-agent") || "unknown";
 
-    // 4. Initiate draft via domain service
+    // 5. Initiate draft via domain service
     const agreement = await initiateAgreementDraft(
       authUser.userId,
       validationResult.data,

@@ -42,7 +42,7 @@ Tracker described in this documentation.
 | D1  | Hosting target and domain                                                                              | Local Docker Compose only until chosen                                         |
 | D2  | Blockchain network (local Hardhat / public testnet / private chain) and relayer funding                | Local Hardhat for dev; private chain for demo                                  |
 | D3  | AI provider (Gemini vs OpenAI) and budget                                                              | Adapter with one provider selected after Phase 1 verification                  |
-| D4  | "Verified" meaning for users and listings, and the method                                              | Manual admin review; label "Verified by Rent_A_Basa admin" with criteria shown |
+| D4  | "Verified" meaning for users and listings, and the method                                              | Answered by Owner: Two-tier verification — (1) Email Verification required for app access; (2) NID Verification required for listing and renting. NID verified via document upload + admin review queue. |
 | D5  | Login method (email only vs phone OTP) and SMS provider                                                | Email + password                                                               |
 | D6  | Payment recording methods and whether any gateway is ever integrated                                   | Record-only; no gateway                                                        |
 | D7  | Community module timing (it is designed and in scope)                                                  | Build in Phase 8, after the core flow                                          |
@@ -90,13 +90,14 @@ run on a fresh DB and are safe to re-run; CI green.
 
 ## Phase 3 --- Identity and marketplace
 
-Tasks: auth + RBAC + onboarding disclaimer; profiles; listings CRUD with
-photos; search/filter/sort/pagination; saved listings; tenant requests;
-applications and shortlisting; Landing, Listings and Profile screens
-from mockups.
+Tasks: auth + RBAC + onboarding disclaimer; email verification gate (mandatory for app access);
+NID verification workflow and admin review queue (mandatory for listing and renting);
+profiles; listings CRUD with photos; search/filter/sort/pagination; saved listings; tenant requests;
+applications and shortlisting; Landing, Listings and Profile screens from mockups.
 
-Exit criteria: role-based tests pass; listings screen matches the
-mockup layout at desktop and 360 px width; uploads validated.
+Exit criteria: role-based tests pass; email verification blocks unverified users from protected routes;
+NID verification blocks unverified landlords from listing and unverified tenants from renting;
+listings screen matches the mockup layout at desktop and 360 px width; uploads validated.
 
 ## Phase 4 --- Agreements and AI extraction
 
