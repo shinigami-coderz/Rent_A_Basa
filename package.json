@@ -12,7 +12,8 @@
     "contracts:compile": "npm run compile --prefix contracts",
     "contracts:test": "npm run test --prefix contracts",
     "contracts:coverage": "npm run coverage --prefix contracts",
-    "contracts:export": "npm run export-artifacts --prefix contracts"
+    "contracts:export": "npm run export-artifacts --prefix contracts",
+    "contracts:deploy:local": "npm run deploy:local --prefix contracts"
   },
   "dependencies": {
     "@types/pdfkit": "^0.17.7",

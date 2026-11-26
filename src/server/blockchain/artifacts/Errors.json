@@ -75,6 +75,16 @@
     },
     {
       "inputs": [],
+      "name": "InvalidAgreementOrParties",
+      "type": "error"
+    },
+    {
+      "inputs": [],
+      "name": "InvalidAmountZero",
+      "type": "error"
+    },
+    {
+      "inputs": [],
       "name": "InvalidHash",
       "type": "error"
     },
@@ -157,11 +167,93 @@
       "inputs": [
         {
           "internalType": "bytes32",
+          "name": "paymentId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "PaymentAlreadyExists",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
           "name": "paymentHash",
           "type": "bytes32"
         }
       ],
       "name": "PaymentAlreadyRecorded",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "paymentId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "PaymentNotFound",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "paymentId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "PaymentNotPendingConfirmation",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "agreementId",
+          "type": "bytes32"
+        },
+        {
+          "internalType": "uint32",
+          "name": "periodMonthYear",
+          "type": "uint32"
+        }
+      ],
+      "name": "RentAlreadyRecordedForPeriod",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "reviewId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "ReviewAlreadyExists",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "reviewId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "ReviewAlreadyRevoked",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "bytes32",
+          "name": "reviewId",
+          "type": "bytes32"
+        }
+      ],
+      "name": "ReviewNotFound",
       "type": "error"
     },
     {
@@ -211,6 +303,39 @@
       "inputs": [
         {
           "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "UnauthorizedConfirmParty",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "caller",
+          "type": "address"
+        }
+      ],
+      "name": "UnauthorizedDisputeParty",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "reviewer",
+          "type": "address"
+        }
+      ],
+      "name": "UnauthorizedReviewer",
+      "type": "error"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
           "name": "signer",
           "type": "address"
         }
@@ -224,6 +349,6 @@
       "type": "error"
     }
   ],
-  "bytecode": "0x6080806040523460175760399081601c823930815050f35b5f80fdfe5f80fdfea2646970667358221220eff53508ac7e5da6c727c9a29b550f2999075e487ec6ac5118f62579e693e64264736f6c63430008180033",
-  "deployedBytecode": "0x5f80fdfea2646970667358221220eff53508ac7e5da6c727c9a29b550f2999075e487ec6ac5118f62579e693e64264736f6c63430008180033"
+  "bytecode": "0x6080806040523460175760399081601c823930815050f35b5f80fdfe5f80fdfea26469706673582212203a7e6d5bfd7b064b18c4027de9a24515226235bac62be0fdfe6d7d967f2444bc64736f6c63430008180033",
+  "deployedBytecode": "0x5f80fdfea26469706673582212203a7e6d5bfd7b064b18c4027de9a24515226235bac62be0fdfe6d7d967f2444bc64736f6c63430008180033"
 }

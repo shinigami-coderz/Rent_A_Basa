@@ -6,6 +6,7 @@ typechain-types/
 dist/
 coverage/
 coverage.json
+ignition/deployments/
 .solidity-coverage/
 .env
 .env.*

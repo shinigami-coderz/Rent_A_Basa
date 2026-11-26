@@ -44,6 +44,7 @@ contracts/typechain-types/
 contracts/dist/
 contracts/coverage/
 contracts/coverage.json
+contracts/ignition/deployments/
 .solidity-coverage/
 # Preserve exported contract ABIs consumed by the Next.js backend
 !src/server/blockchain/artifacts/**

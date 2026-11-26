@@ -56,11 +56,55 @@ library Types {
      * @notice Off-chain payment record type categories
      */
     enum PaymentType {
-        Rent,        // Monthly rent payment
-        Deposit,     // Advance security deposit
-        Refund,      // Deposit refund after settlement
-        Utility,     // Utility bill reimbursement
-        Maintenance  // Tenant maintenance compensation
+        Rent,            // 0: Monthly rent payment record
+        Deposit,         // 1: Advance security deposit record
+        DepositRefund,   // 2: Deposit refund after settlement
+        Utility,         // 3: Utility bill reimbursement
+        DeductionSettled // 4: Deposit deduction agreed and retained by landlord
+    }
+
+    /**
+     * @notice Lifecycle status of a recorded payment entry
+     */
+    enum PaymentStatus {
+        Recorded,  // 0: Submitted by one party, pending counterparty confirmation
+        Confirmed, // 1: Formally acknowledged / confirmed by counterparty
+        Disputed   // 2: Flagged as invalid / unreceived by counterparty
+    }
+
+    /**
+     * @notice Complete on-chain record of an off-chain financial payment receipt.
+     * ZERO money movement: strictly records off-chain transactions (Hard Rule 1).
+     * ZERO PII: strictly hashes, timestamps, amounts in Paisa, and addresses (Hard Rule 2).
+     */
+    struct PaymentEntry {
+        bytes32 paymentId;
+        bytes32 agreementId;
+        PaymentType recordType;
+        uint32 periodMonthYear;     // YYYYMM format (e.g. 202611; 0 for deposit)
+        uint256 amountBdt;          // Amount in Paisa / BDT
+        address payerWallet;
+        address payeeWallet;
+        bytes32 receiptSlipHash;
+        PaymentStatus status;
+        address recordedBy;
+        uint64 recordedAt;
+        uint64 confirmedAt;
+        uint64 disputedAt;
+    }
+
+    /**
+     * @notice Parameter struct for recording a payment to prevent stack depth issues
+     */
+    struct RecordPaymentParams {
+        bytes32 paymentId;
+        bytes32 agreementId;
+        PaymentType recordType;
+        uint32 periodMonthYear;
+        uint256 amountBdt;
+        address payerWallet;
+        address payeeWallet;
+        bytes32 receiptSlipHash;
     }
 
     /**
@@ -69,5 +113,20 @@ library Types {
     enum ReviewRole {
         TenantReviewingLandlord,
         LandlordReviewingTenant
+    }
+
+    /**
+     * @notice Immutable on-chain tenancy review entry.
+     * ZERO personal data: strictly hashes, addresses, and numeric rating 1..5 (Hard Rule 2).
+     */
+    struct ReviewEntry {
+        bytes32 reviewId;
+        bytes32 agreementId;
+        address reviewerWallet;
+        address targetWallet;
+        uint8 rating;
+        bytes32 reviewContentHash;
+        uint64 createdAt;
+        bool isRevoked;
     }
 }

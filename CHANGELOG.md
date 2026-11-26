@@ -27,6 +27,32 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `contracts/ignition/modules/RentABasaModule.ts`: Implemented Phase BC-5 (Hardhat Ignition Deployment Modules & Scripting). Built declarative Hardhat Ignition deployment module deploying and parameter-wiring `AgreementRecord`, `PaymentRecord`, and `TenancyReview` in strict dependency order with customizable relayer account overrides.
+- `contracts/scripts/deploy-local.ts`: Added automated deployment script with Hard Rule 3 defense-in-depth chainId validation, cross-contract linkage health-checks, and synchronized address manifest generation (`contracts/deployed-addresses.json` and `src/server/blockchain/contracts.json`).
+- `contracts/scripts/signatures.ts` & `src/server/blockchain/signatures.ts`: Added cryptographic digest builders and ECDSA signing utilities for gasless agreement signing, termination, dispute resolution, payment confirmation, payment dispute, and review submission, establishing full parity with on-chain OpenZeppelin `MessageHashUtils` and `ECDSA.recover`.
+- `contracts/test/IgnitionDeployment.test.ts`: Added comprehensive test suite covering declarative Ignition deployment, custom parameter overrides, deployment script execution, and cryptographic signature recovery parity (9/9 tests passing; total workspace test suite now 88/88 passing).
+- `package.json` & `contracts/package.json`: Added convenience scripts `deploy:local`, `deploy:ignition`, and root `contracts:deploy:local`.
+- `contracts/contracts/TenancyReview.sol` & `contracts/contracts/interfaces/ITenancyReview.sol`: Implemented Phase BC-4 (Tenancy Review Contract Implementation). Created the immutable on-chain tenancy reputation anchor enforcing:
+  - Hard Rule 1: Zero money movement (no `payable` methods, direct ether transfers strictly revert).
+  - Hard Rule 2: Zero personal data on-chain (entries store strictly `rating` 1..5, `reviewContentHash`, pseudonymous addresses, and timestamps).
+  - Concluded tenancy cross-check: reviews are strictly permitted for tenancies in `Ended` or `Terminated` status via `IAgreementRecord(agreementContract).getAgreement(agreementId)`.
+  - Verified party authorization: only verified signatories of the tenancy (tenant or landlord) can review the counterparty.
+  - Single review per party per agreement: prevents duplicate or spam review submissions for the same tenancy.
+  - Gasless meta-transaction relaying: supports ECDSA signature submission (`submitReviewWithSignature`) via platform relayer.
+  - Administrative revocation & trust scoring: owner can flag defamatory/extortive reviews via `revokeReview(reviewId, reasonHash)`. On-chain `calculateTrustScore(targetUser)` automatically excludes revoked entries.
+- `contracts/test/TenancyReview.test.ts`: Added comprehensive Hardhat test suite covering initialization, admin address updates, precondition validations (ratings bounds, unended tenancies, unauthorized reviewers), direct & gasless reviews on Ended and Terminated agreements, duplicate prevention, administrative revocation, on-chain trust score aggregation, and Hard Rule 1 & 2 compliance. 25/25 tests passing with 100% statement, branch, function, and line coverage.
+- `docs/contract-reviews/TenancyReview-v1.0.0.md`: Executed mandatory `contract-template-review` checklist confirming record-only witness behavior, zero value handling, zero PII, and anti-collusion validation.
+- `src/server/blockchain/artifacts/TenancyReview.json` & `ITenancyReview.json`: Synced latest compiled ABIs to Next.js server workspace.
+- `contracts/contracts/PaymentRecord.sol` & `contracts/contracts/interfaces/IPaymentRecord.sol`: Implemented Phase BC-3 (Payment Record Contract Implementation). Created the immutable on-chain ledger of offline rental and deposit payment receipts enforcing:
+  - Hard Rule 1: Zero money movement (no `payable` methods, no fund-holding, direct ether transfers strictly revert).
+  - Hard Rule 2: Zero personal data on-chain (entries store strictly `bytes32` hashes, timestamps, addresses, and BDT amounts in integer Paisa).
+  - Cross-contract verification against `AgreementRecord`: validates that referenced tenancy agreements exist and are active, and contracting parties strictly match.
+  - Idempotency & duplicate protection: unique `paymentId` registry and composite `(agreementId, periodMonthYear)` period uniqueness preventing double-recording of monthly rent.
+  - Counterparty confirmation workflow: supports both direct wallet confirmation and ECDSA gasless meta-transaction relaying via `confirmPaymentWithSignature`.
+  - Dispute workflow and automatic period unlocking: when a counterparty disputes a payment entry, the target month period lock is automatically cleared to permit corrected re-submissions.
+- `contracts/test/PaymentRecord.test.ts`: Added comprehensive Hardhat test suite covering initialization, payment recording (Rent, Deposit, DepositRefund, Utility), duplicate period prevention, counterparty direct & ECDSA signature confirmation, dispute handling, period unlocking, and Hard Rule 1 & 2 compliance. 50/50 smart contract tests passing with 97.6% statement coverage and 100% function coverage on `PaymentRecord.sol`.
+- `docs/contract-reviews/PaymentRecord-v1.0.0.md`: Executed mandatory `contract-template-review` checklist confirming record-only witness behavior, zero value handling, and zero PII.
+- `src/server/blockchain/artifacts/PaymentRecord.json` & `IPaymentRecord.json`: Synced latest compiled ABIs to Next.js server workspace.
 - `contracts/contracts/AgreementRecord.sol` & `contracts/contracts/interfaces/IAgreementRecord.sol`: Implemented Phase BC-2 (Agreement Contract Implementation). Created the immutable on-chain tenancy agreement anchor registry enforcing:
   - Strict lifecycle state transitions (`Draft` -> `Signed` -> `Active` -> `Ended` / `Terminated` / `Disputed`).
   - Dual cryptographic signature confirmation supporting both direct wallet invocation and ECDSA gasless meta-transaction relaying via `ECDSA.recover(toEthSignedMessageHash())`.

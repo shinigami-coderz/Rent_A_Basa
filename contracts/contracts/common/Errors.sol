@@ -58,8 +58,44 @@ library Errors {
     /// @dev Thrown when payment receipt identifier is already recorded
     error PaymentAlreadyRecorded(bytes32 paymentHash);
 
+    /// @dev Thrown when payment identifier is already registered
+    error PaymentAlreadyExists(bytes32 paymentId);
+
+    /// @dev Thrown when payment record cannot be found
+    error PaymentNotFound(bytes32 paymentId);
+
+    /// @dev Thrown when payment amount is zero
+    error InvalidAmountZero();
+
+    /// @dev Thrown when rent for the specified agreement and month is already recorded
+    error RentAlreadyRecordedForPeriod(bytes32 agreementId, uint32 periodMonthYear);
+
+    /// @dev Thrown when payment is not in Recorded status
+    error PaymentNotPendingConfirmation(bytes32 paymentId);
+
+    /// @dev Thrown when caller is not authorized to confirm this payment
+    error UnauthorizedConfirmParty(address caller);
+
+    /// @dev Thrown when caller is not authorized to dispute this payment
+    error UnauthorizedDisputeParty(address caller);
+
+    /// @dev Thrown when referenced agreement is invalid, inactive, or parties mismatch
+    error InvalidAgreementOrParties();
+
     /// @dev Thrown when a review for a tenancy agreement already exists
     error DuplicateReview(bytes32 agreementId);
+
+    /// @dev Thrown when reviewId is already registered
+    error ReviewAlreadyExists(bytes32 reviewId);
+
+    /// @dev Thrown when review cannot be found
+    error ReviewNotFound(bytes32 reviewId);
+
+    /// @dev Thrown when review has already been administratively revoked
+    error ReviewAlreadyRevoked(bytes32 reviewId);
+
+    /// @dev Thrown when reviewer is not a party to the agreement
+    error UnauthorizedReviewer(address reviewer);
 
     /// @dev Thrown when a review is attempted before agreement is concluded
     error TenancyNotEnded(bytes32 agreementId);
