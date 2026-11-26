@@ -42,6 +42,17 @@ statements, they must come with a legal-review source.
 -   JWT access tokens (short life) + refresh tokens (rotating, stored
     hashed, revocable) delivered via httpOnly secure cookies where
     feasible. Include role and user id only.
+-   **Email Verification Gate**: All newly registered users must verify their
+    email address via a secure token or OTP before accessing protected
+    application features. Unverified email accounts are blocked by auth middleware.
+-   **National Identity (NID) Verification Gate**: Landlords must be NID-verified
+    to list properties; tenants must be NID-verified to apply or rent. NID numbers
+    must be encrypted at rest in PostgreSQL (`BYTEA` with AES-256 / `pgcrypto`).
+    NID card photos must be stored in private storage, never exposed publicly, and
+    accessible to admins only via expiring signed URLs.
+-   **Hard Rule 2 (No Personal Data On-Chain)**: Under no circumstances may any NID
+    number, verification document, full legal name, phone, or email be included in
+    smart contract storage, events, calldata, or hashes.
 -   Re-authentication (password) for signing, deduction sign-off and
     deleting an account.
 -   RBAC middleware plus resource-level policy functions; admin actions

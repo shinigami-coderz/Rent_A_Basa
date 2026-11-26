@@ -9,6 +9,11 @@
     "lint": "eslint",
     "test": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/tests/tests.runner.ts",
     "db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts",
+    "contracts:compile": "npm run compile --prefix contracts",
+    "contracts:test": "npm run test --prefix contracts",
+    "contracts:coverage": "npm run coverage --prefix contracts",
+    "contracts:export": "npm run export-artifacts --prefix contracts",
+    "contracts:deploy:local": "npm run deploy:local --prefix contracts""db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts",
     "db:seed": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.seed.ts"
   },
   "dependencies": {
@@ -16,6 +21,7 @@
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "dotenv": "^18.0.10",
+    "ethers": "^6.17.0",
     "framer-motion": "^14.10.1",
     "imagekit": "^1.5.0",
     "jose": "^6.2.18",

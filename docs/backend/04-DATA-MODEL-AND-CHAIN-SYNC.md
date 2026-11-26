@@ -28,9 +28,41 @@ CREATE TABLE users (
     password_hash VARCHAR(255) NOT NULL,
     role VARCHAR(32) NOT NULL CHECK (role IN ('tenant', 'landlord', 'admin')),
     wallet_address VARCHAR(42) NOT NULL,
+
+    -- Email Verification (Mandatory Application Access Gate)
+    email_verified BOOLEAN DEFAULT FALSE,
+    email_verified_at TIMESTAMPTZ,
+    email_verification_token VARCHAR(255),
+    email_verification_expires_at TIMESTAMPTZ,
+
+    -- National Identity (NID) Verification (Mandatory Marketplace Gate)
     nid_number_encrypted BYTEA,
-    is_verified BOOLEAN DEFAULT FALSE,
+    nid_front_photo_url TEXT,
+    nid_back_photo_url TEXT,
+    nid_verified BOOLEAN DEFAULT FALSE,
+    nid_verified_at TIMESTAMPTZ,
+    nid_verification_status VARCHAR(20) DEFAULT 'none' CHECK (nid_verification_status IN ('none', 'pending', 'verified', 'rejected')),
+    nid_rejection_reason TEXT,
+
     disclaimer_accepted_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+```
+
+#### `verification_requests` Table
+```sql
+CREATE TABLE verification_requests (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    verification_type VARCHAR(32) NOT NULL DEFAULT 'nid',
+    nid_number_encrypted BYTEA NOT NULL,
+    nid_front_photo_url TEXT NOT NULL,
+    nid_back_photo_url TEXT NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'verified', 'rejected')),
+    reviewed_by UUID REFERENCES users(id),
+    reviewed_at TIMESTAMPTZ,
+    admin_notes TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );

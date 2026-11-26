@@ -7,6 +7,8 @@
 
 import "./tests.lib.security.test";
 import "./tests.validators.auth.test";
+import "./tests.validators.verification.test";
+import "./tests.services.verification.test";
 import "./tests.services.upload.test";
 import "./tests.validators.listing.test";
 import "./tests.repositories.listing.test";
@@ -36,4 +38,5 @@ import "./tests.lib.pdf.test";
 import "./tests.lib.response.test";
 import "./tests.validators.audit.test";
 import "./tests.repositories.audit.test";
+import "./tests.blockchain.indexer.test";
 import "./tests.e2e.flow.test";
