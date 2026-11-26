@@ -38,4 +38,5 @@ import "./tests.lib.pdf.test";
 import "./tests.lib.response.test";
 import "./tests.validators.audit.test";
 import "./tests.repositories.audit.test";
+import "./tests.blockchain.indexer.test";
 import "./tests.e2e.flow.test";

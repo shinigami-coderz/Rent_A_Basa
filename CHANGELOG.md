@@ -27,6 +27,14 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/blockchain/`: Implemented Phase BC-6 (Next.js Event Indexer & Backend Blockchain Integration). Connected the off-chain PostgreSQL backend with on-chain smart contracts:
+  - Database schema (`migrations.010_blockchain_sync_schema.sql`): Created `chain_sync_cursor` for persistent block indexing cursors and `chain_events` for idempotent event ingestion (`ON CONFLICT (tx_hash, log_index) DO NOTHING`). Added `chain_tx_hash`, `chain_block_number`, and `chain_status` to `agreements`, `payments`, and `reviews`.
+  - Client & Contract Loader (`client.ts`): Enforces Hard Rule 3 runtime mainnet denial guard, connects JSON-RPC providers, loads contract ABIs and deployment manifests, and provides typed contract instances.
+  - Relayer Service (`services.relayer.ts`): Implemented gasless transaction broadcasting on behalf of users via platform relayer for agreement creation, dual signing, early termination, payment recording/confirmation/dispute, and review submission/revocation.
+  - Event Indexer & Hash Reconciliation (`services.indexer.ts`): Built event listener querying `eth_getLogs` with confirmation depth buffers (0 blocks for local development, 3 blocks for Sepolia) and enforcing Hard Rule 9 honest status reporting ('verified' on cryptographic match, 'mismatch' on discrepancy).
+  - Test Suite (`tests.blockchain.indexer.test.ts`): Added comprehensive integration test suite for indexer, relayer, cursor persistence, idempotent ingestion, and mismatch detection (149/149 tests passing across all 45 backend test suites).
+- `docs/reports/phase-bc-6.md`: Produced Phase BC-6 implementation report and updated `docs/reports/INDEX.md`.
+- `docs/reports/`: Created dedicated phase reports directory storing all 17 individual historical phase implementation reports (`phase-be-1.md` through `phase-bc-5.md`) along with a master `INDEX.md` catalog per `.agents/skills/phase-report/SKILL.md` guidelines.
 - `contracts/ignition/modules/RentABasaModule.ts`: Implemented Phase BC-5 (Hardhat Ignition Deployment Modules & Scripting). Built declarative Hardhat Ignition deployment module deploying and parameter-wiring `AgreementRecord`, `PaymentRecord`, and `TenancyReview` in strict dependency order with customizable relayer account overrides.
 - `contracts/scripts/deploy-local.ts`: Added automated deployment script with Hard Rule 3 defense-in-depth chainId validation, cross-contract linkage health-checks, and synchronized address manifest generation (`contracts/deployed-addresses.json` and `src/server/blockchain/contracts.json`).
 - `contracts/scripts/signatures.ts` & `src/server/blockchain/signatures.ts`: Added cryptographic digest builders and ECDSA signing utilities for gasless agreement signing, termination, dispute resolution, payment confirmation, payment dispute, and review submission, establishing full parity with on-chain OpenZeppelin `MessageHashUtils` and `ECDSA.recover`.
