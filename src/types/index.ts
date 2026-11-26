@@ -104,6 +104,7 @@ export interface RentalAgreementState {
   }[];
 
   // Status & Lock
+  agreementId?: string;
   isAcknowledged: boolean;
   landlordSigned: boolean;
   tenantSigned: boolean;

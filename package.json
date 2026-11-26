@@ -13,7 +13,8 @@
     "contracts:test": "npm run test --prefix contracts",
     "contracts:coverage": "npm run coverage --prefix contracts",
     "contracts:export": "npm run export-artifacts --prefix contracts",
-    "contracts:deploy:local": "npm run deploy:local --prefix contracts"
+    "contracts:deploy:local": "npm run deploy:local --prefix contracts""db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts",
+    "db:seed": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.seed.ts"
   },
   "dependencies": {
     "@types/pdfkit": "^0.17.7",
@@ -22,7 +23,7 @@
     "dotenv": "^18.0.10",
     "ethers": "^6.17.0",
     "framer-motion": "^14.10.1",
-    "imagekit": "^6.0.0",
+    "imagekit": "^1.5.0",
     "jose": "^6.2.18",
     "lucide-react": "^1.70.0",
     "next": "16.4.5",
@@ -36,7 +37,7 @@
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
     "@types/bcryptjs": "^2.4.6",
-    "@types/node": "^20",
+    "@types/node": "^22",
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",

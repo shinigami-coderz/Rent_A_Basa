@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
-import { Mail, Lock, Eye, EyeOff, ArrowRight, UserCheck, CheckCircle2 } from "lucide-react";
+import { Mail, Lock, Eye, EyeOff, ArrowRight, CheckCircle2 } from "lucide-react";
+import { authService } from "@/services/authService";
+import { ApiError } from "@/lib/apiClient";
+import { resolveSafeNextPath, buildAuthSwitchHref } from "@/lib/safeRedirect";
 
 export function LoginForm() {
   const router = useRouter();
@@ -14,57 +17,43 @@ export function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [signupHref, setSignupHref] = useState("/signup");
 
-  const handleQuickFill = (role: "tenant" | "landlord") => {
-    if (role === "tenant") {
-      setEmail("rafiq@example.com");
-      setPassword("tenantPass123!");
-    } else {
-      setEmail("karim@example.com");
-      setPassword("landlordPass123!");
-    }
-  };
+  useEffect(() => {
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    setSignupHref(buildAuthSwitchHref("/signup", nextParam));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) return;
 
+    setErrorMessage("");
     setIsLoading(true);
-    // Simulate authentication delay
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setIsLoading(false);
-    setSuccess(true);
-
-    setTimeout(() => {
-      router.push("/profile");
-    }, 400);
+    try {
+      await authService.login({ email, password });
+      setSuccess(true);
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      router.push(resolveSafeNextPath(nextParam));
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrorMessage(error.message);
+      } else if (error instanceof Error) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage("Sign in failed. Please check your credentials.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-left">
-      {/* Demo Credentials Quick-Fill Chips */}
-      <div className="bg-[#f6f3ec] rounded-2xl p-3 border border-[#efeadd] mb-1">
-        <div className="text-[11px] font-semibold text-[#52625c] uppercase tracking-wider mb-2 flex items-center gap-1.5">
-          <UserCheck className="w-3.5 h-3.5 text-[#0e6b57]" />
-          <span>Quick Demo Logins</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => handleQuickFill("tenant")}
-            className="flex-1 text-xs font-semibold py-1.5 px-3 rounded-lg bg-white border border-[#e1dbc9] hover:border-[#0e6b57] text-[#14231f] transition-all cursor-pointer truncate shadow-2xs"
-          >
-            Tenant (Rafiq)
-          </button>
-          <button
-            type="button"
-            onClick={() => handleQuickFill("landlord")}
-            className="flex-1 text-xs font-semibold py-1.5 px-3 rounded-lg bg-white border border-[#e1dbc9] hover:border-[#0e6b57] text-[#14231f] transition-all cursor-pointer truncate shadow-2xs"
-          >
-            Landlord (Mr. Karim)
-          </button>
-        </div>
-      </div>
 
       {/* Email Input */}
       <div>
@@ -143,6 +132,13 @@ export function LoginForm() {
         </label>
       </div>
 
+      {/* Error Message */}
+      {errorMessage && (
+        <div className="text-xs text-[#9b3a1e] bg-[#fbe3da] p-3 rounded-xl">
+          {errorMessage}
+        </div>
+      )}
+
       {/* Submit Button */}
       <motion.button
         type="submit"
@@ -170,7 +166,7 @@ export function LoginForm() {
       <div className="text-center pt-4 border-t border-[#efeadd] text-xs text-[#52625c]">
         Don’t have an account?{" "}
         <Link
-          href="/signup"
+          href={signupHref}
           className="font-semibold text-[#0e6b57] hover:underline"
         >
           Create account

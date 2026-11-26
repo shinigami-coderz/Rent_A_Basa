@@ -2,10 +2,11 @@
 
 import { useState, Suspense } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Menu, X } from "lucide-react";
+import { authService } from "@/services/authService";
 
 interface NavbarProps {
 	authAction?: "signIn" | "signOut";
@@ -17,7 +18,28 @@ function NavbarContent({
 	primaryAction,
 }: NavbarProps) {
 	const pathname = usePathname();
+	const router = useRouter();
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	const [signOutError, setSignOutError] = useState<string | null>(null);
+	const [signingOut, setSigningOut] = useState(false);
+
+	const handleSignOut = async () => {
+		setSignOutError(null);
+		setSigningOut(true);
+		try {
+			await authService.logout();
+			setMobileMenuOpen(false);
+			router.push("/login");
+		} catch (error) {
+			setSignOutError(
+				error instanceof Error
+					? error.message
+					: "Could not sign out. Please try again."
+			);
+		} finally {
+			setSigningOut(false);
+		}
+	};
 
 	const isHomeActive = pathname === "/";
 	const isListingsActive = pathname?.startsWith("/listings");
@@ -107,15 +129,16 @@ function NavbarContent({
 							</Button>
 						</Link>
 					) : actionType === "signOut" ? (
-						<Link href="/login">
-							<Button
-								variant="dark"
-								size="default"
-								className="px-5 py-2.5 h-11 text-sm font-medium"
-							>
-								Sign out
-							</Button>
-						</Link>
+						<Button
+							type="button"
+							onClick={handleSignOut}
+							disabled={signingOut}
+							variant="dark"
+							size="default"
+							className="px-5 py-2.5 h-11 text-sm font-medium cursor-pointer disabled:opacity-60"
+						>
+							{signingOut ? "Signing out..." : "Sign out"}
+						</Button>
 					) : (
 						<Link href="/login">
 							<Button
@@ -143,6 +166,21 @@ function NavbarContent({
 					)}
 				</button>
 			</div>
+
+			{/* Sign out error banner */}
+			{signOutError && (
+				<div className="bg-[#fbe3da] text-[#9b3a1e] text-xs px-6 py-2 flex items-center justify-center gap-3">
+					<span>{signOutError}</span>
+					<button
+						type="button"
+						onClick={handleSignOut}
+						disabled={signingOut}
+						className="font-semibold underline cursor-pointer"
+					>
+						Retry
+					</button>
+				</div>
+			)}
 
 			{/* Mobile Dropdown Menu */}
 			<AnimatePresence>
@@ -225,19 +263,16 @@ function NavbarContent({
 									</Button>
 								</Link>
 							) : actionType === "signOut" ? (
-								<Link
-									href="/login"
-									onClick={() => setMobileMenuOpen(false)}
-									className="block w-full"
+								<Button
+									type="button"
+									onClick={handleSignOut}
+									disabled={signingOut}
+									variant="dark"
+									size="default"
+									className="w-full py-2.5 h-11 text-sm font-medium rounded-full cursor-pointer disabled:opacity-60"
 								>
-									<Button
-										variant="dark"
-										size="default"
-										className="w-full py-2.5 h-11 text-sm font-medium rounded-full"
-									>
-										Sign out
-									</Button>
-								</Link>
+									{signingOut ? "Signing out..." : "Sign out"}
+								</Button>
 							) : (
 								<Link
 									href="/login"

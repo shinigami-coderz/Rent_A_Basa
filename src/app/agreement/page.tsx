@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import { Navbar, Footer } from '@/components/layout';
+import { authService } from '@/services/authService';
 import {
   AgreementHeader,
   BlockchainAnchoredBanner,
@@ -25,12 +26,16 @@ import { RentalAgreementState } from '@/types';
 import AgreementLoading from './loading';
 
 function AgreementContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const propertyId = searchParams.get('propertyId') || 'prop-1';
 
   // Service-driven agreement state (unique per propertyId)
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
   const [loading, setLoading] = useState(true);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
 
   // Form UI states
   const [isAcknowledged, setIsAcknowledged] = useState(false);
@@ -46,23 +51,65 @@ function AgreementContent() {
   const [validationAlertMessage, setValidationAlertMessage] = useState('');
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
 
-  // Load unique agreement data for this specific property
+  // Require authenticated user and load agreement data
   useEffect(() => {
     let isMounted = true;
-    agreementService.getAgreement(propertyId).then((data) => {
-      if (isMounted) {
-        setAgreement(data);
-        setIsLocked(data.isLocked);
-        setTenantSigned(data.tenantSigned);
-        setIsAcknowledged(data.isAcknowledged);
-        if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
-        setLoading(false);
+    async function initAgreement() {
+      setAuthError(null);
+      try {
+        const user = await authService.getCurrentUser();
+        if (!isMounted) return;
+        if (!user) {
+          const nextUrl =
+            typeof window !== 'undefined'
+              ? `${window.location.pathname}${window.location.search}`
+              : '/agreement';
+          router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
+          return;
+        }
+        setAuthChecking(false);
+
+        const data = await agreementService.getAgreement(propertyId);
+        if (isMounted) {
+          setAgreement({
+            ...data,
+            ...(!data.isLocked
+              ? user.role === 'tenant'
+                ? {
+                    tenantName: user.name,
+                    tenantEmail: user.email,
+                    tenantPhone: user.phone,
+                  }
+                : {
+                    landlordName: user.name,
+                    landlordEmail: user.email,
+                    landlordPhone: user.phone,
+                  }
+              : {}),
+          });
+          setIsLocked(data.isLocked);
+          setTenantSigned(data.tenantSigned);
+          setIsAcknowledged(data.isAcknowledged);
+          if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (isMounted) {
+          setAuthError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to verify your session. Please try again.'
+          );
+          setAuthChecking(false);
+          setLoading(false);
+        }
       }
-    });
+    }
+    initAgreement();
     return () => {
       isMounted = false;
     };
-  }, [propertyId]);
+  }, [propertyId, router, retryTick]);
 
   // Helper to update specific fields in agreement state
   const updateField = <K extends keyof RentalAgreementState>(
@@ -162,6 +209,13 @@ function AgreementContent() {
         setSaveStatusMessage('Agreement locked & anchored on blockchain');
         setTimeout(() => setSaveStatusMessage(null), 4000);
       }
+    } catch (err) {
+      setValidationAlertMessage(
+        err instanceof Error
+          ? err.message
+          : 'Failed to sign and lock agreement. Please try again.'
+      );
+      setIsValidationAlertOpen(true);
     } finally {
       setIsFinalizing(false);
     }
@@ -185,10 +239,35 @@ function AgreementContent() {
     }));
   };
 
-  if (loading) {
+  if (authError) {
     return (
       <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
-        <Navbar authAction="signIn" />
+        <Navbar authAction="signOut" />
+        <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-16 pb-28 flex-1 flex flex-col items-center text-center">
+          <div className="rounded-3xl bg-[#fbe3da] text-[#9b3a1e] p-6 max-w-md w-full">
+            <p className="text-sm font-medium mb-4">{authError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setAuthChecking(true);
+                setLoading(true);
+                setRetryTick((t) => t + 1);
+              }}
+              className="px-5 py-2.5 rounded-full bg-[#14231f] text-[#f6f3ec] text-xs font-semibold cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (authChecking || loading) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signOut" />
         <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
           <div className="h-10 w-80 max-w-full rounded-2xl bg-[#efeadd] animate-shimmer mb-6" />
           <div className="w-full h-96 rounded-[32px] bg-[#efeadd] animate-shimmer" />
@@ -200,7 +279,7 @@ function AgreementContent() {
 
   return (
     <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
-      <Navbar authAction="signIn" />
+      <Navbar authAction="signOut" />
 
       {/* Header matching Agreement.dc.html */}
       <AgreementHeader

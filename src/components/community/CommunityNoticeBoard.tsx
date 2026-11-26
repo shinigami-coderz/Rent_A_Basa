@@ -7,7 +7,9 @@ import { CommunityNotice } from "@/data/mockCommunity";
 
 interface CommunityNoticeBoardProps {
   notices: CommunityNotice[];
-  onAddNotice: (notice: Omit<CommunityNotice, "id" | "createdAt">) => void;
+  onAddNotice: (
+    notice: Omit<CommunityNotice, "id" | "createdAt">
+  ) => Promise<boolean> | void;
 }
 
 export function CommunityNoticeBoard({
@@ -17,26 +19,35 @@ export function CommunityNoticeBoard({
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState<"general" | "urgent" | "event">("general");
+  const [isPublishing, setIsPublishing] = useState(false);
   const [showSuccessToast, setShowSuccessToast] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !content.trim()) return;
+    if (!title.trim() || !content.trim() || isPublishing) return;
 
-    onAddNotice({
-      title: title.trim(),
-      content: content.trim(),
-      category,
-      isPinned: category === "urgent",
-      postedBy: "Building Admin",
-      postedRole: "Admin",
-      postedAt: "Just now",
-    });
+    setIsPublishing(true);
+    try {
+      const ok = await onAddNotice({
+        title: title.trim(),
+        content: content.trim(),
+        category,
+        isPinned: category === "urgent",
+        postedBy: "Building Admin",
+        postedRole: "Admin",
+        postedAt: "Just now",
+      });
 
-    setTitle("");
-    setContent("");
-    setShowSuccessToast(true);
-    setTimeout(() => setShowSuccessToast(false), 3000);
+      if (ok !== false) {
+        setTitle("");
+        setContent("");
+        setCategory("general");
+        setShowSuccessToast(true);
+        setTimeout(() => setShowSuccessToast(false), 3000);
+      }
+    } finally {
+      setIsPublishing(false);
+    }
   };
 
   return (

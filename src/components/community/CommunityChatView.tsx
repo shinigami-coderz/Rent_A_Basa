@@ -8,7 +8,7 @@ import { ChatMessage, CommunityChannel } from "@/data/mockCommunity";
 interface CommunityChatViewProps {
   channel: CommunityChannel;
   messages: ChatMessage[];
-  onSendMessage: (channelId: string, content: string) => void;
+  onSendMessage: (channelId: string, content: string) => Promise<boolean> | void;
 }
 
 export function CommunityChatView({
@@ -17,6 +17,7 @@ export function CommunityChatView({
   onSendMessage,
 }: CommunityChatViewProps) {
   const [inputText, setInputText] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const channelMessages = messages.filter((m) => m.channelId === channel.id);
@@ -29,11 +30,18 @@ export function CommunityChatView({
     scrollToBottom();
   }, [channelMessages.length]);
 
-  const handleSend = (e: React.FormEvent) => {
+  const handleSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
-    onSendMessage(channel.id, inputText.trim());
-    setInputText("");
+    if (!inputText.trim() || isSending) return;
+    setIsSending(true);
+    try {
+      const ok = await onSendMessage(channel.id, inputText.trim());
+      if (ok !== false) {
+        setInputText("");
+      }
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
