@@ -27,6 +27,23 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `contracts/contracts/AgreementRecord.sol` & `contracts/contracts/interfaces/IAgreementRecord.sol`: Implemented Phase BC-2 (Agreement Contract Implementation). Created the immutable on-chain tenancy agreement anchor registry enforcing:
+  - Strict lifecycle state transitions (`Draft` -> `Signed` -> `Active` -> `Ended` / `Terminated` / `Disputed`).
+  - Dual cryptographic signature confirmation supporting both direct wallet invocation and ECDSA gasless meta-transaction relaying via `ECDSA.recover(toEthSignedMessageHash())`.
+  - Time-bounded commencement (`startTimestamp`) and expiry (`endTimestamp`).
+  - Dual-signature mutual termination and formal dispute raising with mutual cryptographic resolution.
+  - Hard Rule 1 compliance: zero payable methods and strict rejection of incoming ether transfers.
+  - Hard Rule 2 compliance: on-chain record holds strictly pseudonymous addresses, canonical terms hashes, and integer amounts (zero personal data).
+- `contracts/test/AgreementRecord.test.ts`: Added comprehensive Hardhat test suite covering creation, parameter validation bounds, direct signatures, ECDSA gasless relaying, state machine transitions, ether rejection, and zero PII storage. 29/29 tests pass with 97.8% statement coverage.
+- `docs/contract-reviews/AgreementRecord-v1.0.0.md`: Executed mandatory `contract-template-review` checklist confirming record-only witness behavior, zero value handling, and zero PII.
+- `src/server/blockchain/artifacts/AgreementRecord.json` & `IAgreementRecord.json`: Synced latest compiled ABIs to Next.js server workspace.
+- `contracts/`: Implemented Phase BC-1 (Hardhat Workspace & Environment Setup). Initialized dedicated smart contract workspace with Hardhat v2.22.5, OpenZeppelin Contracts v5.0.2, TypeChain v8 (ethers-v6), and Solidity 0.8.24 compiler settings (Cancun EVM target with 200 runs optimizer).
+- `contracts/scripts/guard-network.ts`: Implemented runtime chain-id denial guard enforcing Hard Rule 3 ("Test or private networks only. Never add mainnet config or real funds. The app/contracts must refuse to start on a mainnet chain id"). Throws critical security error on any production mainnet (`chainId: 1, 56, 137, 42161, 10, 8453, 43114, 250, 100`).
+- `contracts/hardhat.config.ts`: Configured network definitions for local Hardhat node (`chainId: 31337`), localhost (`chainId: 31337`), and Ethereum Sepolia (`chainId: 11155111`) with automated runtime testnet validation.
+- `contracts/contracts/common/Errors.sol` & `contracts/contracts/common/Types.sol`: Established shared custom revert errors (`NotAuthorized`, `InvalidState`, `AlreadySigned`, `AgreementLocked`, `InvalidHash`, `EtherNotAccepted`) and data structures (`AgreementState`, `PaymentType`, `ReviewRole`) for record-only, zero-PII, zero-money smart contracts.
+- `contracts/scripts/export-artifacts.ts`: Implemented automated artifact pipeline that extracts compiled ABIs and syncs them to Next.js server workspace at `src/server/blockchain/artifacts/`.
+- `contracts/test/ChainGuard.test.ts`: Added Hardhat test suite for Hard Rule 3 mainnet rejection (4/4 tests passing).
+- `package.json`: Added root convenience scripts: `contracts:compile`, `contracts:test`, `contracts:coverage`, and `contracts:export`.
 - `src/server/migrations/migrations.009_email_and_nid_verification_schema.sql`: Executed PostgreSQL database migration adding two-tier verification columns to `users` (`email_verified`, `email_verified_at`, `email_verification_token`, `email_verification_expires_at`, `nid_front_photo_url`, `nid_back_photo_url`, `nid_verified`, `nid_verified_at`, `nid_verification_status`, `nid_rejection_reason`) and created the `verification_requests` table with encrypted NID BYTEA storage and foreign key audit tracking.
 - `src/server/lib/lib.encryption.ts`: Implemented authenticated AES-256-GCM encryption and decryption utilities (`encryptField`, `decryptField`) with random IVs and authentication tags for PII storage at rest (Hard Rule 2), along with NID masking (`maskNidNumber`).
 - `src/server/types/types.auth.ts` & `src/server/validators/validators.auth.ts`: Added domain types (`NidVerificationStatus`, `DbVerificationRequest`, `SafeVerificationRequest`) and Zod validation schemas (`verifyEmailSchema`, `resendVerificationSchema`, `verifyNidSchema`, `reviewVerificationSchema`).

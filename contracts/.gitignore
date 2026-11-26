@@ -1,0 +1,13 @@
+# Hardhat Smart Contracts Git Ignore
+node_modules/
+artifacts/
+cache/
+typechain-types/
+dist/
+coverage/
+coverage.json
+.solidity-coverage/
+.env
+.env.*
+!.env.example
+*.log

@@ -1,0 +1,21 @@
+{
+  "name": "@rent-a-basa/contracts",
+  "version": "1.0.0",
+  "description": "Smart contract workspace for Rent_A_Basa rental agreement & deposit records (Hard Rule 1 & 2 compliant)",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "coverage": "hardhat coverage",
+    "export-artifacts": "ts-node scripts/export-artifacts.ts",
+    "clean": "hardhat clean"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.0.2",
+    "dotenv": "^16.4.5",
+    "hardhat": "^2.22.5",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.5"
+  }
+}
