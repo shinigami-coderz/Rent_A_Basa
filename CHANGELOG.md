@@ -32,6 +32,8 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `docs/BLOCKCHAIN-AND-BACKEND-FAQ.md`: Authored comprehensive technical Q&A reference guide documenting all smart contract parameters, lifecycle states, offline payment duplicate protection, trust metrics, Next.js backend architecture, network comparison (Hardhat vs. Ganache vs. Sepolia), and the platform gasless relayer / non-custodial wallet model.
+
 - `docs/FRONTEND-INTEGRATION-GUIDE.md`: Authored exhaustive frontend developer handover guide and complete REST API catalog covering all 51 Next.js route handlers, cookie-based session authentication, mandatory email & NID verification gates, ImageKit direct upload workflows, gasless EIP-191 personal signing TypeScript snippets, Hard Rule 9 UI badge styles, and standard error responses.
 - `src/server/blockchain/`: Implemented Phase BC-6 (Next.js Event Indexer & Backend Blockchain Integration). Connected the off-chain PostgreSQL backend with on-chain smart contracts:
   - Database schema (`migrations.010_blockchain_sync_schema.sql`): Created `chain_sync_cursor` for persistent block indexing cursors and `chain_events` for idempotent event ingestion (`ON CONFLICT (tx_hash, log_index) DO NOTHING`). Added `chain_tx_hash`, `chain_block_number`, and `chain_status` to `agreements`, `payments`, and `reviews`.

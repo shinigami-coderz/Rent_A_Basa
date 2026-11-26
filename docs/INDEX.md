@@ -27,7 +27,7 @@ not a replacement for a registered rental agreement.
 13. [Environment variable reference](14-ENVIRONMENT.md)
 14. [Developer rules](15-DEVELOPER-RULES.md)
 
-Also: [Decisions log](decisions.md), [Frontend Integration Guide](FRONTEND-INTEGRATION-GUIDE.md), [Implementation Phase Reports](reports/INDEX.md), and the root `CHANGELOG.md`.
+Also: [Decisions log](decisions.md), [Frontend Integration Guide](FRONTEND-INTEGRATION-GUIDE.md), [Blockchain & Backend Q&A Reference](BLOCKCHAIN-AND-BACKEND-FAQ.md), [Implementation Phase Reports](reports/INDEX.md), and the root `CHANGELOG.md`.
 
 ### Subsystem Documentation Suites
 
