@@ -12,3 +12,9 @@ ignition/deployments/
 .env.*
 !.env.example
 *.log
+
+# Remix IDE Desktop runtime & cache
+.deps/
+.states/
+.workspaces/
+

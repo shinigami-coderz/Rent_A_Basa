@@ -75,3 +75,12 @@ desktop.ini
 *.swp
 *.swo
 *~
+
+# Remix IDE Desktop runtime & cache
+.deps/
+*/.deps/
+.states/
+*/.states/
+.workspaces/
+*/.workspaces/
+

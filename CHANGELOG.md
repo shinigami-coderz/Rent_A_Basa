@@ -25,6 +25,11 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Changed
+
+- `.gitignore` & `contracts/.gitignore`: Added ignore patterns for Remix IDE Desktop runtime and caching directories (`.deps/`, `.states/`, `.workspaces/`).
+- `contracts/package.json`: Explicitly targeted `--network localhost` in `npm run deploy:local` script so local deployments connect directly to the running standalone JSON-RPC node (`http://127.0.0.1:8545`).
+
 ### Added
 
 - `docs/FRONTEND-INTEGRATION-GUIDE.md`: Authored exhaustive frontend developer handover guide and complete REST API catalog covering all 51 Next.js route handlers, cookie-based session authentication, mandatory email & NID verification gates, ImageKit direct upload workflows, gasless EIP-191 personal signing TypeScript snippets, Hard Rule 9 UI badge styles, and standard error responses.
@@ -95,8 +100,6 @@ in `Asia/Dhaka`.
 - `src/app/api/v1/agreements/route.ts`: Enforced NID verification gating on agreement initiation (`POST /api/v1/agreements`). Requires both landlord and tenant to be NID-verified before drafting agreements.
 - `src/app/api/v1/agreements/[id]/sign/route.ts`: Enforced NID verification gating on digital agreement signing (`POST /api/v1/agreements/[id]/sign`). Signers must be NID-verified to sign.
 - `docs/source-register.md`: Created external source register per Hard Rule 5 documenting verified specifications for Bangladesh National Identity (NID) formats (10-digit smart, 13/17-digit legacy), Porichoy government gateway standards, and RFC 5322 SMTP email verification protocols.
-
-### Changed
 
 - `docs/decisions.md` (Decision D4), `docs/01-PROJECT-BRIEF.md`, `docs/02-REQUIREMENTS.md`, `docs/03-ARCHITECTURE.md`, `docs/11-SECURITY-PRIVACY-COMPLIANCE.md`, `docs/12-AGENT-EXECUTION-PLAN.md`, `docs/backend/01-BACKEND-ARCHITECTURE.md`, `docs/backend/02-NEXTJS-DESIGN.md`, `docs/backend/03-API-SPEC.md`, `docs/backend/04-DATA-MODEL-AND-CHAIN-SYNC.md`, `docs/backend/05-DATABASE.md`, `docs/backend/06-API-AND-WORKFLOWS.md`, `docs/backend/07-BACKEND-EXECUTION-PLAN.md`: Comprehensive documentation update specifying a two-tier verification architecture:
   1. **Email Verification**: Mandatory for all registered users before accessing protected application features (`email_verified = true`). Unverified accounts are strictly blocked by auth middleware with `403 Forbidden` (`EMAIL_VERIFICATION_REQUIRED`). Added endpoint specifications for `POST /api/v1/auth/verify-email` and `POST /api/v1/auth/resend-verification`.
