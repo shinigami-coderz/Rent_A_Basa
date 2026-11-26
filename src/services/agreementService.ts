@@ -1,5 +1,7 @@
 import { RentalAgreementState, Listing } from '@/types';
 import { mockListings } from '@/data/mockData';
+import { listingService } from '@/services/listingService';
+import { apiRequest } from '@/lib/apiClient';
 
 export const initialAgreementState: RentalAgreementState = {
   landlordName: 'Mr. Karim',
@@ -249,8 +251,10 @@ class AgreementService {
       return { ...this.agreements.get(propertyId)! };
     }
 
-    // 3. Generate unique tailored agreement from listing metadata
-    const listing = mockListings.find((l) => l.id === propertyId);
+    // 3. Generate unique tailored agreement from listing metadata (DB or mock)
+    const listing =
+      mockListings.find((l) => l.id === propertyId) ??
+      (await listingService.getListingById(propertyId));
     const newAgreement = listing
       ? createAgreementForListing(listing)
       : { ...initialAgreementState };
@@ -298,6 +302,32 @@ class AgreementService {
     propertyId: string = 'prop-1',
     data: RentalAgreementState
   ): Promise<{ success: boolean; txHash: string }> {
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+    if (uuidRegex.test(propertyId)) {
+      try {
+        const res = await apiRequest<{
+          agreement?: { id: string; blockchain_tx_hash?: string | null };
+        }>(`/api/v1/agreements/${encodeURIComponent(propertyId)}/sign`, {
+          method: 'POST',
+          body: JSON.stringify({ acknowledged: data.isAcknowledged }),
+        });
+        if (res.agreement?.blockchain_tx_hash) {
+          const updated: RentalAgreementState = {
+            ...data,
+            isLocked: true,
+            tenantSigned: true,
+            blockchainTxHash: res.agreement.blockchain_tx_hash,
+          };
+          this.agreements.set(propertyId, updated);
+          return { success: true, txHash: res.agreement.blockchain_tx_hash };
+        }
+      } catch {
+        // Fallback to local signing simulation when unauthenticated or using mock ID
+      }
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     const txHash =
