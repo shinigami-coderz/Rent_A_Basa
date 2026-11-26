@@ -27,6 +27,7 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `docs/FRONTEND-INTEGRATION-GUIDE.md`: Authored exhaustive frontend developer handover guide and complete REST API catalog covering all 51 Next.js route handlers, cookie-based session authentication, mandatory email & NID verification gates, ImageKit direct upload workflows, gasless EIP-191 personal signing TypeScript snippets, Hard Rule 9 UI badge styles, and standard error responses.
 - `src/server/blockchain/`: Implemented Phase BC-6 (Next.js Event Indexer & Backend Blockchain Integration). Connected the off-chain PostgreSQL backend with on-chain smart contracts:
   - Database schema (`migrations.010_blockchain_sync_schema.sql`): Created `chain_sync_cursor` for persistent block indexing cursors and `chain_events` for idempotent event ingestion (`ON CONFLICT (tx_hash, log_index) DO NOTHING`). Added `chain_tx_hash`, `chain_block_number`, and `chain_status` to `agreements`, `payments`, and `reviews`.
   - Client & Contract Loader (`client.ts`): Enforces Hard Rule 3 runtime mainnet denial guard, connects JSON-RPC providers, loads contract ABIs and deployment manifests, and provides typed contract instances.
