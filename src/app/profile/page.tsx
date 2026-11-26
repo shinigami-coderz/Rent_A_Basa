@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import {
@@ -14,19 +15,152 @@ import {
   ConditionLogDialog,
 } from "@/components/profile";
 import {
-  mockUserProfile,
-  mockTenancyDetails,
-  initialPaymentRecords,
   PaymentMonthRecord,
+  TenancyDetails,
   UserProfile,
 } from "@/data/mockProfile";
+import { authService } from "@/services/authService";
+import { apiRequest } from "@/lib/apiClient";
+import ProfileLoading from "./loading";
 
 export default function ProfilePage() {
-  const [profile, setProfile] = useState<UserProfile>(mockUserProfile);
-  const [paymentRecords, setPaymentRecords] = useState<PaymentMonthRecord[]>(
-    initialPaymentRecords
-  );
-  const [tenancy] = useState(mockTenancyDetails);
+  const router = useRouter();
+  const [authChecking, setAuthChecking] = useState(true);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [paymentRecords, setPaymentRecords] = useState<PaymentMonthRecord[]>([]);
+  const [tenancy, setTenancy] = useState<TenancyDetails>({
+    propertyTitle: "No active tenancy agreement yet",
+    listingId: "",
+    monthlyRent: 0,
+    startDate: "—",
+    endDate: "—",
+    depositAmount: 0,
+    depositStatus: "Not recorded",
+    blockchainHash: "—",
+    agreementStatus: "No active agreement",
+  });
+
+  useEffect(() => {
+    let isMounted = true;
+    async function loadProfileAndTenancy() {
+      const user = await authService.getCurrentUser();
+      if (!isMounted) return;
+
+      if (!user) {
+        router.replace("/login?next=/profile");
+        return;
+      }
+
+      const initials = user.name
+        .split(" ")
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase()
+        .slice(0, 2);
+
+      setProfile({
+        name: user.name,
+        initials: initials || "U",
+        role: user.role === "landlord" ? "landlord" : "tenant",
+        isVerified: Boolean(user.is_active ?? true),
+        phone: user.phone,
+        email: user.email,
+        currentAddress: "—",
+        landlordName: "—",
+        communityName: "Rent_A_Basa Member",
+        flat: "—",
+      });
+
+      try {
+        const data = await apiRequest<{
+          agreements: Array<{
+            id: string;
+            listing_id?: string;
+            status?: string;
+            terms_json?: {
+              monthlyRentBdt?: number;
+              depositBdt?: number;
+              startDate?: string;
+              endDate?: string;
+            };
+            blockchain_tx_hash?: string | null;
+          }>;
+        }>("/api/v1/agreements");
+
+        const activeAgreement = data.agreements?.[0];
+        if (activeAgreement && isMounted) {
+          setTenancy({
+            propertyTitle: `Agreement #${activeAgreement.id.slice(0, 8)}`,
+            listingId: activeAgreement.listing_id || "",
+            monthlyRent: Number(activeAgreement.terms_json?.monthlyRentBdt || 0),
+            startDate: activeAgreement.terms_json?.startDate || "—",
+            endDate: activeAgreement.terms_json?.endDate || "—",
+            depositAmount: Number(activeAgreement.terms_json?.depositBdt || 0),
+            depositStatus: activeAgreement.blockchain_tx_hash
+              ? "Recorded on-chain"
+              : "Recorded in draft",
+            blockchainHash: activeAgreement.blockchain_tx_hash || "Pending anchor",
+            agreementStatus: activeAgreement.status || "active",
+          });
+
+          const payData = await apiRequest<{
+            payments: Array<{
+              id: string;
+              month_label?: string;
+              due_date?: string;
+              amount_bdt: string | number;
+              status: string;
+              paid_at?: string | null;
+              payment_method?: string | null;
+              reference_note?: string | null;
+              record_hash?: string | null;
+            }>;
+          }>(`/api/v1/agreements/${encodeURIComponent(activeAgreement.id)}/payments`);
+
+          if (isMounted && payData.payments) {
+            setPaymentRecords(
+              payData.payments.map((p, idx) => {
+                const label = p.month_label || `Month ${idx + 1}`;
+                const dueYear = p.due_date
+                  ? Number(p.due_date.slice(0, 4))
+                  : new Date().getFullYear();
+                return {
+                  id: p.id,
+                  month: label,
+                  monthShort: label.slice(0, 3),
+                  year: dueYear,
+                  dueDate: p.due_date ? p.due_date.slice(0, 10) : "—",
+                  amount: Number(p.amount_bdt),
+                  status:
+                    p.status === "confirmed" || p.status === "recorded"
+                      ? "paid"
+                      : p.status === "overdue"
+                      ? "paid_late"
+                      : "upcoming",
+                  paidDate: p.paid_at ? p.paid_at.slice(0, 10) : undefined,
+                  paymentMethod:
+                    (p.payment_method as PaymentMonthRecord["paymentMethod"]) ||
+                    undefined,
+                  txReference: p.reference_note || undefined,
+                  receiptFingerprint: p.record_hash
+                    ? `0x${p.record_hash.slice(0, 4)}...${p.record_hash.slice(-4)}`
+                    : undefined,
+                };
+              })
+            );
+          }
+        }
+      } catch {
+        // User has no agreements yet or backend returned empty
+      } finally {
+        if (isMounted) setAuthChecking(false);
+      }
+    }
+    loadProfileAndTenancy();
+    return () => {
+      isMounted = false;
+    };
+  }, [router]);
 
   // Dialog states
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
@@ -46,7 +180,7 @@ export default function ProfilePage() {
     setIsRecordPaymentOpen(true);
   };
 
-  const handleSavePaymentRecord = (
+  const handleSavePaymentRecord = async (
     recordId: string,
     data: {
       method: "bKash" | "Nagad" | "Bank Transfer" | "Cash";
@@ -54,6 +188,18 @@ export default function ProfilePage() {
       txRef: string;
     }
   ) => {
+    const res = await apiRequest<{
+      payment?: { record_hash?: string | null };
+    }>(`/api/v1/payments/${encodeURIComponent(recordId)}/record`, {
+      method: "POST",
+      body: JSON.stringify({
+        paymentMethod: data.method.toLowerCase().replace(" ", "_"),
+        paidAt: data.paidDate,
+        referenceNote: data.txRef,
+      }),
+    });
+
+    const hash = res.payment?.record_hash;
     setPaymentRecords((prev) =>
       prev.map((r) =>
         r.id === recordId
@@ -63,9 +209,9 @@ export default function ProfilePage() {
               paidDate: data.paidDate,
               paymentMethod: data.method,
               txReference: data.txRef,
-              receiptFingerprint: `0x${Math.random()
-                .toString(16)
-                .slice(2, 6)}...${Math.random().toString(16).slice(2, 6)}`,
+              receiptFingerprint: hash
+                ? `0x${hash.slice(0, 4)}...${hash.slice(-4)}`
+                : r.receiptFingerprint,
             }
           : r
       )
@@ -78,8 +224,12 @@ export default function ProfilePage() {
   };
 
   const handleSaveProfile = (updated: Partial<UserProfile>) => {
-    setProfile((prev) => ({ ...prev, ...updated }));
+    setProfile((prev) => (prev ? { ...prev, ...updated } : prev));
   };
+
+  if (authChecking || !profile) {
+    return <ProfileLoading />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f6f3ec] text-[#14231f]">

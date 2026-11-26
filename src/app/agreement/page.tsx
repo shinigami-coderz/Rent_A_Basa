@@ -1,10 +1,11 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2 } from 'lucide-react';
 import { Navbar, Footer } from '@/components/layout';
+import { authService } from '@/services/authService';
 import {
   AgreementHeader,
   BlockchainAnchoredBanner,
@@ -25,12 +26,14 @@ import { RentalAgreementState } from '@/types';
 import AgreementLoading from './loading';
 
 function AgreementContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const propertyId = searchParams.get('propertyId') || 'prop-1';
 
   // Service-driven agreement state (unique per propertyId)
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
   const [loading, setLoading] = useState(true);
+  const [authChecking, setAuthChecking] = useState(true);
 
   // Form UI states
   const [isAcknowledged, setIsAcknowledged] = useState(false);
@@ -46,23 +49,50 @@ function AgreementContent() {
   const [validationAlertMessage, setValidationAlertMessage] = useState('');
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
 
-  // Load unique agreement data for this specific property
+  // Require authenticated user and load agreement data
   useEffect(() => {
     let isMounted = true;
-    agreementService.getAgreement(propertyId).then((data) => {
+    async function initAgreement() {
+      const user = await authService.getCurrentUser();
+      if (!isMounted) return;
+      if (!user) {
+        const nextUrl =
+          typeof window !== 'undefined'
+            ? `${window.location.pathname}${window.location.search}`
+            : '/agreement';
+        router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
+        return;
+      }
+      setAuthChecking(false);
+
+      const data = await agreementService.getAgreement(propertyId);
       if (isMounted) {
-        setAgreement(data);
+        setAgreement({
+          ...data,
+          ...(user.role === 'tenant'
+            ? {
+                tenantName: user.name,
+                tenantEmail: user.email,
+                tenantPhone: user.phone,
+              }
+            : {
+                landlordName: user.name,
+                landlordEmail: user.email,
+                landlordPhone: user.phone,
+              }),
+        });
         setIsLocked(data.isLocked);
         setTenantSigned(data.tenantSigned);
         setIsAcknowledged(data.isAcknowledged);
         if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
         setLoading(false);
       }
-    });
+    }
+    initAgreement();
     return () => {
       isMounted = false;
     };
-  }, [propertyId]);
+  }, [propertyId, router]);
 
   // Helper to update specific fields in agreement state
   const updateField = <K extends keyof RentalAgreementState>(
@@ -185,10 +215,10 @@ function AgreementContent() {
     }));
   };
 
-  if (loading) {
+  if (authChecking || loading) {
     return (
       <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
-        <Navbar authAction="signIn" />
+        <Navbar authAction="signOut" />
         <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
           <div className="h-10 w-80 max-w-full rounded-2xl bg-[#efeadd] animate-shimmer mb-6" />
           <div className="w-full h-96 rounded-[32px] bg-[#efeadd] animate-shimmer" />
@@ -200,7 +230,7 @@ function AgreementContent() {
 
   return (
     <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
-      <Navbar authAction="signIn" />
+      <Navbar authAction="signOut" />
 
       {/* Header matching Agreement.dc.html */}
       <AgreementHeader

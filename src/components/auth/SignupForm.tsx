@@ -16,6 +16,8 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { authService } from "@/services/authService";
+import { ApiError } from "@/lib/apiClient";
 
 export function SignupForm() {
   const router = useRouter();
@@ -41,13 +43,34 @@ export function SignupForm() {
     }
 
     setIsLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setIsLoading(false);
-    setSuccess(true);
-
-    setTimeout(() => {
-      router.push("/profile");
-    }, 400);
+    try {
+      await authService.signup({
+        name,
+        email,
+        phone: phone.replace(/[\s-]/g, ""),
+        password,
+        role,
+        disclaimerAccepted,
+      });
+      setSuccess(true);
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const target =
+        nextParam && nextParam.startsWith("/") ? nextParam : "/profile";
+      router.push(target);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrorMessage(error.message);
+      } else if (error instanceof Error) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage("Registration failed. Please check your details and try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

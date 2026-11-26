@@ -27,10 +27,14 @@ in `Asia/Dhaka`.
 
 ### Changed
 
+- `src/components/auth/LoginForm.tsx`, `src/app/profile/page.tsx`, `src/app/agreement/page.tsx`, & `src/app/community/page.tsx`: Removed demo login quick-fill buttons and mock data fallbacks; `/profile`, `/agreement`, and `/community` now strictly require an authenticated backend session (`/api/v1/auth/me`), redirect unauthenticated visitors to `/login?next=...`, and read/write directly against `/api/v1/*` endpoints.
 - `src/server/lib/lib.response.ts` & all API route handlers (`src/app/api/**/route.ts`): Standardized failure and validation responses across all 46 API routes. Whenever any API request fails, the response now explicitly states *why* it failed in the top-level `message` property (including formatted Zod validation issues with field paths and failure rules, missing authentication credentials, forbidden permissions, missing resources, and conflict conditions), while guaranteeing backwards compatibility with existing clients by providing `error`, `code`, and `details`. Added unit test suite `src/server/tests/tests.lib.response.test.ts`. 122/122 tests pass across 34 suites with 0 TypeScript compilation errors.
 
 ### Added
 
+- `src/types/imagekit.d.ts`: Added TypeScript module declaration for `imagekit@1.5.0` so `tsc --noEmit` compiles cleanly.
+- `src/lib/apiClient.ts` & `src/services/authService.ts`: Added shared HTTP client (`credentials: "include"`, automatic `/api/v1/auth/refresh` retry, typed `ApiError`) and auth service connecting `/login`, `/signup`, and `Navbar` sign-out to `/api/v1/auth/*`.
+- `src/services/listingService.ts`, `src/services/agreementService.ts`, `src/app/profile/page.tsx`, & `src/app/community/page.tsx`: Connected frontend listings, agreements, profile/payment recording, and community chat/notices to `/api/v1/*` endpoints with graceful fallback to mock/local state when unauthenticated or unseeded.
 - `src/server/tests/tests.e2e.flow.test.ts`: Implemented Phase BE-11 (End-to-End Backend Verification & Final Hardening). Created comprehensive end-to-end integration and lifecycle verification suite testing all 10 domain phases in a continuous pipeline:
   - Step 1: User signup with mandatory onboarding disclaimer acceptance (Hard Rule 11), password hashing verification, and JWT access token issuance.
   - Step 2: Property listing creation, parameter coercion, and 12-month deterministic rent schedule generation with rent due day clamping.
