@@ -13,7 +13,7 @@
     "contracts:test": "npm run test --prefix contracts",
     "contracts:coverage": "npm run coverage --prefix contracts",
     "contracts:export": "npm run export-artifacts --prefix contracts",
-    "contracts:deploy:local": "npm run deploy:local --prefix contracts""db:migrate": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.migrate.ts",
+    "contracts:deploy:local": "npm run deploy:local --prefix contracts",
     "db:seed": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/db/db.seed.ts"
   },
   "dependencies": {
