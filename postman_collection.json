@@ -97,13 +97,13 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/healthz",
+              "raw": "{{base_url}}/api/health",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
-                "healthz"
+                "health"
               ]
             }
           }

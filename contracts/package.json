@@ -9,6 +9,8 @@
     "coverage": "hardhat coverage",
     "export-artifacts": "ts-node scripts/export-artifacts.ts",
     "deploy:local": "hardhat run scripts/deploy-local.ts --network localhost",
+    "deploy:sepolia": "hardhat run scripts/deploy-local.ts --network sepolia",
+    "sync:sepolia": "hardhat run scripts/sync-deployed.ts --network sepolia",
     "deploy:ignition": "hardhat ignition deploy ignition/modules/RentABasaModule.ts",
     "clean": "hardhat clean"
   },

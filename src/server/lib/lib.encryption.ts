@@ -11,17 +11,17 @@
  */
 
 import crypto from "crypto";
+import { env } from "../config/config.env";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12; // 96 bits recommended for GCM
 const TAG_LENGTH = 16; // 128 bits auth tag
 
 /**
- * Derives a deterministic 32-byte cipher key from environment secret.
+ * Derives a deterministic 32-byte cipher key from validated environment configuration.
  */
 function getCipherKey(): Buffer {
-  const secret = process.env.ENCRYPTION_KEY || process.env.JWT_SECRET || "rent_a_basa_default_encryption_secret_2026";
-  return crypto.createHash("sha256").update(secret).digest();
+  return crypto.createHash("sha256").update(env.ENCRYPTION_KEY).digest();
 }
 
 /**

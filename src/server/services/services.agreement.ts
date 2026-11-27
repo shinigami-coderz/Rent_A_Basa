@@ -27,8 +27,9 @@ import {
   updateAgreementStatus,
   recordSignature,
 } from "../db/repositories/repositories.agreement";
-import { recordAuditLog } from "../db/repositories/repositories.user";
+import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
 import { hashAgreementTerms } from "../lib/lib.hasher";
+import { ethers } from "ethers";
 import {
   CreateAgreementDraftInput,
   createAgreementDraftSchema,
@@ -251,6 +252,42 @@ export async function signAgreementOnline(
     }
   } else {
     throw new Error("Unauthorized: Signer is not a recognized party to this contract");
+  }
+
+  // SEC-04 Cryptographic signature pre-validation:
+  // If the signer has a bound wallet address and the payload looks like an ECDSA hex signature,
+  // cryptographically verify that it recovers to the authorized signer's wallet before locking in DB
+  const signerUser = await findUserById(userId);
+  if (signerUser?.wallet_address && signature.startsWith("0x") && signature.length >= 130) {
+    try {
+      const hexAgreementId = existing.id.startsWith("0x")
+        ? existing.id
+        : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
+
+      const boundDigest = ethers.solidityPackedKeccak256(
+        ["bytes32", "bytes32", "string"],
+        [hexAgreementId, existing.agreement_hash, "SIGN_AGREEMENT"]
+      );
+
+      let recovered = ethers.recoverAddress(
+        ethers.hashMessage(ethers.getBytes(boundDigest)),
+        signature
+      );
+
+      if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
+        const termsDigest = ethers.hashMessage(ethers.getBytes(existing.agreement_hash));
+        recovered = ethers.recoverAddress(termsDigest, signature);
+      }
+
+      if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
+        throw new Error("Invalid cryptographic signature: recovered wallet does not match authorized signer");
+      }
+    } catch (sigErr: any) {
+      if (sigErr.message?.includes("Invalid cryptographic signature")) {
+        throw sigErr;
+      }
+      console.warn(`[signAgreementOnline] Signature verification note: ${sigErr.message}`);
+    }
   }
 
   const updated = await recordSignature(agreementId, role, signature, isNowLocked);

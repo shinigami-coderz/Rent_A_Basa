@@ -46,6 +46,12 @@ contract TenancyReview is Ownable, ITenancyReview {
     /// @dev Duplicate prevention: agreementId => reviewer address => hasReviewed flag
     mapping(bytes32 => mapping(address => bool)) private _hasReviewed;
 
+    /// @dev O(1) trust score cache: targetUser => active valid review count
+    mapping(address => uint256) private _userValidCount;
+
+    /// @dev O(1) trust score cache: targetUser => active total rating points
+    mapping(address => uint256) private _userTotalPoints;
+
     // -------------------------------------------------------------------------
     // Constructor
     // -------------------------------------------------------------------------
@@ -131,6 +137,13 @@ contract TenancyReview is Ownable, ITenancyReview {
         }
 
         entry.isRevoked = true;
+        if (_userValidCount[entry.targetWallet] > 0) {
+            _userValidCount[entry.targetWallet] -= 1;
+        }
+        if (_userTotalPoints[entry.targetWallet] >= entry.rating) {
+            _userTotalPoints[entry.targetWallet] -= entry.rating;
+        }
+
         emit ReviewRevoked(reviewId, entry.agreementId, reasonHash, uint64(block.timestamp));
         return true;
     }
@@ -160,25 +173,13 @@ contract TenancyReview is Ownable, ITenancyReview {
     }
 
     /**
-     * @notice Computes aggregate trust score points and active review count for a target user.
-     * Excludes revoked reviews from the total.
+     * @notice Returns aggregate trust score points and active review count for a target user in O(1) time.
+     * Excludes revoked reviews from the total without unbounded array iterations.
      */
     function calculateTrustScore(
         address targetUser
     ) external view override returns (uint256 validCount, uint256 totalRatingPoints) {
-        bytes32[] memory reviewIds = _userTargetReviews[targetUser];
-        uint256 count = 0;
-        uint256 sum = 0;
-
-        for (uint256 i = 0; i < reviewIds.length; i++) {
-            Types.ReviewEntry memory r = _reviews[reviewIds[i]];
-            if (!r.isRevoked) {
-                count++;
-                sum += r.rating;
-            }
-        }
-
-        return (count, sum);
+        return (_userValidCount[targetUser], _userTotalPoints[targetUser]);
     }
 
     // -------------------------------------------------------------------------
@@ -241,6 +242,9 @@ contract TenancyReview is Ownable, ITenancyReview {
 
         _agreementReviews[agreementId].push(reviewId);
         _userTargetReviews[targetParty].push(reviewId);
+
+        _userValidCount[targetParty] += 1;
+        _userTotalPoints[targetParty] += rating;
 
         emit ReviewSubmitted(reviewId, agreementId, reviewer, targetParty, rating, reviewContentHash);
         return true;

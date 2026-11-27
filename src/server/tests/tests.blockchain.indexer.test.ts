@@ -64,7 +64,10 @@ describe("Blockchain Security & Mainnet Denial Guard (Hard Rule 3)", () => {
     assert.ok(manifest.contracts.AgreementRecord);
     assert.ok(manifest.contracts.PaymentRecord);
     assert.ok(manifest.contracts.TenancyReview);
-    assert.strictEqual(manifest.chainId, 31337);
+    assert.ok(
+      manifest.chainId === 31337 || manifest.chainId === 11155111,
+      `Expected testnet chainId (31337 or 11155111), got: ${manifest.chainId}`
+    );
   });
 });
 

@@ -10,9 +10,17 @@ import { ethers } from "ethers";
 
 /**
  * Computes raw keccak256 digest for gasless agreement signing.
- * On-chain matches: keccak256(abi.encodePacked(agreementId, "SIGN_AGREEMENT"))
+ * Domain-bound to both agreementId and canonical agreementHash.
  */
-export function getAgreementSigningDigest(agreementId: string): string {
+export function getAgreementSigningDigest(agreementId: string, agreementHash?: string): string {
+  if (agreementHash) {
+    return ethers.keccak256(
+      ethers.solidityPacked(
+        ["bytes32", "bytes32", "string"],
+        [agreementId, agreementHash, "SIGN_AGREEMENT"]
+      )
+    );
+  }
   return ethers.keccak256(
     ethers.solidityPacked(["bytes32", "string"], [agreementId, "SIGN_AGREEMENT"])
   );

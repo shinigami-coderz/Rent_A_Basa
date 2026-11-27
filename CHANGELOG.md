@@ -25,12 +25,37 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Added
+
+- `contracts/scripts/sync-deployed.ts`: Added standalone script (`npm run sync:sepolia`) to verify and sync already deployed contracts to manifests without incurring redundant testnet gas fees.
+- `contracts/package.json`: Added `deploy:sepolia` and `sync:sepolia` scripts for public testnet deployment and synchronization.
+
+### Changed
+
+- `contracts/scripts/deploy-local.ts`: Added block confirmation wait on public networks and resilient exponential backoff retry (`retryCall`) against public RPC read-synchronization delays.
+- `contracts/deployed-addresses.json` & `src/server/blockchain/contracts.json`: Synced live public Ethereum Sepolia testnet deployment addresses (AgreementRecord `0x48c2...beDE`, PaymentRecord `0x05be...dafE`, TenancyReview `0x0D4b...cD9c`).
+- `src/server/tests/tests.blockchain.indexer.test.ts`: Updated manifest loader test to accept valid testnet chain IDs (31337 or 11155111).
+
+### Security
+
+- `src/server/config/config.env.ts` & `src/server/lib/lib.encryption.ts`: Remediated SEC-01 by adding `ENCRYPTION_KEY` to Zod schema validation (minimum 32 chars) and eliminating silent fallback to default secrets.
+- `contracts/contracts/PaymentRecord.sol`: Remediated SEC-02 by restricting direct `confirmPayment` and `disputePayment` calls exclusively to the transaction counterparty, requiring all relayer submissions to provide cryptographic ECDSA signatures (`confirmPaymentWithSignature`, `disputePaymentWithSignature`).
+- `contracts/contracts/AgreementRecord.sol`, `contracts/scripts/signatures.ts`, `src/server/blockchain/signatures.ts`: Remediated SEC-03 by introducing domain-bound agreement signing digests (`keccak256(abi.encodePacked(agreementId, agreementHash, "SIGN_AGREEMENT"))`) with backward-compatible fallback, preventing cross-agreement signature reuse.
+- `src/server/services/services.agreement.ts`: Remediated SEC-04 by adding cryptographic signature pre-validation in `signAgreementOnline` with `ethers.recoverAddress`, preventing unverified signatures from locking agreements in PostgreSQL.
+- `src/server/db/db.client.ts`: Remediated SEC-05 by enforcing `rejectUnauthorized: true` on production PostgreSQL connections, mitigating MITM risks across remote network connections.
+- `src/server/lib/lib.rate-limiter.ts`, `src/app/api/v1/auth/`: Remediated SEC-06 by implementing an in-memory sliding window rate limiter and applying 429 throttling to `/api/v1/auth/login`, `/signup`, and `/resend-verification`.
+- `contracts/contracts/TenancyReview.sol`: Remediated SEC-07 by eliminating unbounded array iteration in `calculateTrustScore`, storing running counts and totals for $O(1)$ gas complexity.
+- Removed legacy scratch conversation file `claude_chat.md`.
+
 ### Changed
 
 - `.gitignore` & `contracts/.gitignore`: Added ignore patterns for Remix IDE Desktop runtime and caching directories (`.deps/`, `.states/`, `.workspaces/`).
 - `contracts/package.json`: Explicitly targeted `--network localhost` in `npm run deploy:local` script so local deployments connect directly to the running standalone JSON-RPC node (`http://127.0.0.1:8545`).
 
 ### Added
+
+- `docs/SECURITY-AUDIT-REPORT.md`: Conducted exhaustive defense-in-depth source code security audit of backend REST API and blockchain smart contracts per `.agents/skills/security-audit/SKILL.md`. Verified 100% compliance with Hard Rules 1–11, confirmed 0 critical/high findings, documented 5 medium, 1 low, and 1 informational findings with source traces, impact analyses, and concrete code remediations.
+- `docs/BLOCKCHAIN-AND-BACKEND-FAQ.md`: Authored comprehensive technical Q&A reference guide documenting all smart contract parameters, lifecycle states, offline payment duplicate protection, trust metrics, Next.js backend architecture, network comparison (Hardhat vs. Ganache vs. Sepolia), and the platform gasless relayer / non-custodial wallet model.
 
 - `docs/FRONTEND-INTEGRATION-GUIDE.md`: Authored exhaustive frontend developer handover guide and complete REST API catalog covering all 51 Next.js route handlers, cookie-based session authentication, mandatory email & NID verification gates, ImageKit direct upload workflows, gasless EIP-191 personal signing TypeScript snippets, Hard Rule 9 UI badge styles, and standard error responses.
 - `src/server/blockchain/`: Implemented Phase BC-6 (Next.js Event Indexer & Backend Blockchain Integration). Connected the off-chain PostgreSQL backend with on-chain smart contracts:

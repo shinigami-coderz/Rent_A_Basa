@@ -203,16 +203,14 @@ contract PaymentRecord is Ownable, IPaymentRecord {
         }
 
         address counterparty = _getCounterparty(entry);
-        if (msg.sender != counterparty && msg.sender != relayer && msg.sender != owner()) {
+        if (msg.sender != counterparty) {
             revert Errors.UnauthorizedConfirmParty(msg.sender);
         }
-
-        address confirmedBy = (msg.sender == relayer || msg.sender == owner()) ? counterparty : msg.sender;
 
         entry.status = Types.PaymentStatus.Confirmed;
         entry.confirmedAt = uint64(block.timestamp);
 
-        emit PaymentConfirmed(paymentId, confirmedBy, entry.confirmedAt);
+        emit PaymentConfirmed(paymentId, msg.sender, entry.confirmedAt);
         return true;
     }
 
@@ -261,13 +259,11 @@ contract PaymentRecord is Ownable, IPaymentRecord {
         }
 
         address counterparty = _getCounterparty(entry);
-        if (msg.sender != counterparty && msg.sender != relayer && msg.sender != owner()) {
+        if (msg.sender != counterparty) {
             revert Errors.UnauthorizedDisputeParty(msg.sender);
         }
 
-        address disputedBy = (msg.sender == relayer || msg.sender == owner()) ? counterparty : msg.sender;
-
-        _finalizeDispute(entry, disputedBy, reasonHash);
+        _finalizeDispute(entry, msg.sender, reasonHash);
         return true;
     }
 

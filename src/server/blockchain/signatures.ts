@@ -8,7 +8,15 @@
 
 import { ethers } from "ethers";
 
-export function getAgreementSigningDigest(agreementId: string): string {
+export function getAgreementSigningDigest(agreementId: string, agreementHash?: string): string {
+  if (agreementHash) {
+    return ethers.keccak256(
+      ethers.solidityPacked(
+        ["bytes32", "bytes32", "string"],
+        [agreementId, agreementHash, "SIGN_AGREEMENT"]
+      )
+    );
+  }
   return ethers.keccak256(
     ethers.solidityPacked(["bytes32", "string"], [agreementId, "SIGN_AGREEMENT"])
   );

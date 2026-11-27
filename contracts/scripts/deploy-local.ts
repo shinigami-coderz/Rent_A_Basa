@@ -28,6 +28,19 @@ export interface DeploymentManifest {
   };
 }
 
+async function retryCall<T>(label: string, fn: () => Promise<T>, retries = 5, delayMs = 3000): Promise<T> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      if (i === retries - 1) throw err;
+      console.log(`  ⏳ [Sync delay ${i + 1}/${retries}] Waiting for RPC node to index ${label}...`);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw new Error(`State query failed for ${label}`);
+}
+
 export async function deployContracts(): Promise<DeploymentManifest> {
   const chainId = (await ethers.provider.getNetwork()).chainId;
   console.log(`\n🚀 [Rent_A_Basa] Initiating deployment on network: '${network.name}' (chainId: ${chainId})...`);
@@ -66,12 +79,20 @@ export async function deployContracts(): Promise<DeploymentManifest> {
   const tenancyReviewAddress = await tenancyReview.getAddress();
   console.log(`  ✓ TenancyReview deployed at: ${tenancyReviewAddress}`);
 
-  // 4. Verification & Health Check
+  // Wait for 1 block confirmation on public testnets to allow RPC nodes to sync state
+  if (Number(chainId) !== 31337) {
+    console.log(`\n⏳ Public network detected (chainId ${Number(chainId)}). Waiting for block confirmation...`);
+    await agreementRecord.deploymentTransaction()?.wait(1);
+    await paymentRecord.deploymentTransaction()?.wait(1);
+    await tenancyReview.deploymentTransaction()?.wait(1);
+  }
+
+  // 4. Verification & Health Check (with resilient retry against RPC lag)
   console.log(`\n🔍 Verifying contract linkage and parameters...`);
-  const paymentLinkedAgreement = await paymentRecord.agreementContract();
-  const reviewLinkedAgreement = await tenancyReview.agreementContract();
-  const paymentRelayer = await paymentRecord.relayer();
-  const reviewRelayer = await tenancyReview.relayer();
+  const paymentLinkedAgreement = await retryCall("PaymentRecord.agreementContract", () => paymentRecord.agreementContract());
+  const reviewLinkedAgreement = await retryCall("TenancyReview.agreementContract", () => tenancyReview.agreementContract());
+  const paymentRelayer = await retryCall("PaymentRecord.relayer", () => paymentRecord.relayer());
+  const reviewRelayer = await retryCall("TenancyReview.relayer", () => tenancyReview.relayer());
 
   if (paymentLinkedAgreement !== agreementRecordAddress) {
     throw new Error(`Linkage mismatch: PaymentRecord agreementContract (${paymentLinkedAgreement}) != ${agreementRecordAddress}`);
