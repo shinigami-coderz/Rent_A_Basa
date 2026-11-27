@@ -8,48 +8,76 @@
 
 import { ethers } from "ethers";
 
-export function getAgreementSigningDigest(agreementId: string, agreementHash?: string): string {
-  if (agreementHash) {
-    return ethers.keccak256(
-      ethers.solidityPacked(
-        ["bytes32", "bytes32", "string"],
-        [agreementId, agreementHash, "SIGN_AGREEMENT"]
-      )
-    );
-  }
-  return ethers.keccak256(
-    ethers.solidityPacked(["bytes32", "string"], [agreementId, "SIGN_AGREEMENT"])
-  );
-}
-
-export function getAgreementTerminationDigest(agreementId: string): string {
-  return ethers.keccak256(
-    ethers.solidityPacked(["bytes32", "string"], [agreementId, "TERMINATE_AGREEMENT"])
-  );
-}
-
-export function getAgreementDisputeResolutionDigest(agreementId: string): string {
-  return ethers.keccak256(
-    ethers.solidityPacked(["bytes32", "string"], [agreementId, "RESOLVE_DISPUTE"])
-  );
-}
-
-export function getPaymentConfirmationDigest(paymentId: string): string {
-  return ethers.keccak256(
-    ethers.solidityPacked(["bytes32", "string"], [paymentId, "CONFIRM_PAYMENT"])
-  );
-}
-
-export function getPaymentDisputeDigest(paymentId: string, reasonHash: string): string {
+export function getAgreementSigningDigest(
+  chainId: number | bigint,
+  contractAddress: string,
+  agreementId: string,
+  agreementHash: string
+): string {
   return ethers.keccak256(
     ethers.solidityPacked(
-      ["bytes32", "bytes32", "string"],
-      [paymentId, reasonHash, "DISPUTE_PAYMENT"]
+      ["uint256", "address", "bytes32", "bytes32", "string"],
+      [chainId, contractAddress, agreementId, agreementHash, "SIGN_AGREEMENT"]
+    )
+  );
+}
+
+export function getAgreementTerminationDigest(
+  chainId: number | bigint,
+  contractAddress: string,
+  agreementId: string
+): string {
+  return ethers.keccak256(
+    ethers.solidityPacked(
+      ["uint256", "address", "bytes32", "string"],
+      [chainId, contractAddress, agreementId, "TERMINATE_AGREEMENT"]
+    )
+  );
+}
+
+export function getAgreementDisputeResolutionDigest(
+  chainId: number | bigint,
+  contractAddress: string,
+  agreementId: string
+): string {
+  return ethers.keccak256(
+    ethers.solidityPacked(
+      ["uint256", "address", "bytes32", "string"],
+      [chainId, contractAddress, agreementId, "RESOLVE_DISPUTE"]
+    )
+  );
+}
+
+export function getPaymentConfirmationDigest(
+  chainId: number | bigint,
+  contractAddress: string,
+  paymentId: string
+): string {
+  return ethers.keccak256(
+    ethers.solidityPacked(
+      ["uint256", "address", "bytes32", "string"],
+      [chainId, contractAddress, paymentId, "CONFIRM_PAYMENT"]
+    )
+  );
+}
+
+export function getPaymentDisputeDigest(
+  chainId: number | bigint,
+  contractAddress: string,
+  paymentId: string,
+  reasonHash: string
+): string {
+  return ethers.keccak256(
+    ethers.solidityPacked(
+      ["uint256", "address", "bytes32", "bytes32", "string"],
+      [chainId, contractAddress, paymentId, reasonHash, "DISPUTE_PAYMENT"]
     )
   );
 }
 
 export function getReviewSubmissionDigest(
+  chainId: number | bigint,
+  contractAddress: string,
   reviewId: string,
   agreementId: string,
   rating: number,
@@ -57,8 +85,8 @@ export function getReviewSubmissionDigest(
 ): string {
   return ethers.keccak256(
     ethers.solidityPacked(
-      ["bytes32", "bytes32", "uint8", "bytes32", "string"],
-      [reviewId, agreementId, rating, reviewContentHash, "SUBMIT_REVIEW"]
+      ["uint256", "address", "bytes32", "bytes32", "uint8", "bytes32", "string"],
+      [chainId, contractAddress, reviewId, agreementId, rating, reviewContentHash, "SUBMIT_REVIEW"]
     )
   );
 }

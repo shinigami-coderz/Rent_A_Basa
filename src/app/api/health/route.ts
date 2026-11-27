@@ -18,12 +18,15 @@ import { checkDatabaseHealth } from "@/server/db/db.client";
  */
 export async function GET() {
   const dbHealth = await checkDatabaseHealth();
+  const exposeDetails = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
 
   const responseBody = {
     status: dbHealth.connected ? "healthy" : "degraded",
     message: dbHealth.connected
       ? "Rent_A_Basa backend services and database are healthy"
-      : `Health check failed: Database disconnected (${dbHealth.error || "connection timeout"})`,
+      : exposeDetails
+      ? `Health check failed: Database disconnected (${dbHealth.error || "connection timeout"})`
+      : "Health check failed: Database unavailable",
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     database: dbHealth.connected
@@ -33,7 +36,7 @@ export async function GET() {
         }
       : {
           status: "disconnected",
-          error: dbHealth.error,
+          ...(exposeDetails ? { error: dbHealth.error } : {}),
         },
   };
 

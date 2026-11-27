@@ -11,6 +11,7 @@
  */
 
 import { z } from "zod";
+import { trustedMediaUrl } from "./validators.common";
 
 /**
  * Validates user registration input.
@@ -90,11 +91,17 @@ export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
  */
 export const verifyEmailSchema = z.union([
   z.object({
-    token: z.string().trim().min(1, "Verification token is required"),
+    token: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{12,128}$/, "Invalid verification token format"),
   }),
   z.object({
-    code: z.string().trim().min(4, "Verification code is required"),
-    email: z.string().trim().toLowerCase().email("Invalid email address format").optional(),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Verification code must be a 6-digit number"),
+    email: z.string().trim().toLowerCase().email("Invalid email address format"),
   }),
 ]);
 
@@ -143,12 +150,18 @@ const strongPasswordRule = z
  */
 export const resetPasswordSchema = z.union([
   z.object({
-    token: z.string().trim().min(1, "Reset token is required"),
+    token: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{12,128}$/, "Invalid reset token format"),
     newPassword: strongPasswordRule,
   }),
   z.object({
-    code: z.string().trim().min(4, "Reset verification code is required"),
-    email: z.string().trim().toLowerCase().email("Invalid email address format").optional(),
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Reset verification code must be a 6-digit number"),
+    email: z.string().trim().toLowerCase().email("Invalid email address format"),
     newPassword: strongPasswordRule,
   }),
 ]);
@@ -177,15 +190,13 @@ export const verifyNidSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format"),
 
-  nidFrontPhotoUrl: z
-    .string()
-    .url("A valid secure URL for the front of the NID document is required")
-    .trim(),
+  nidFrontPhotoUrl: trustedMediaUrl(
+    "A valid HTTPS ImageKit URL for the front of the NID document is required"
+  ),
 
-  nidBackPhotoUrl: z
-    .string()
-    .url("A valid secure URL for the back of the NID document is required")
-    .trim(),
+  nidBackPhotoUrl: trustedMediaUrl(
+    "A valid HTTPS ImageKit URL for the back of the NID document is required"
+  ),
 });
 
 export type VerifyNidInput = z.infer<typeof verifyNidSchema>;

@@ -126,13 +126,17 @@ export async function recordOffChainPayment(
   userId: string,
   paymentId: string,
   input: RecordPaymentInput,
-  auditContext?: { ipAddress?: string; userAgent?: string }
+  auditContext?: { ipAddress?: string; userAgent?: string; agreementId?: string }
 ): Promise<DbPayment> {
   const validated = recordPaymentInputSchema.parse(input);
 
   const payment = await findPaymentById(paymentId);
   if (!payment) {
     throw new Error(`Payment record with ID '${paymentId}' not found`);
+  }
+
+  if (auditContext?.agreementId && payment.agreement_id !== auditContext.agreementId) {
+    throw new Error("Payment record does not belong to the specified agreement");
   }
 
   // Enforce tenant authorization

@@ -40,6 +40,16 @@ export async function POST(req: NextRequest) {
       return apiValidationError(validation.error, "Invalid resend request payload");
     }
 
+    const emailRateLimit = checkRateLimit(req, {
+      maxRequests: 3,
+      windowSeconds: 60,
+      keyPrefix: "resend-verification-email",
+      identifier: validation.data.email,
+    });
+    if (emailRateLimit) {
+      return emailRateLimit;
+    }
+
     const result = await resendEmailVerification(validation.data.email);
 
     return NextResponse.json(

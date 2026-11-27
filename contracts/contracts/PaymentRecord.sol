@@ -230,7 +230,9 @@ contract PaymentRecord is Ownable, IPaymentRecord {
             revert Errors.PaymentNotPendingConfirmation(paymentId);
         }
 
-        bytes32 confirmDigest = keccak256(abi.encodePacked(paymentId, "CONFIRM_PAYMENT")).toEthSignedMessageHash();
+        bytes32 confirmDigest = keccak256(
+            abi.encodePacked(block.chainid, address(this), paymentId, "CONFIRM_PAYMENT")
+        ).toEthSignedMessageHash();
         address recoveredSigner = confirmDigest.recover(signature);
 
         address counterparty = _getCounterparty(entry);
@@ -284,7 +286,9 @@ contract PaymentRecord is Ownable, IPaymentRecord {
             revert Errors.PaymentNotPendingConfirmation(paymentId);
         }
 
-        bytes32 disputeDigest = keccak256(abi.encodePacked(paymentId, reasonHash, "DISPUTE_PAYMENT")).toEthSignedMessageHash();
+        bytes32 disputeDigest = keccak256(
+            abi.encodePacked(block.chainid, address(this), paymentId, reasonHash, "DISPUTE_PAYMENT")
+        ).toEthSignedMessageHash();
         address recoveredSigner = disputeDigest.recover(signature);
 
         address counterparty = _getCounterparty(entry);

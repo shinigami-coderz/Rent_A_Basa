@@ -127,10 +127,28 @@ export function getTenancyReviewContract(runner?: ethers.ContractRunner): ethers
 
 /**
  * Returns the platform relayer wallet instance.
+ * Restricts fallback to Hardhat Account #0 strictly to local loopback / test environments.
  */
 export function getRelayerWallet(provider?: ethers.Provider): ethers.Wallet {
-  const privateKey =
-    process.env.RELAYER_PRIVATE_KEY ||
-    "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80"; // Default Hardhat Account #0
-  return new ethers.Wallet(privateKey, provider || getBlockchainProvider());
+  const configuredKey = process.env.RELAYER_PRIVATE_KEY?.trim();
+  if (configuredKey) {
+    return new ethers.Wallet(configuredKey, provider || getBlockchainProvider());
+  }
+
+  const rpcUrl = process.env.BLOCKCHAIN_RPC_URL || process.env.SEPOLIA_RPC_URL || "http://127.0.0.1:8545";
+  const isLocalRpc = rpcUrl.includes("127.0.0.1") || rpcUrl.includes("localhost");
+  const isLocalOrTest =
+    process.env.NODE_ENV === "test" ||
+    (process.env.NODE_ENV !== "production" && isLocalRpc && !process.env.SEPOLIA_RPC_URL);
+
+  if (!isLocalOrTest) {
+    throw new Error(
+      "SECURITY CONFIGURATION ERROR: RELAYER_PRIVATE_KEY must be configured for non-local networks."
+    );
+  }
+
+  // Ephemeral Hardhat Account #0 fallback strictly for local Hardhat node / unit tests
+  const localHardhatFallback =
+    "0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80";
+  return new ethers.Wallet(localHardhatFallback, provider || getBlockchainProvider());
 }

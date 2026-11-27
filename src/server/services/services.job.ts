@@ -46,11 +46,11 @@ export async function executeJob(job: DbJob): Promise<void> {
 
     case "payments.status_check": {
       // Periodic check to mark overdue payments in the database
-      // payments with status 'pending' and due_date < TODAY
+      // payments with status 'upcoming' and due_date < TODAY
       const sql = `
         UPDATE payments
         SET status = 'overdue', updated_at = NOW()
-        WHERE status = 'pending' AND due_date < CURRENT_DATE;
+        WHERE status = 'upcoming' AND due_date < CURRENT_DATE;
       `;
       const { query } = await import("../db/db.client");
       await query(sql);

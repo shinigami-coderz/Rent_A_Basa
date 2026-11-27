@@ -12,6 +12,7 @@
 
 import { z } from "zod";
 import dotenv from "dotenv";
+import { FORBIDDEN_MAINNET_CHAIN_IDS, validateTestnet } from "../blockchain/client";
 
 // Load .env file into process.env before parsing
 dotenv.config();
@@ -156,6 +157,10 @@ const envSchema = z.object({
   CHAIN_ID: z.coerce
     .number()
     .default(11155111)
+    .refine(
+      (id) => !FORBIDDEN_MAINNET_CHAIN_IDS.has(id),
+      "CRITICAL SECURITY VIOLATION: Mainnet CHAIN_ID is strictly forbidden by Hard Rule 3"
+    )
     .describe("Target blockchain chain ID"),
 
   /**
@@ -243,6 +248,15 @@ const envSchema = z.object({
     .string()
     .default("")
     .describe("Bearer secret for cron job endpoints"),
+
+  /**
+   * Whether to trust X-Forwarded-For proxy headers for client IP extraction
+   */
+  TRUST_PROXY: z
+    .union([z.boolean(), z.string()])
+    .transform((val) => val === true || val === "true" || val === "1")
+    .default(false)
+    .describe("Trust reverse-proxy X-Forwarded-For header"),
 });
 
 /**
@@ -253,21 +267,43 @@ export type EnvConfig = z.infer<typeof envSchema>;
 /**
  * Safely parses process.env against the Zod schema.
  * In development, missing values fall back to safe local placeholders.
- * In production, any validation failure throws an immediate fatal error to prevent runtime crashes.
+ * In production, any missing/default secrets throw an immediate fatal error.
  */
 function parseEnv(): EnvConfig {
+  const rawChainId = Number(process.env.CHAIN_ID);
+  if (process.env.CHAIN_ID && Number.isFinite(rawChainId)) {
+    validateTestnet(rawChainId);
+  }
+
   const result = envSchema.safeParse(process.env);
 
   if (!result.success) {
     console.error("❌ Environment validation error:", result.error.format());
+    throw new Error("Fatal: Critical environment variables are invalid.");
+  }
 
-    // Allow graceful fallback for local development if developers haven't created .env yet
-    if (process.env.NODE_ENV !== "production") {
-      console.warn("⚠️ Using safe fallback defaults for non-production environment.");
-      return envSchema.parse({});
+  validateTestnet(result.data.CHAIN_ID);
+
+  if (result.data.NODE_ENV === "production") {
+    const requiredSecrets = [
+      { key: "JWT_ACCESS_SECRET", minLen: 32 },
+      { key: "JWT_REFRESH_SECRET", minLen: 32 },
+      { key: "ENCRYPTION_KEY", minLen: 32 },
+      { key: "CRON_SECRET", minLen: 16 },
+    ] as const;
+
+    for (const { key, minLen } of requiredSecrets) {
+      const raw = process.env[key]?.trim() || "";
+      if (
+        raw.length < minLen ||
+        raw.startsWith("dev_") ||
+        raw.startsWith("your_")
+      ) {
+        throw new Error(
+          `Fatal: ${key} must be explicitly configured with at least ${minLen} non-placeholder characters in production.`
+        );
+      }
     }
-
-    throw new Error("Fatal: Critical environment variables are missing or invalid in production.");
   }
 
   return result.data;

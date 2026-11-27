@@ -10,6 +10,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { reviewNidVerification } from "@/server/services/services.auth";
 import { reviewVerificationSchema } from "@/server/validators/validators.auth";
 import {
@@ -37,8 +38,8 @@ export async function POST(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Verification request ID is required in URL path");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Verification request UUID is required in URL path");
     }
 
     const body = await req.json().catch(() => null);

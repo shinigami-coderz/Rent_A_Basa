@@ -120,9 +120,16 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
     const sampleId1 = ethers.keccak256(ethers.toUtf8Bytes("sample-record-1"));
     const sampleId2 = ethers.keccak256(ethers.toUtf8Bytes("sample-record-2"));
     const sampleHash = ethers.keccak256(ethers.toUtf8Bytes("sample-hash-val"));
+    const sampleChainId = 31337n;
+    const sampleContractAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 
     it("should generate deterministic agreement signing digest and verify with ECDSA", async () => {
-      const digest = getAgreementSigningDigest(sampleId1);
+      const digest = getAgreementSigningDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1,
+        sampleHash
+      );
       const signature = await signDigest(user, digest);
 
       // Recover using off-chain utility
@@ -131,35 +138,51 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
     });
 
     it("should generate deterministic agreement termination digest", async () => {
-      const digest = getAgreementTerminationDigest(sampleId1);
+      const digest = getAgreementTerminationDigest(sampleChainId, sampleContractAddress, sampleId1);
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic dispute resolution digest", async () => {
-      const digest = getAgreementDisputeResolutionDigest(sampleId1);
+      const digest = getAgreementDisputeResolutionDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1
+      );
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic payment confirmation digest", async () => {
-      const digest = getPaymentConfirmationDigest(sampleId1);
+      const digest = getPaymentConfirmationDigest(sampleChainId, sampleContractAddress, sampleId1);
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic payment dispute digest with reasonHash", async () => {
-      const digest = getPaymentDisputeDigest(sampleId1, sampleHash);
+      const digest = getPaymentDisputeDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1,
+        sampleHash
+      );
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic review submission digest", async () => {
-      const digest = getReviewSubmissionDigest(sampleId1, sampleId2, 5, sampleHash);
+      const digest = getReviewSubmissionDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1,
+        sampleId2,
+        5,
+        sampleHash
+      );
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);

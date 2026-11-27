@@ -11,6 +11,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { submitRightOfReply } from "@/server/services/services.review";
 import { replyReviewSchema } from "@/server/validators/validators.review";
 import {
@@ -37,8 +39,8 @@ export async function POST(
     }
 
     const { id: reviewId } = await params;
-    if (!reviewId) {
-      return apiBadRequest("Review ID parameter is required");
+    if (!reviewId || !isValidUuid(reviewId)) {
+      return apiBadRequest("Valid Review UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -51,10 +53,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid reply payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const updatedReview = await submitRightOfReply(
       authUser.userId,

@@ -12,29 +12,80 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyEmail } from "@/server/services/services.auth";
 import { verifyEmailSchema } from "@/server/validators/validators.auth";
+import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
   apiValidationError,
   apiInternalError,
 } from "@/server/lib/lib.response";
 
+function escapeHtml(unsafe: string): string {
+  return unsafe
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Handle 1-Click Verification Links from Outbound Emails (GET).
  */
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url);
-  const token = searchParams.get("token") || searchParams.get("code");
-  const email = searchParams.get("email") || undefined;
-
-  if (!token) {
-    return new NextResponse(renderHtmlTemplate(false, "Verification token or code is missing from link."), {
-      status: 400,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
-    });
+  const rateLimitResponse = checkRateLimit(req, {
+    maxRequests: 15,
+    windowSeconds: 60,
+    keyPrefix: "auth-verify-email-get",
+  });
+  if (rateLimitResponse) {
+    return rateLimitResponse;
   }
 
+  const { searchParams } = new URL(req.url);
+  const rawToken = searchParams.get("token");
+  const rawCode = searchParams.get("code");
+  const rawEmail = searchParams.get("email") || undefined;
+
+  const queryPayload = rawToken
+    ? { token: rawToken }
+    : rawCode
+    ? { code: rawCode, email: rawEmail }
+    : null;
+
+  const securityHeaders = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Security-Policy":
+      "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'",
+    "Referrer-Policy": "no-referrer",
+  };
+
+  if (!queryPayload) {
+    return new NextResponse(
+      renderHtmlTemplate(false, "Verification token or code is missing from link."),
+      {
+        status: 400,
+        headers: securityHeaders,
+      }
+    );
+  }
+
+  const validation = verifyEmailSchema.safeParse(queryPayload);
+  if (!validation.success) {
+    return new NextResponse(
+      renderHtmlTemplate(false, "Invalid verification link or code format."),
+      {
+        status: 400,
+        headers: securityHeaders,
+      }
+    );
+  }
+
+  const tokenOrCode =
+    "token" in validation.data ? validation.data.token : validation.data.code;
+  const email = "email" in validation.data ? validation.data.email : undefined;
+
   try {
-    const result = await verifyEmail(token, email);
+    const result = await verifyEmail(tokenOrCode, email);
 
     // If client requested JSON (e.g. mobile app or automated client)
     const acceptHeader = req.headers.get("accept") || "";
@@ -45,14 +96,20 @@ export async function GET(req: NextRequest) {
     // Return human-friendly verified HTML page
     return new NextResponse(renderHtmlTemplate(true, "Your email address has been successfully verified! You may now log in to Rent_A_Basa."), {
       status: 200,
-      headers: { "Content-Type": "text/html; charset=utf-8" },
+      headers: securityHeaders,
     });
   } catch (error: any) {
     return new NextResponse(
-      renderHtmlTemplate(false, error.message || "Invalid or expired verification link. Please request a new verification email."),
+      renderHtmlTemplate(
+        false,
+        escapeHtml(
+          error.message ||
+            "Invalid or expired verification link. Please request a new verification email."
+        )
+      ),
       {
         status: 400,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+        headers: securityHeaders,
       }
     );
   }
@@ -75,6 +132,16 @@ export async function POST(req: NextRequest) {
 
     const tokenOrCode = "token" in validation.data ? validation.data.token : validation.data.code;
     const email = "email" in validation.data ? validation.data.email : undefined;
+
+    const rateLimitResponse = checkRateLimit(req, {
+      maxRequests: 10,
+      windowSeconds: 60,
+      keyPrefix: "auth-verify-email-post",
+      identifier: email,
+    });
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
 
     const result = await verifyEmail(tokenOrCode, email);
 

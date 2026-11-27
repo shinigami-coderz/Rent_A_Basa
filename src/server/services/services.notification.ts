@@ -12,6 +12,8 @@
 
 import * as notificationRepo from "../db/repositories/repositories.notification";
 import * as jobRepo from "../db/repositories/repositories.job";
+import { findUserById } from "../db/repositories/repositories.user";
+import { sendNotificationEmail } from "../lib/lib.email";
 import {
   DbNotification,
   NotificationSummary,
@@ -120,15 +122,28 @@ export async function dispatchNotification(
   }
 
   try {
-    // Simulated dispatch operation (SMTP/mailer logic)
-    // Mark as sent
+    if (notification.channel === "email") {
+      const recipient = await findUserById(notification.user_id);
+      if (!recipient?.email) {
+        throw new Error(`Recipient user or email not found for notification ${notificationId}`);
+      }
+      const sendResult = await sendNotificationEmail(
+        recipient.email,
+        notification.title,
+        notification.message
+      );
+      if (!sendResult.success) {
+        throw new Error(sendResult.error || "SMTP notification delivery failed");
+      }
+    }
+
     const updated = await notificationRepo.updateNotificationStatus(
       notificationId,
       "sent"
     );
     return updated!;
   } catch (error: any) {
-    const failed = await notificationRepo.updateNotificationStatus(
+    await notificationRepo.updateNotificationStatus(
       notificationId,
       "failed",
       error?.message || "Failed to dispatch notification"

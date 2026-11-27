@@ -209,10 +209,13 @@ export function apiInternalError(
   error: any,
   defaultMessage: string = "An unexpected internal server error occurred"
 ): NextResponse<ApiErrorPayload> {
+  const exposeDetails =
+    process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+
   const errorMessage =
-    error instanceof Error && error.message
+    exposeDetails && error instanceof Error && error.message
       ? error.message
-      : typeof error === "string"
+      : exposeDetails && typeof error === "string"
       ? error
       : defaultMessage;
 

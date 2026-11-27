@@ -66,16 +66,22 @@ export function calculateRentForMonth(
   // Calculate increment cycles (e.g. effectiveAfterMonths = 12 means year 2 gets 1 cycle, year 3 gets 2 cycles)
   const cycles = Math.floor(monthIndex / effectiveMonths);
 
+  const basePaisa = Math.round(baseRent * 100);
+
   if (incrementPolicy.type === "fixed_bdt") {
-    return Math.round(baseRent + cycles * incrementPolicy.amountBdt);
+    const incPaisa = Math.round(incrementPolicy.amountBdt * 100);
+    return Math.round((basePaisa + cycles * incPaisa) / 100);
   }
 
   if (incrementPolicy.type === "percentage") {
-    let increment = (baseRent * incrementPolicy.percentage) / 100;
-    if (incrementPolicy.maxCapBdt && increment > incrementPolicy.maxCapBdt) {
-      increment = incrementPolicy.maxCapBdt;
+    let incrementPaisa = Math.round((basePaisa * incrementPolicy.percentage) / 100);
+    if (incrementPolicy.maxCapBdt !== undefined) {
+      const capPaisa = Math.round(incrementPolicy.maxCapBdt * 100);
+      if (incrementPaisa > capPaisa) {
+        incrementPaisa = capPaisa;
+      }
     }
-    return Math.round(baseRent + cycles * increment);
+    return Math.round((basePaisa + cycles * incrementPaisa) / 100);
   }
 
   return baseRent;

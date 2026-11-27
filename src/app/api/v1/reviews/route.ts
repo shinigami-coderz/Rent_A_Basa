@@ -16,6 +16,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   submitTenancyReview,
   getReviewsForUser,
@@ -36,6 +38,11 @@ import {
  */
 export async function GET(req: NextRequest) {
   try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to view user reviews");
+    }
+
     const { searchParams } = new URL(req.url);
     const targetId = searchParams.get("targetId");
 
@@ -43,8 +50,14 @@ export async function GET(req: NextRequest) {
       return apiBadRequest("Query parameter 'targetId' is required");
     }
 
-    const limit = parseInt(searchParams.get("limit") || "20", 10);
-    const offset = parseInt(searchParams.get("offset") || "0", 10);
+    if (!isValidUuid(targetId)) {
+      return apiBadRequest("Query parameter 'targetId' must be a valid UUID");
+    }
+
+    const rawLimit = parseInt(searchParams.get("limit") || "20", 10);
+    const rawOffset = parseInt(searchParams.get("offset") || "0", 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 20;
+    const offset = Number.isFinite(rawOffset) ? Math.max(rawOffset, 0) : 0;
 
     const data = await getReviewsForUser(targetId, { limit, offset });
 
@@ -82,10 +95,7 @@ export async function POST(req: NextRequest) {
       return apiValidationError(validationResult.error, "Invalid review payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
     const userAgent = req.headers.get("user-agent") || undefined;
 
     const review = await submitTenancyReview(authUser.userId, validationResult.data, {

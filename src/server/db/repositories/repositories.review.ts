@@ -84,7 +84,7 @@ export async function findReviewById(
     JOIN users rev ON r.reviewer_id = rev.id
     JOIN users tgt ON r.target_id = tgt.id
     JOIN agreements a ON r.agreement_id = a.id
-    LEFT JOIN listings l ON a.listing_id = l.id
+    LEFT JOIN listings l ON a.property_id = l.id
     WHERE r.id = $1
     LIMIT 1;
   `;
@@ -114,7 +114,7 @@ export async function findReviewByAgreementAndReviewer(
     JOIN users rev ON r.reviewer_id = rev.id
     JOIN users tgt ON r.target_id = tgt.id
     JOIN agreements a ON r.agreement_id = a.id
-    LEFT JOIN listings l ON a.listing_id = l.id
+    LEFT JOIN listings l ON a.property_id = l.id
     WHERE r.agreement_id = $1 AND r.reviewer_id = $2
     LIMIT 1;
   `;
@@ -134,8 +134,8 @@ export async function findReviewsForTarget(
   targetId: string,
   options?: { limit?: number; offset?: number }
 ): Promise<ReviewWithParties[]> {
-  const limit = options?.limit || 20;
-  const offset = options?.offset || 0;
+  const limit = Math.min(Math.max(options?.limit || 20, 1), 100);
+  const offset = Math.max(options?.offset || 0, 0);
 
   const sql = `
     SELECT 
@@ -147,7 +147,7 @@ export async function findReviewsForTarget(
     JOIN users rev ON r.reviewer_id = rev.id
     JOIN users tgt ON r.target_id = tgt.id
     JOIN agreements a ON r.agreement_id = a.id
-    LEFT JOIN listings l ON a.listing_id = l.id
+    LEFT JOIN listings l ON a.property_id = l.id
     WHERE r.target_id = $1 AND r.is_revoked = FALSE
     ORDER BY r.created_at DESC
     LIMIT $2 OFFSET $3;

@@ -36,6 +36,12 @@ describe("Verification Request Validators (validators.auth.ts)", () => {
       const result = verifyEmailSchema.safeParse({ token: "   " });
       assert.strictEqual(result.success, false);
     });
+
+    it("should reject wildcard SQL pattern characters and missing email on 6-digit codes", () => {
+      assert.strictEqual(verifyEmailSchema.safeParse({ token: "%:%" }).success, false);
+      assert.strictEqual(verifyEmailSchema.safeParse({ code: "______" }).success, false);
+      assert.strictEqual(verifyEmailSchema.safeParse({ code: "489201" }).success, false);
+    });
   });
 
   describe("resendVerificationSchema", () => {

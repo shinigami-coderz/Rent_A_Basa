@@ -16,7 +16,9 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   getRentSchedule,
   recordOffChainPayment,
@@ -47,8 +49,8 @@ export async function GET(
     }
 
     const { id: agreementId } = await params;
-    if (!agreementId) {
-      return apiBadRequest("Agreement ID parameter is required");
+    if (!agreementId || !isValidUuid(agreementId)) {
+      return apiBadRequest("Valid Agreement UUID parameter is required");
     }
 
     const payments = await getRentSchedule(authUser.userId, agreementId);
@@ -94,13 +96,13 @@ export async function POST(
     }
 
     const { id: agreementId } = await params;
-    if (!agreementId) {
-      return apiBadRequest("Agreement ID parameter is required");
+    if (!agreementId || !isValidUuid(agreementId)) {
+      return apiBadRequest("Valid Agreement UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
-    if (!body || !body.paymentId) {
-      return apiBadRequest("Missing request body or paymentId");
+    if (!body || !body.paymentId || !isValidUuid(String(body.paymentId))) {
+      return apiBadRequest("Missing request body or valid paymentId UUID");
     }
 
     const { paymentId, ...paymentData } = body;
@@ -109,17 +111,14 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid payment submission payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req);
     const userAgent = req.headers.get("user-agent") || undefined;
 
     const updatedPayment = await recordOffChainPayment(
       authUser.userId,
       paymentId,
       validationResult.data,
-      { ipAddress, userAgent }
+      { ipAddress, userAgent, agreementId }
     );
 
     return NextResponse.json(

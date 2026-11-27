@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { confirmAgreement } from "@/server/services/services.agreement";
 import {
   apiBadRequest,
@@ -29,11 +31,12 @@ export async function POST(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Agreement ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
-    const confirmed = await confirmAgreement(authUser.userId, id);
+    const ipAddress = extractClientIp(req).slice(0, 45);
+    const confirmed = await confirmAgreement(authUser.userId, id, { ipAddress });
 
     return NextResponse.json(
       {

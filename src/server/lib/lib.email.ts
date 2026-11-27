@@ -69,7 +69,7 @@ export function createTransporter() {
       pass: cleanPass,
     },
     tls: {
-      rejectUnauthorized: env.NODE_ENV === "production",
+      rejectUnauthorized: true,
     },
   });
 }
@@ -282,4 +282,45 @@ export async function sendPasswordResetEmail(
       "If you did not request a password reset, you can safely ignore this email and your password will remain unchanged.",
     accentHex: "#0e6b57",
   });
+}
+
+/**
+ * Dispatches a general domain notification email (reminders, contract updates, settlement alerts).
+ */
+export async function sendNotificationEmail(
+  toEmail: string,
+  subject: string,
+  bodyText: string
+): Promise<{ success: boolean; error?: string }> {
+  const safeSubject = subject.replace(/[\r\n]+/g, " ").trim().slice(0, 200);
+  const safeBodyHtml = escapeHtml(bodyText).replace(/\n/g, "<br>");
+
+  try {
+    const isPlaceholder =
+      !env.SMTP_USER ||
+      env.SMTP_USER.includes("your_email") ||
+      env.SMTP_USER.includes("placeholder");
+
+    if (isPlaceholder) {
+      if (env.NODE_ENV !== "test") {
+        console.log("[Email Service - Mock Adapter] Notification email prepared (SMTP credentials are placeholders).");
+      }
+      return { success: true };
+    }
+
+    const transporter = createTransporter();
+    await transporter.sendMail({
+      from: env.SMTP_FROM,
+      to: toEmail,
+      subject: safeSubject,
+      text: bodyText,
+      html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#111827;">${safeBodyHtml}</div>`,
+    });
+
+    return { success: true };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[Email Service] Failed to dispatch notification email:", message);
+    return { success: false, error: message };
+  }
 }

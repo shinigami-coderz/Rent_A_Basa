@@ -9,13 +9,14 @@
  *     (Accepts 6-digit code + optional email + newPassword OR token + newPassword)
  */
 
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
   resetPassword,
   validatePasswordResetToken,
 } from "@/server/services/services.auth";
 import { resetPasswordSchema } from "@/server/validators/validators.auth";
-import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
+import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
   apiValidationError,
@@ -26,15 +27,30 @@ import {
  * Renders the browser password reset form when clicking the email link (GET).
  */
 export async function GET(req: NextRequest) {
+  const rateLimitResponse = checkRateLimit(req, {
+    maxRequests: 15,
+    windowSeconds: 60,
+    keyPrefix: "auth-reset-password-get",
+  });
+  if (rateLimitResponse) {
+    return rateLimitResponse;
+  }
+
   const { searchParams } = new URL(req.url);
   const token = searchParams.get("token")?.trim();
+  const nonce = crypto.randomBytes(16).toString("base64");
+  const securityHeaders = {
+    "Content-Type": "text/html; charset=utf-8",
+    "Content-Security-Policy": `default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+    "Referrer-Policy": "no-referrer",
+  };
 
-  if (!token) {
+  if (!token || !/^[a-fA-F0-9]{12,128}$/.test(token)) {
     return new NextResponse(
-      renderResetHtml(false, "Reset token is missing from the link."),
+      renderResetHtml(false, "Reset token is missing or invalid.", nonce),
       {
         status: 400,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+        headers: securityHeaders,
       }
     );
   }
@@ -45,29 +61,30 @@ export async function GET(req: NextRequest) {
       return new NextResponse(
         renderResetHtml(
           false,
-          "This password reset link is invalid or has expired. Please request a new one."
+          "This password reset link is invalid or has expired. Please request a new one.",
+          nonce
         ),
         {
           status: 400,
-          headers: { "Content-Type": "text/html; charset=utf-8" },
+          headers: securityHeaders,
         }
       );
     }
 
     return new NextResponse(
-      renderResetHtml(true, "Enter a strong new password for your Rent_A_Basa account."),
+      renderResetHtml(true, "Enter a strong new password for your Rent_A_Basa account.", nonce),
       {
         status: 200,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+        headers: securityHeaders,
       }
     );
   } catch (error) {
     console.error("[GET /api/v1/auth/reset-password] Error:", error);
     return new NextResponse(
-      renderResetHtml(false, "Unable to validate reset link right now. Please try again later."),
+      renderResetHtml(false, "Unable to validate reset link right now. Please try again later.", nonce),
       {
         status: 500,
-        headers: { "Content-Type": "text/html; charset=utf-8" },
+        headers: securityHeaders,
       }
     );
   }
@@ -107,8 +124,19 @@ export async function POST(req: NextRequest) {
     const email =
       "email" in validation.data ? validation.data.email : undefined;
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    if (email) {
+      const accountLimit = checkRateLimit(req, {
+        maxRequests: 5,
+        windowSeconds: 60,
+        keyPrefix: "auth-reset-password-account",
+        identifier: email,
+      });
+      if (accountLimit) {
+        return accountLimit;
+      }
+    }
+
+    const ipAddress = extractClientIp(req);
 
     const result = await resetPassword(
       tokenOrCode,
@@ -138,7 +166,7 @@ export async function POST(req: NextRequest) {
  * Renders a self-contained HTML password reset form or error card.
  * Reads the token directly from `window.location.search` to avoid HTML template reflection.
  */
-function renderResetHtml(showForm: boolean, message: string): string {
+function renderResetHtml(showForm: boolean, message: string, nonce: string = ""): string {
   const formBlock = showForm
     ? `
       <form id="resetForm" style="text-align: left;">
@@ -154,7 +182,7 @@ function renderResetHtml(showForm: boolean, message: string): string {
           Update Password
         </button>
       </form>
-      <script>
+      <script nonce="${nonce}">
         document.getElementById("resetForm").addEventListener("submit", async function (e) {
           e.preventDefault();
           const status = document.getElementById("statusMsg");

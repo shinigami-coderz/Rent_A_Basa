@@ -97,14 +97,20 @@ export async function proposeDeductions(
     );
   }
 
-  const depositBdt = agreement.terms_json.depositBdt;
+  const existingSettlement = await findSettlementByAgreementId(agreementId);
+  if (existingSettlement?.status === "settled") {
+    throw new Error("Cannot propose deductions after deposit settlement is finalized");
+  }
 
-  const totalProposed = validated.items.reduce(
-    (sum, item) => sum + item.amountBdt,
+  const depositBdt = agreement.terms_json.depositBdt;
+  const depositPaisa = Math.round(Number(depositBdt) * 100);
+  const totalProposedPaisa = validated.items.reduce(
+    (sum, item) => sum + Math.round(Number(item.amountBdt) * 100),
     0
   );
+  const totalProposed = totalProposedPaisa / 100;
 
-  if (totalProposed > depositBdt) {
+  if (totalProposedPaisa > depositPaisa) {
     throw new Error(
       `Total deduction claim (BDT ${totalProposed}) cannot exceed the security deposit (BDT ${depositBdt})`
     );
@@ -184,6 +190,18 @@ export async function respondToDeductions(
     throw new Error("Cannot respond to an already settled deduction proposal");
   }
 
+  const existingSettlement = await findSettlementByAgreementId(proposal.agreement_id);
+  if (
+    existingSettlement &&
+    (existingSettlement.status === "settled" ||
+      existingSettlement.landlord_signed_at ||
+      existingSettlement.tenant_signed_at)
+  ) {
+    throw new Error(
+      "Cannot modify deduction responses after a settlement statement has been signed or finalized"
+    );
+  }
+
   // Verify all responded items belong to this proposal
   const existingItemIds = new Set(proposal.items.map((i) => i.id));
   for (const resp of validated.responses) {
@@ -239,25 +257,34 @@ export async function generateSettlementStatement(
     throw new Error("No deduction proposal found for this agreement");
   }
 
-  const depositBdt = parseFloat(proposal.deposit_bdt);
+  const existingSettlement = await findSettlementByAgreementId(agreementId);
+  if (existingSettlement?.status === "settled") {
+    throw new Error("Cannot regenerate settlement after deposit settlement is finalized");
+  }
 
-  // Calculate retained amounts from accepted items
-  let retainedBdt = 0;
-  let disputedBdt = 0;
+  const depositPaisa = Math.round(parseFloat(proposal.deposit_bdt) * 100);
+  const depositBdt = depositPaisa / 100;
+
+  // Calculate retained and disputed amounts in integer Paisa to prevent float drift
+  let retainedPaisa = 0;
+  let disputedPaisa = 0;
 
   for (const item of proposal.items) {
-    const amt = parseFloat(item.amount_bdt);
+    const amtPaisa = Math.round(parseFloat(item.amount_bdt) * 100);
     if (item.status === "accepted") {
-      retainedBdt += amt;
+      retainedPaisa += amtPaisa;
     } else if (item.status === "disputed") {
-      disputedBdt += amt;
+      disputedPaisa += amtPaisa;
     }
   }
 
-  const refundBdt = depositBdt - retainedBdt;
+  const refundPaisa = depositPaisa - retainedPaisa;
+  const retainedBdt = retainedPaisa / 100;
+  const disputedBdt = disputedPaisa / 100;
+  const refundBdt = refundPaisa / 100;
 
-  // Enforce mathematical balance invariant: deposit == retained + refund
-  if (Math.abs(depositBdt - (retainedBdt + refundBdt)) > 0.001) {
+  // Enforce mathematical balance invariant: deposit == retained + refund and non-negative refund
+  if (refundPaisa < 0 || depositPaisa !== retainedPaisa + refundPaisa) {
     throw new Error(
       `Mathematical balance invariant violated: Deposit (${depositBdt}) != Retained (${retainedBdt}) + Refund (${refundBdt})`
     );
@@ -382,15 +409,15 @@ export async function verifySettlementIntegrity(settlementId: string): Promise<{
   const canonicalPayload: SettlementCanonicalPayload = {
     agreementId: settlement.agreement_id,
     proposalId: settlement.proposal_id,
-    depositBdt: parseFloat(settlement.deposit_bdt),
-    retainedByLandlordBdt: parseFloat(settlement.retained_by_landlord_bdt),
-    refundToTenantBdt: parseFloat(settlement.refund_to_tenant_bdt),
-    disputedAmountBdt: parseFloat(settlement.disputed_amount_bdt),
+    depositBdt: Math.round(Number(settlement.deposit_bdt) * 100) / 100,
+    retainedByLandlordBdt: Math.round(Number(settlement.retained_by_landlord_bdt) * 100) / 100,
+    refundToTenantBdt: Math.round(Number(settlement.refund_to_tenant_bdt) * 100) / 100,
+    disputedAmountBdt: Math.round(Number(settlement.disputed_amount_bdt) * 100) / 100,
     settledItems: settlement.proposal.items.map((i) => ({
       itemId: i.id,
       areaName: i.area_name,
       title: i.title,
-      amountBdt: parseFloat(i.amount_bdt),
+      amountBdt: Math.round(Number(i.amount_bdt) * 100) / 100,
       status: i.status,
     })),
   };

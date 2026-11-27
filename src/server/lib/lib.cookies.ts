@@ -10,7 +10,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { env } from "@/server/config/config.env";
+import { env } from "../config/config.env";
 
 /** Cookie name for the short-lived JWT access token (15 mins) */
 export const ACCESS_TOKEN_COOKIE_NAME = "rent_a_basa_access_token";

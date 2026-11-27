@@ -12,6 +12,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   publishNotice,
   getCommunityNotices,
@@ -40,12 +42,13 @@ export async function GET(
     }
 
     const { id: communityId } = await params;
-    if (!communityId) {
-      return apiBadRequest("Community ID parameter is required");
+    if (!communityId || !isValidUuid(communityId)) {
+      return apiBadRequest("Valid Community UUID parameter is required");
     }
 
     const { searchParams } = new URL(req.url);
-    const limit = parseInt(searchParams.get("limit") || "20", 10);
+    const rawLimit = parseInt(searchParams.get("limit") || "20", 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 20;
 
     const notices = await getCommunityNotices(
       authUser.userId,
@@ -92,8 +95,8 @@ export async function POST(
     }
 
     const { id: communityId } = await params;
-    if (!communityId) {
-      return apiBadRequest("Community ID parameter is required");
+    if (!communityId || !isValidUuid(communityId)) {
+      return apiBadRequest("Valid Community UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -106,10 +109,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid notice payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const notice = await publishNotice(
       authUser.userId,

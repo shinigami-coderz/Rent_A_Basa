@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import { findUserById } from "@/server/db/repositories/repositories.user";
 import {
   searchListings,
@@ -30,6 +31,16 @@ import {
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
+    const requestedStatus = searchParams.get("status");
+
+    let statusFilter: "active" | "rented" | "paused" | "archived" = "active";
+    if (requestedStatus && requestedStatus !== "active") {
+      const authUser = await authenticateRequest(req);
+      if (!authUser || authUser.role !== "admin") {
+        return apiForbidden("Only administrators can query non-active property listings");
+      }
+      statusFilter = requestedStatus as any;
+    }
 
     const queryFilters = {
       q: searchParams.get("q") || undefined,
@@ -38,7 +49,7 @@ export async function GET(req: NextRequest) {
       minRent: searchParams.get("minRent") || undefined,
       maxRent: searchParams.get("maxRent") || undefined,
       bedrooms: searchParams.get("bedrooms") || undefined,
-      status: (searchParams.get("status") as any) || "active",
+      status: statusFilter,
       page: searchParams.get("page") || 1,
       limit: searchParams.get("limit") || 12,
     };
@@ -98,8 +109,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 3. Extract IP for audit logging
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req).slice(0, 45);
     const userAgent = req.headers.get("user-agent") || "unknown";
 
     // 4. Publish listing via domain service

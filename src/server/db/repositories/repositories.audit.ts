@@ -56,7 +56,7 @@ export async function recordAuditLog(
     input.entityType,
     input.entityId || null,
     input.payload ? JSON.stringify(input.payload) : null,
-    input.ipAddress || null,
+    input.ipAddress ? input.ipAddress.slice(0, 45) : null,
   ];
 
   const result = await query<DbAuditLog>(sql, params);
@@ -157,7 +157,7 @@ export async function getSystemAnalytics(): Promise<SystemAnalyticsSummary> {
       COUNT(CASE WHEN role = 'tenant' THEN 1 END)::int AS tenants,
       COUNT(CASE WHEN role = 'landlord' THEN 1 END)::int AS landlords,
       COUNT(CASE WHEN role = 'admin' THEN 1 END)::int AS admins,
-      COUNT(CASE WHEN is_verified = TRUE THEN 1 END)::int AS verified_count
+      COUNT(CASE WHEN email_verified = TRUE AND nid_verified = TRUE THEN 1 END)::int AS verified_count
     FROM users;
   `;
   const usersRes = await query<{
@@ -198,7 +198,7 @@ export async function getSystemAnalytics(): Promise<SystemAnalyticsSummary> {
       COUNT(*)::int AS total_recorded_count,
       COUNT(CASE WHEN status = 'confirmed' THEN 1 END)::int AS confirmed_count,
       COUNT(CASE WHEN status = 'disputed' THEN 1 END)::int AS disputed_count,
-      COALESCE(SUM(amount), 0)::float AS total_recorded_bdt
+      COALESCE(SUM(amount_bdt), 0)::float AS total_recorded_bdt
     FROM payments;
   `;
   const paymentsRes = await query<{

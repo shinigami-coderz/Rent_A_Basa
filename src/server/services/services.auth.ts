@@ -60,6 +60,14 @@ import {
 } from "../validators/validators.auth";
 
 /**
+ * Registration outcome before Tier-1 email verification completes.
+ */
+export interface SignupResult {
+  user: SafeUser;
+  emailVerificationPending: true;
+}
+
+/**
  * Standard authentication result containing tokens and safe user profile.
  */
 export interface AuthResult {
@@ -67,7 +75,10 @@ export interface AuthResult {
   accessToken: string;
   refreshToken: string;
   expiresInSeconds: number;
-  emailVerificationToken?: string;
+}
+
+function hashOneTimeSecret(secret: string): string {
+  return crypto.createHash("sha256").update(secret.trim()).digest("hex");
 }
 
 /**
@@ -80,17 +91,22 @@ function generateInitialWalletAddress(email: string): string {
 }
 
 /**
- * Registers a new user account, creates an initial session, and logs the audit event.
- *
- * @param input - Validated registration parameters
- * @param metadata - Request contextual metadata (IP, user agent)
- * @returns AuthResult with tokens and safe user object
- * @throws Error if email or phone number is already registered
+ * Checks whether a user's wallet_address is still the synthetic signup placeholder
+ * rather than a user-controlled external wallet.
+ */
+export function isPlaceholderWalletAddress(email: string, walletAddress: string): boolean {
+  return walletAddress.trim().toLowerCase() === generateInitialWalletAddress(email).toLowerCase();
+}
+
+/**
+ * Registers a new user account, stores hashed single-use verification tokens,
+ * dispatches the verification email, and logs the audit event.
+ * Active session tokens are only issued after email verification and login.
  */
 export async function registerUser(
   input: SignupInput,
   metadata: { ipAddress?: string | null; userAgent?: string | null } = {}
-): Promise<AuthResult> {
+): Promise<SignupResult> {
   // 1. Check for existing email conflict
   const existingEmail = await findUserByEmail(input.email);
   if (existingEmail) {
@@ -123,38 +139,14 @@ export async function registerUser(
   // 6. Generate single-use 6-digit verification code and 1-click link token (15-minute expiration)
   const verificationCode = crypto.randomInt(100000, 1000000).toString();
   const linkToken = crypto.randomBytes(32).toString("hex");
-  const combinedToken = `${verificationCode}:${linkToken}`;
+  const combinedTokenHash = `${hashOneTimeSecret(verificationCode)}:${hashOneTimeSecret(linkToken)}`;
   const verificationExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
-  await setEmailVerificationToken(newUser.id, combinedToken, verificationExpiresAt);
+  await setEmailVerificationToken(newUser.id, combinedTokenHash, verificationExpiresAt);
 
   // Dispatch transactional email with 6-digit code and 1-click link
   await sendVerificationEmail(newUser.email, newUser.name, verificationCode, linkToken);
 
-  // 7. Issue initial access and refresh tokens
-  const accessToken = await signAccessToken({
-    userId: newUser.id,
-    email: newUser.email,
-    role: newUser.role,
-    walletAddress: newUser.wallet_address,
-    emailVerified: false,
-    nidVerified: false,
-  });
-
-  const { rawToken, tokenHash } = generateRefreshToken();
-  const refreshExpiresAt = new Date(
-    Date.now() + env.JWT_REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000
-  );
-
-  // 8. Store active session in database
-  await createSession(
-    newUser.id,
-    tokenHash,
-    refreshExpiresAt,
-    metadata.userAgent || null,
-    metadata.ipAddress || null
-  );
-
-  // 9. Record audit log entry
+  // 7. Record audit log entry (session tokens are issued only after email verification + login)
   await recordAuditLog({
     userId: newUser.id,
     action: "USER_REGISTERED",
@@ -166,10 +158,7 @@ export async function registerUser(
 
   return {
     user: toSafeUser(newUser),
-    accessToken,
-    refreshToken: rawToken,
-    expiresInSeconds: env.JWT_ACCESS_TTL_MINUTES * 60,
-    emailVerificationToken: linkToken,
+    emailVerificationPending: true,
   };
 }
 
@@ -226,6 +215,7 @@ export async function authenticateUser(
     walletAddress: user.wallet_address,
     emailVerified: user.email_verified,
     nidVerified: user.nid_verified,
+    tokenVersion: user.token_version ?? 0,
   });
 
   // 4. Generate and persist new refresh token session
@@ -286,8 +276,8 @@ export async function refreshSession(
     repo.findUserById(session.user_id)
   );
 
-  if (!user) {
-    throw new Error("User account associated with this session no longer exists.");
+  if (!user || !user.email_verified) {
+    throw new Error("User account associated with this session is missing or email is not verified.");
   }
 
   // 4. Issue fresh tokens
@@ -298,6 +288,7 @@ export async function refreshSession(
     walletAddress: user.wallet_address,
     emailVerified: user.email_verified,
     nidVerified: user.nid_verified,
+    tokenVersion: user.token_version ?? 0,
   });
 
   const { rawToken: newRawToken, tokenHash: newTokenHash } = generateRefreshToken();
@@ -342,7 +333,8 @@ export async function verifyEmail(
   tokenOrCode: string,
   email?: string
 ): Promise<{ success: boolean; message: string; user: SafeUser }> {
-  const user = await findUserByVerificationToken(tokenOrCode, email);
+  const secretHash = hashOneTimeSecret(tokenOrCode);
+  const user = await findUserByVerificationToken(secretHash, email);
   if (!user) {
     throw new Error("Invalid or expired verification code or link. Please request a new verification code.");
   }
@@ -387,9 +379,9 @@ export async function resendEmailVerification(
 
   const verificationCode = crypto.randomInt(100000, 1000000).toString();
   const linkToken = crypto.randomBytes(32).toString("hex");
-  const combinedToken = `${verificationCode}:${linkToken}`;
+  const combinedTokenHash = `${hashOneTimeSecret(verificationCode)}:${hashOneTimeSecret(linkToken)}`;
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
-  await setEmailVerificationToken(user.id, combinedToken, expiresAt);
+  await setEmailVerificationToken(user.id, combinedTokenHash, expiresAt);
 
   // Send real email via SMTP
   await sendVerificationEmail(user.email, user.name, verificationCode, linkToken);
@@ -406,13 +398,6 @@ export async function resendEmailVerification(
     success: true,
     message: "A new 6-digit verification code and verification link have been sent to your email inbox.",
   };
-}
-
-/**
- * Computes a deterministic SHA-256 hex digest for reset tokens and codes.
- */
-function hashResetSecret(secret: string): string {
-  return crypto.createHash("sha256").update(secret.trim()).digest("hex");
 }
 
 /**
@@ -439,7 +424,7 @@ export async function requestPasswordReset(
 
   const resetCode = crypto.randomInt(100000, 1000000).toString();
   const linkToken = crypto.randomBytes(32).toString("hex");
-  const combinedHash = `${hashResetSecret(resetCode)}:${hashResetSecret(linkToken)}`;
+  const combinedHash = `${hashOneTimeSecret(resetCode)}:${hashOneTimeSecret(linkToken)}`;
   const expiresAt = new Date(Date.now() + env.PASSWORD_RESET_TTL_MINUTES * 60 * 1000);
 
   await setPasswordResetToken(user.id, combinedHash, expiresAt);
@@ -463,7 +448,7 @@ export async function validatePasswordResetToken(
   tokenOrCode: string,
   email?: string
 ): Promise<boolean> {
-  const secretHash = hashResetSecret(tokenOrCode);
+  const secretHash = hashOneTimeSecret(tokenOrCode);
   const user = await findUserByPasswordResetToken(secretHash, email);
   return Boolean(user);
 }
@@ -481,7 +466,7 @@ export async function resetPassword(
   email?: string,
   metadata: { ipAddress?: string | null } = {}
 ): Promise<{ success: boolean; message: string }> {
-  const secretHash = hashResetSecret(tokenOrCode);
+  const secretHash = hashOneTimeSecret(tokenOrCode);
   const user = await findUserByPasswordResetToken(secretHash, email);
 
   if (!user) {

@@ -15,6 +15,7 @@ node_modules/
 !.yarn/releases
 !.yarn/versions
 .agents/skills/security-audit
+.agents/skills/offensive*
 
 
 # ------------------------------------------------------------------------------

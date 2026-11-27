@@ -49,18 +49,22 @@ export interface OnChainPaymentParams {
   receiptSlipHash: string;
 }
 
+async function getValidatedRelayer(): Promise<ethers.Wallet> {
+  const relayer = getRelayerWallet();
+  if (relayer.provider) {
+    const network = await relayer.provider.getNetwork();
+    validateTestnet(Number(network.chainId));
+  }
+  return relayer;
+}
+
 /**
  * Creates and registers a new agreement on-chain in Draft state via relayer.
  */
 export async function createAgreementOnChain(
   params: OnChainAgreementParams
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
-  const provider = relayer.provider;
-  if (provider) {
-    const network = await provider.getNetwork();
-    validateTestnet(Number(network.chainId));
-  }
+  const relayer = await getValidatedRelayer();
 
   const contract = getAgreementContract(relayer);
   const tx = await contract.createAgreement(
@@ -95,7 +99,7 @@ export async function submitAgreementSignaturesOnChain(
   landlordSignature: string,
   tenantSignature: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getAgreementContract(relayer);
 
   const tx = await contract.signAgreement(agreementId, landlordSignature, tenantSignature);
@@ -115,7 +119,7 @@ export async function submitAgreementSignaturesOnChain(
 export async function activateAgreementOnChain(
   agreementId: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getAgreementContract(relayer);
 
   const tx = await contract.activateAgreement(agreementId);
@@ -135,7 +139,7 @@ export async function activateAgreementOnChain(
 export async function concludeAgreementOnChain(
   agreementId: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getAgreementContract(relayer);
 
   const tx = await contract.concludeAgreement(agreementId);
@@ -157,7 +161,7 @@ export async function terminateAgreementMutualOnChain(
   landlordSignature: string,
   tenantSignature: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getAgreementContract(relayer);
 
   const tx = await contract.terminateAgreementMutual(
@@ -181,7 +185,7 @@ export async function terminateAgreementMutualOnChain(
 export async function recordPaymentOnChain(
   params: OnChainPaymentParams
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getPaymentContract(relayer);
 
   const tx = await contract.recordPayment(params);
@@ -202,7 +206,7 @@ export async function confirmPaymentWithSignatureOnChain(
   paymentId: string,
   signature: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getPaymentContract(relayer);
 
   const tx = await contract.confirmPaymentWithSignature(paymentId, signature);
@@ -224,7 +228,7 @@ export async function disputePaymentWithSignatureOnChain(
   reasonHash: string,
   signature: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getPaymentContract(relayer);
 
   const tx = await contract.disputePaymentWithSignature(paymentId, reasonHash, signature);
@@ -248,7 +252,7 @@ export async function submitTenancyReviewWithSignatureOnChain(
   reviewContentHash: string,
   signature: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getTenancyReviewContract(relayer);
 
   const tx = await contract.submitReviewWithSignature(
@@ -275,7 +279,7 @@ export async function revokeReviewOnChain(
   reviewId: string,
   reasonHash: string
 ): Promise<RelayerTransactionResult> {
-  const relayer = getRelayerWallet();
+  const relayer = await getValidatedRelayer();
   const contract = getTenancyReviewContract(relayer);
 
   const tx = await contract.revokeReview(reviewId, reasonHash);

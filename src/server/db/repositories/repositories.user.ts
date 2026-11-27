@@ -193,7 +193,7 @@ export async function recordAuditLog(entry: AuditLogEntry): Promise<void> {
     entry.entityType,
     entry.entityId || null,
     entry.payload ? JSON.stringify(entry.payload) : null,
-    entry.ipAddress || null,
+    entry.ipAddress ? entry.ipAddress.slice(0, 45) : null,
   ]);
 }
 
@@ -220,21 +220,21 @@ export async function setEmailVerificationToken(
  * Finds a user by their unexpired email verification token or 6-digit code.
  */
 export async function findUserByVerificationToken(
-  tokenOrCode: string,
+  tokenOrCodeHash: string,
   email?: string
 ): Promise<DbUser | null> {
   const sql = `
     SELECT * FROM users
     WHERE (
       email_verification_token = $1
-      OR email_verification_token LIKE $1 || ':%'
-      OR email_verification_token LIKE '%:' || $1
+      OR split_part(email_verification_token, ':', 1) = $1
+      OR split_part(email_verification_token, ':', 2) = $1
     )
       AND ($2::text IS NULL OR LOWER(email) = LOWER($2))
-      AND (email_verification_expires_at IS NULL OR email_verification_expires_at > NOW())
+      AND email_verification_expires_at > NOW()
     LIMIT 1;
   `;
-  const result = await query<DbUser>(sql, [tokenOrCode.trim(), email ? email.trim() : null]);
+  const result = await query<DbUser>(sql, [tokenOrCodeHash.trim(), email ? email.trim() : null]);
   return result.rows[0] || null;
 }
 
@@ -290,8 +290,8 @@ export async function findUserByPasswordResetToken(
     SELECT * FROM users
     WHERE (
       password_reset_token = $1
-      OR password_reset_token LIKE $1 || ':%'
-      OR password_reset_token LIKE '%:' || $1
+      OR split_part(password_reset_token, ':', 1) = $1
+      OR split_part(password_reset_token, ':', 2) = $1
     )
       AND ($2::text IS NULL OR LOWER(email) = LOWER($2))
       AND password_reset_expires_at > NOW()
@@ -317,6 +317,7 @@ export async function updatePasswordAndClearResetToken(
       password_hash = $2,
       password_reset_token = NULL,
       password_reset_expires_at = NULL,
+      token_version = COALESCE(token_version, 0) + 1,
       updated_at = NOW()
     WHERE id = $1
     RETURNING *;

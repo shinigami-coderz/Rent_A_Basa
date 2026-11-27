@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   sendChannelMessage,
   getChannelMessages,
@@ -44,14 +45,17 @@ export async function GET(
     }
 
     const { id: channelId } = await params;
-    if (!channelId) {
-      return apiBadRequest("Channel ID parameter is required");
+    if (!channelId || !isValidUuid(channelId)) {
+      return apiBadRequest("Valid Channel UUID parameter is required");
     }
 
     const { searchParams } = new URL(req.url);
-    const limit = parseInt(searchParams.get("limit") || "50", 10);
+    const rawLimit = parseInt(searchParams.get("limit") || "50", 10);
+    const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 50;
     const beforeStr = searchParams.get("before");
-    const before = beforeStr ? new Date(beforeStr) : undefined;
+    const parsedBefore = beforeStr ? new Date(beforeStr) : undefined;
+    const before =
+      parsedBefore && !Number.isNaN(parsedBefore.getTime()) ? parsedBefore : undefined;
 
     const messages = await getChannelMessages(
       authUser.userId,
@@ -100,8 +104,8 @@ export async function POST(
     }
 
     const { id: channelId } = await params;
-    if (!channelId) {
-      return apiBadRequest("Channel ID parameter is required");
+    if (!channelId || !isValidUuid(channelId)) {
+      return apiBadRequest("Valid Channel UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);

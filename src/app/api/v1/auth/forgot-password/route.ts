@@ -10,7 +10,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requestPasswordReset } from "@/server/services/services.auth";
 import { forgotPasswordSchema } from "@/server/validators/validators.auth";
-import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
+import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
   apiValidationError,
@@ -39,8 +39,17 @@ export async function POST(req: NextRequest) {
       return apiValidationError(validation.error, "Invalid forgot-password request payload", 422);
     }
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const accountRateLimit = checkRateLimit(req, {
+      maxRequests: 3,
+      windowSeconds: 60,
+      keyPrefix: "auth-forgot-password-email",
+      identifier: validation.data.email,
+    });
+    if (accountRateLimit) {
+      return accountRateLimit;
+    }
+
+    const ipAddress = extractClientIp(req);
 
     const result = await requestPasswordReset(validation.data.email, { ipAddress });
 

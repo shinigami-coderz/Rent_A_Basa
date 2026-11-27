@@ -69,6 +69,9 @@ export interface DbUser {
   /** Expiration timestamp for the password reset token */
   password_reset_expires_at: Date | null;
 
+  /** Monotonic token version incremented on password reset to revoke active access JWTs */
+  token_version?: number;
+
   /** Off-chain secure URL for front photo of National Identity document */
   nid_front_photo_url: string | null;
 
@@ -185,6 +188,9 @@ export interface AuthTokenPayload {
 
   /** Whether the user has completed NID verification */
   nidVerified?: boolean;
+
+  /** Monotonic token version for immediate access token revocation */
+  tokenVersion?: number;
 }
 
 /**

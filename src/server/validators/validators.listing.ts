@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { trustedMediaUrl } from "./validators.common";
 
 /**
  * Permitted property types enum schema
@@ -27,8 +28,10 @@ export const propertyTypeSchema = z.enum([
  */
 export const listingPhotoInputSchema = z.object({
   imagekitFileId: z.string().min(1, "ImageKit file ID is required"),
-  url: z.string().url("Valid photo URL is required"),
-  thumbnailUrl: z.string().url().optional().nullable(),
+  url: trustedMediaUrl("Valid HTTPS ImageKit photo URL is required"),
+  thumbnailUrl: trustedMediaUrl("Valid HTTPS ImageKit thumbnail URL is required")
+    .optional()
+    .nullable(),
   sortOrder: z.number().int().default(0),
 });
 

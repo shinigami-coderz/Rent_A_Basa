@@ -38,6 +38,7 @@ import "./tests.services.notification.test";
 import "./tests.lib.pdf.test";
 import "./tests.lib.response.test";
 import "./tests.lib.rate-limiter.test";
+import "./tests.security.hardening.test";
 import "./tests.validators.audit.test";
 import "./tests.repositories.audit.test";
 import "./tests.blockchain.indexer.test";

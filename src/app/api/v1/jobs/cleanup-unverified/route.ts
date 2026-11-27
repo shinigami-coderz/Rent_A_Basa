@@ -8,7 +8,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest } from "@/server/lib/lib.auth";
+import { authenticateRequest, verifyCronBearerSecret } from "@/server/lib/lib.auth";
 import { env } from "@/server/config/config.env";
 import { purgeUnverifiedAccounts } from "@/server/services/services.auth";
 import {
@@ -18,13 +18,7 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("authorization");
-    let isAuthorized = false;
-
-    const cronSecret = env.CRON_SECRET || env.JWT_ACCESS_SECRET;
-    if (authHeader === `Bearer ${cronSecret}`) {
-      isAuthorized = true;
-    }
+    let isAuthorized = verifyCronBearerSecret(req);
 
     if (!isAuthorized) {
       const auth = await authenticateRequest(req);

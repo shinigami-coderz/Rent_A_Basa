@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { findSettlementById } from "@/server/db/repositories/repositories.settlement";
 import {
   apiBadRequest,
@@ -34,8 +35,8 @@ export async function GET(
     }
 
     const { id: settlementId } = await params;
-    if (!settlementId) {
-      return apiBadRequest("Settlement ID parameter is required");
+    if (!settlementId || !isValidUuid(settlementId)) {
+      return apiBadRequest("Valid Settlement UUID parameter is required");
     }
 
     const settlement = await findSettlementById(settlementId);

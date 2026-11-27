@@ -34,13 +34,13 @@ export async function scanRentReminders(
       p.id AS payment_id,
       p.agreement_id,
       p.due_date,
-      p.amount,
+      p.amount_bdt AS amount,
       p.status,
       a.tenant_id,
       a.landlord_id
     FROM payments p
     JOIN agreements a ON a.id = p.agreement_id
-    WHERE p.status IN ('pending', 'overdue')
+    WHERE p.status IN ('upcoming', 'overdue')
       AND p.due_date >= ($1::date - INTERVAL '7 days')
       AND p.due_date <= ($1::date + INTERVAL '3 days');
   `;
