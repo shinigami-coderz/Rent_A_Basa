@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.json(
       {
         success: true,
-        message: "User registered successfully",
+        message: "User registered successfully. A verification code and link have been sent to your email inbox.",
         data: {
           user: authResult.user,
           tokens: {

@@ -40,6 +40,7 @@ import {
   hashRefreshToken,
 } from "../lib/lib.jwt";
 import { encryptField, decryptField, maskNidNumber } from "../lib/lib.encryption";
+import { sendVerificationEmail } from "../lib/lib.email";
 import { env } from "../config/config.env";
 import {
   SafeUser,
@@ -114,10 +115,15 @@ export async function registerUser(
     disclaimerAcceptedAt: new Date(),
   });
 
-  // 6. Generate single-use email verification token (24-hour expiration)
-  const emailVerificationToken = crypto.randomBytes(32).toString("hex");
-  const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  await setEmailVerificationToken(newUser.id, emailVerificationToken, verificationExpiresAt);
+  // 6. Generate single-use 6-digit verification code and 1-click link token (15-minute expiration)
+  const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const linkToken = crypto.randomBytes(32).toString("hex");
+  const combinedToken = `${verificationCode}:${linkToken}`;
+  const verificationExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await setEmailVerificationToken(newUser.id, combinedToken, verificationExpiresAt);
+
+  // Dispatch transactional email with 6-digit code and 1-click link
+  await sendVerificationEmail(newUser.email, newUser.name, verificationCode, linkToken);
 
   // 7. Issue initial access and refresh tokens
   const accessToken = await signAccessToken({
@@ -158,7 +164,7 @@ export async function registerUser(
     accessToken,
     refreshToken: rawToken,
     expiresInSeconds: env.JWT_ACCESS_TTL_MINUTES * 60,
-    emailVerificationToken,
+    emailVerificationToken: linkToken,
   };
 }
 
@@ -321,15 +327,19 @@ export async function logoutUser(rawRefreshToken: string): Promise<void> {
 }
 
 /**
- * Confirms a user's email address using a valid verification token.
+ * Confirms a user's email address using a valid verification token or 6-digit code.
  *
- * @param token - Single-use 32-byte hex token sent via email link
+ * @param tokenOrCode - Single-use hex token or 6-digit code
+ * @param email - Optional user email for disambiguation
  * @returns SafeUser with email_verified set to true
  */
-export async function verifyEmail(token: string): Promise<{ success: boolean; message: string; user: SafeUser }> {
-  const user = await findUserByVerificationToken(token);
+export async function verifyEmail(
+  tokenOrCode: string,
+  email?: string
+): Promise<{ success: boolean; message: string; user: SafeUser }> {
+  const user = await findUserByVerificationToken(tokenOrCode, email);
   if (!user) {
-    throw new Error("Invalid or expired email verification token. Please request a new verification link.");
+    throw new Error("Invalid or expired verification code or link. Please request a new verification code.");
   }
 
   const updatedUser = await markEmailAsVerified(user.id);
@@ -350,11 +360,13 @@ export async function verifyEmail(token: string): Promise<{ success: boolean; me
 }
 
 /**
- * Regenerates and re-dispatches an email verification token.
+ * Regenerates and re-dispatches a 6-digit verification code and 1-click link to user's email.
  *
  * @param email - Target user email address
  */
-export async function resendEmailVerification(email: string): Promise<{ success: boolean; message: string; token?: string }> {
+export async function resendEmailVerification(
+  email: string
+): Promise<{ success: boolean; message: string }> {
   const user = await findUserByEmail(email);
   if (!user) {
     // Avoid user enumeration
@@ -368,9 +380,14 @@ export async function resendEmailVerification(email: string): Promise<{ success:
     throw new Error("This email address is already verified.");
   }
 
-  const token = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
-  await setEmailVerificationToken(user.id, token, expiresAt);
+  const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const linkToken = crypto.randomBytes(32).toString("hex");
+  const combinedToken = `${verificationCode}:${linkToken}`;
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+  await setEmailVerificationToken(user.id, combinedToken, expiresAt);
+
+  // Send real email via SMTP
+  await sendVerificationEmail(user.email, user.name, verificationCode, linkToken);
 
   await recordAuditLog({
     userId: user.id,
@@ -382,8 +399,7 @@ export async function resendEmailVerification(email: string): Promise<{ success:
 
   return {
     success: true,
-    message: "A new email verification link has been dispatched to your email address.",
-    token, // Provided in non-production responses for deterministic testing
+    message: "A new 6-digit verification code and verification link have been sent to your email inbox.",
   };
 }
 

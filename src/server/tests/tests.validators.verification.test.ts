@@ -27,7 +27,12 @@ describe("Verification Request Validators (validators.auth.ts)", () => {
       assert.strictEqual(result.success, true);
     });
 
-    it("should reject an empty token", () => {
+    it("should accept a valid 6-digit code with email", () => {
+      const result = verifyEmailSchema.safeParse({ code: "489201", email: "user@example.com" });
+      assert.strictEqual(result.success, true);
+    });
+
+    it("should reject an empty token or code", () => {
       const result = verifyEmailSchema.safeParse({ token: "   " });
       assert.strictEqual(result.success, false);
     });

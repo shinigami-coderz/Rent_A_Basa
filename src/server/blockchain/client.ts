@@ -51,6 +51,23 @@ export function getBlockchainProvider(): ethers.JsonRpcProvider {
 }
 
 /**
+ * Safely resolves blockchain resource paths across Next.js bundler and ts-node runtimes.
+ */
+function resolveBlockchainPath(...segments: string[]): string {
+  const candidates = [
+    path.join(process.cwd(), "src", "server", "blockchain", ...segments),
+    path.join(__dirname, ...segments),
+    path.join(process.cwd(), "contracts", ...segments),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+  return candidates[0];
+}
+
+/**
  * Loads the deployment manifest (contracts.json) containing contract addresses.
  */
 export function getDeploymentManifest(): {
@@ -63,7 +80,7 @@ export function getDeploymentManifest(): {
     TenancyReview: string;
   };
 } {
-  const manifestPath = path.join(__dirname, "contracts.json");
+  const manifestPath = resolveBlockchainPath("contracts.json");
   if (!fs.existsSync(manifestPath)) {
     throw new Error(`Contracts manifest not found at ${manifestPath}. Run deployment first.`);
   }
@@ -74,7 +91,7 @@ export function getDeploymentManifest(): {
  * Loads a contract ABI from artifacts/.
  */
 export function getContractAbi(contractName: string): any[] {
-  const abiPath = path.join(__dirname, "artifacts", `${contractName}.json`);
+  const abiPath = resolveBlockchainPath("artifacts", `${contractName}.json`);
   if (!fs.existsSync(abiPath)) {
     throw new Error(`ABI for ${contractName} not found at ${abiPath}`);
   }

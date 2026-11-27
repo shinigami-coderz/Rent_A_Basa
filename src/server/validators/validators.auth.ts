@@ -86,11 +86,17 @@ export const refreshTokenSchema = z.object({
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 
 /**
- * Validates email verification submission token.
+ * Validates email verification submission token or 6-digit code.
  */
-export const verifyEmailSchema = z.object({
-  token: z.string().trim().min(1, "Verification token is required"),
-});
+export const verifyEmailSchema = z.union([
+  z.object({
+    token: z.string().trim().min(1, "Verification token is required"),
+  }),
+  z.object({
+    code: z.string().trim().min(4, "Verification code is required"),
+    email: z.string().trim().toLowerCase().email("Invalid email address format").optional(),
+  }),
+]);
 
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 

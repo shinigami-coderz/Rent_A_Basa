@@ -217,16 +217,24 @@ export async function setEmailVerificationToken(
 }
 
 /**
- * Finds a user by their unexpired email verification token.
+ * Finds a user by their unexpired email verification token or 6-digit code.
  */
-export async function findUserByVerificationToken(token: string): Promise<DbUser | null> {
+export async function findUserByVerificationToken(
+  tokenOrCode: string,
+  email?: string
+): Promise<DbUser | null> {
   const sql = `
     SELECT * FROM users
-    WHERE email_verification_token = $1
+    WHERE (
+      email_verification_token = $1
+      OR email_verification_token LIKE $1 || ':%'
+      OR email_verification_token LIKE '%:' || $1
+    )
+      AND ($2::text IS NULL OR LOWER(email) = LOWER($2))
       AND (email_verification_expires_at IS NULL OR email_verification_expires_at > NOW())
     LIMIT 1;
   `;
-  const result = await query<DbUser>(sql, [token]);
+  const result = await query<DbUser>(sql, [tokenOrCode.trim(), email ? email.trim() : null]);
   return result.rows[0] || null;
 }
 

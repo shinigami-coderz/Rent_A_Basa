@@ -27,11 +27,18 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/server/lib/lib.email.ts`: Added transactional Nodemailer SMTP dispatch service delivering real HTML verification emails containing 6-digit codes and 1-click verification links.
+- `src/app/api/v1/auth/verify-email/route.ts`: Added dual-mode verification supporting browser 1-click link verification (`GET /api/v1/auth/verify-email?token=...`) with responsive HTML landing page and manual 6-digit code submission (`POST /api/v1/auth/verify-email`).
+- `src/server/lib/lib.service-probe.ts` & `src/instrumentation.ts`: Added automated server startup diagnostic probe that tests and logs connectivity 1-by-1 for PostgreSQL Database, Ethereum Sepolia Blockchain RPC, Email/SMTP Service, and ImageKit CDN.
+- `src/server/scripts/check-services.ts`: Added standalone CLI script (`npm run check:services`) to verify all backend subsystem connections on demand.
+- `.env` & `.env.example`: Audited and populated missing environment variables with placeholder descriptions (`ENCRYPTION_KEY`, `DB_SSL_ALLOW_INSECURE`, `CHAIN_ID`, `PORT`, `NEXT_PUBLIC_APP_URL`, and `SMTP_*` suite).
+- `src/server/config/config.env.ts`: Extended Zod schema with strongly typed validations and sensible defaults for SMTP, blockchain parameters, and server ports.
 - `contracts/scripts/sync-deployed.ts`: Added standalone script (`npm run sync:sepolia`) to verify and sync already deployed contracts to manifests without incurring redundant testnet gas fees.
 - `contracts/package.json`: Added `deploy:sepolia` and `sync:sepolia` scripts for public testnet deployment and synchronization.
 
 ### Changed
 
+- `src/server/services/services.auth.ts`: Upgraded user email verification flow to Firebase-style dual verification (6-digit numeric OTP with 15-minute expiration + 1-click link token). Removed raw verification tokens from API responses.
 - `contracts/scripts/deploy-local.ts`: Added block confirmation wait on public networks and resilient exponential backoff retry (`retryCall`) against public RPC read-synchronization delays.
 - `contracts/deployed-addresses.json` & `src/server/blockchain/contracts.json`: Synced live public Ethereum Sepolia testnet deployment addresses (AgreementRecord `0x48c2...beDE`, PaymentRecord `0x05be...dafE`, TenancyReview `0x0D4b...cD9c`).
 - `src/server/tests/tests.blockchain.indexer.test.ts`: Updated manifest loader test to accept valid testnet chain IDs (31337 or 11155111).

@@ -1,11 +1,11 @@
 {
-  "network": "hardhat",
-  "chainId": 31337,
-  "deployedAt": "2026-11-27T04:06:41.405Z",
-  "relayer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+  "network": "sepolia",
+  "chainId": 11155111,
+  "deployedAt": "2026-11-27T07:55:02.722Z",
+  "relayer": "0xd81404795e8DF7b96E7AEF964eca576836236410",
   "contracts": {
-    "AgreementRecord": "0x9E545E3C0baAB3E08CdfD552C960A1050f373042",
-    "PaymentRecord": "0xa82fF9aFd8f496c3d6ac40E2a0F282E47488CFc9",
-    "TenancyReview": "0x1613beB3B2C4f22Ee086B2b38C1476A3cE7f78E8"
+    "AgreementRecord": "0xA5f20C35452f4a7f8B9D8F6Aa4AaE7e3a6cc0ef9",
+    "PaymentRecord": "0x699b076c9E57eF6f1F3807Df4d45A44A34D460B3",
+    "TenancyReview": "0x15bA349d14fAeF954C05F8E00139d405bC306270"
   }
 }

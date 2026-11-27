@@ -46,7 +46,6 @@ export async function POST(req: NextRequest) {
       {
         success: true,
         message: result.message,
-        data: result.token ? { token: result.token } : {},
       },
       { status: 200 }
     );

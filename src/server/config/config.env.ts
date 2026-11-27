@@ -117,6 +117,95 @@ const envSchema = z.object({
     .string()
     .default("Asia/Dhaka")
     .describe("Application display timezone"),
+
+  /**
+   * Application server listening port
+   */
+  PORT: z.coerce
+    .number()
+    .default(3000)
+    .describe("Application port"),
+
+  /**
+   * Public base URL for application routing and verification links
+   */
+  NEXT_PUBLIC_APP_URL: z
+    .string()
+    .default("http://localhost:3000")
+    .describe("Public base URL"),
+
+  /**
+   * Target Blockchain Network RPC URL (Ethereum Sepolia Testnet)
+   */
+  SEPOLIA_RPC_URL: z
+    .string()
+    .default("https://ethereum-sepolia-rpc.publicnode.com")
+    .describe("Sepolia RPC URL"),
+
+  /**
+   * Platform Relayer Wallet Private Key for gasless transactions
+   */
+  RELAYER_PRIVATE_KEY: z
+    .string()
+    .default("")
+    .describe("Relayer private key"),
+
+  /**
+   * Target Blockchain Network Chain ID (11155111 for Sepolia, 31337 for Hardhat)
+   */
+  CHAIN_ID: z.coerce
+    .number()
+    .default(11155111)
+    .describe("Target blockchain chain ID"),
+
+  /**
+   * SMTP Server Host for Email Verification & Notifications
+   */
+  SMTP_HOST: z
+    .string()
+    .default("smtp.gmail.com")
+    .describe("SMTP server host"),
+
+  /**
+   * SMTP Server Port (e.g. 587 for TLS, 465 for SSL)
+   */
+  SMTP_PORT: z.coerce
+    .number()
+    .default(587)
+    .describe("SMTP server port"),
+
+  /**
+   * SMTP Username / Sender Email
+   */
+  SMTP_USER: z
+    .string()
+    .default("your_email@gmail.com")
+    .describe("SMTP username / email"),
+
+  /**
+   * SMTP Password or App-specific Password
+   */
+  SMTP_PASS: z
+    .string()
+    .default("your_gmail_app_password_here")
+    .describe("SMTP password / app password"),
+
+  /**
+   * Sender display name and email address for outbound emails
+   */
+  SMTP_FROM: z
+    .string()
+    .default("Rent_A_Basa <no-reply@rentabasa.com>")
+    .describe("Outbound email from address"),
+
+  /**
+   * Whether to use direct SSL/TLS (true for port 465, false for 587 STARTTLS)
+   */
+  SMTP_SECURE: z
+    .union([z.boolean(), z.string()])
+    .transform((val) => val === true || val === "true" || val === "1")
+    .default(false)
+    .describe("Use direct SSL/TLS"),
 });
 
 /**
