@@ -18,6 +18,11 @@
 export type UserRole = "tenant" | "landlord" | "admin";
 
 /**
+ * Status of the national identity (NID) document verification workflow.
+ */
+export type NidVerificationStatus = "none" | "pending" | "verified" | "rejected";
+
+/**
  * Represents the complete user record as persisted in the PostgreSQL `users` table.
  * Includes security-sensitive fields like password_hash.
  */
@@ -28,7 +33,7 @@ export interface DbUser {
   /** Full human name of the user */
   name: string;
 
-  /** Verified unique email address */
+  /** Unique email address */
   email: string;
 
   /** Contact phone number (in +880 format for Bangladesh) */
@@ -43,8 +48,38 @@ export interface DbUser {
   /** Pseudonymous EVM public wallet address for cryptographic signatures */
   wallet_address: string;
 
-  /** Flag indicating whether identity or property ownership was verified */
+  /** Legacy verification flag */
   is_verified: boolean;
+
+  /** Flag indicating whether the user's email address has been verified */
+  email_verified: boolean;
+
+  /** Timestamp when email verification was confirmed */
+  email_verified_at: Date | null;
+
+  /** Opaque secret token generated for email verification confirmation */
+  email_verification_token: string | null;
+
+  /** Expiration timestamp for the email verification token */
+  email_verification_expires_at: Date | null;
+
+  /** Off-chain secure URL for front photo of National Identity document */
+  nid_front_photo_url: string | null;
+
+  /** Off-chain secure URL for back photo of National Identity document */
+  nid_back_photo_url: string | null;
+
+  /** Flag indicating whether NID verification is approved */
+  nid_verified: boolean;
+
+  /** Timestamp when NID verification was officially approved */
+  nid_verified_at: Date | null;
+
+  /** Current lifecycle status of NID verification */
+  nid_verification_status: NidVerificationStatus;
+
+  /** Detailed explanation if NID verification was rejected by admin */
+  nid_rejection_reason: string | null;
 
   /** Timestamp when user accepted the mandatory legal onboarding disclaimer */
   disclaimer_accepted_at: Date;
@@ -58,9 +93,39 @@ export interface DbUser {
 
 /**
  * Safe user profile returned to client-side consumers and API responses.
- * Strictly omits the password_hash and internal security fields.
+ * Strictly omits the password_hash and internal verification security tokens.
  */
-export type SafeUser = Omit<DbUser, "password_hash">;
+export type SafeUser = Omit<DbUser, "password_hash" | "email_verification_token">;
+
+/**
+ * Represents a document verification submission in the `verification_requests` table.
+ */
+export interface DbVerificationRequest {
+  id: string;
+  user_id: string;
+  verification_type: string;
+  nid_number_encrypted: Buffer | null;
+  nid_front_photo_url: string;
+  nid_back_photo_url: string;
+  full_name: string | null;
+  date_of_birth: string | null;
+  status: "pending" | "verified" | "rejected";
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+  admin_notes: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+/**
+ * Sanitized verification request for administrative reviews and user status views.
+ */
+export interface SafeVerificationRequest extends Omit<DbVerificationRequest, "nid_number_encrypted"> {
+  nid_number_masked?: string | null;
+  user_email?: string;
+  user_name?: string;
+  user_role?: UserRole;
+}
 
 /**
  * Represents an active user session in the PostgreSQL `user_sessions` table.
@@ -105,6 +170,12 @@ export interface AuthTokenPayload {
 
   /** User's public wallet address for signature cross-referencing */
   walletAddress: string;
+
+  /** Whether the user has completed email verification */
+  emailVerified?: boolean;
+
+  /** Whether the user has completed NID verification */
+  nidVerified?: boolean;
 }
 
 /**

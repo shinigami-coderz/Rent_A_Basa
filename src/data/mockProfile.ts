@@ -19,8 +19,8 @@ export interface PaymentMonthRecord {
   dueDate: string;
   paidDate?: string;
   amount: number;
-  status: "paid" | "paid_late" | "upcoming";
-  paymentMethod?: "bKash" | "Nagad" | "Bank Transfer" | "Cash";
+  status: "paid" | "paid_late" | "upcoming" | "overdue";
+  paymentMethod?: "bKash" | "Nagad" | "Bank Transfer" | "Cash" | "Other";
   txReference?: string;
   receiptFingerprint?: string;
 }

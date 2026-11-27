@@ -34,20 +34,23 @@ flowchart TD
 ## 2. Phase Breakdown and Blockchain Dependencies
 
 ### Phase BE-1: Foundation, Database Migrations, and Authentication
-- **Scope**: Setup PostgreSQL connection pooling, create initial SQL migrations (`users`, `user_sessions`, `audit_logs`), implement JWT auth with HttpOnly cookies, and configure mandatory onboarding disclaimer check.
+- **Scope**: Setup PostgreSQL connection pooling, create initial SQL migrations (`users`, `user_sessions`, `verification_requests`, `audit_logs`), implement JWT auth with HttpOnly cookies, configure mandatory onboarding disclaimer check, implement mandatory email verification flow (`verify-email`, `resend-verification`), and implement NID document verification submission & admin review endpoints.
 - **Dependencies**: None.
 - **Exit Criteria**:
   - `npm run migrate` runs cleanly on fresh PostgreSQL.
-  - Sign-up, login, and session refresh pass automated integration tests.
+  - Sign-up, email verification, login, and session refresh pass automated integration tests.
   - Disclaimer acceptance strictly enforced before any restricted route access.
+  - Email verification gate strictly blocks unverified email users from accessing protected features.
+  - NID verification submission and administrative approval/rejection lifecycle passes integration tests.
 - **Human Review**: Auth token handling and password hashing salt/cost settings.
 
 ---
 
 ### Phase BE-2: Real Estate Listings and Media Pipeline
-- **Scope**: Implement listing CRUD endpoints, search filters, pagination (9 cards / page), and direct-to-ImageKit authenticated upload pipeline.
+- **Scope**: Implement listing CRUD endpoints, search filters, pagination (9 cards / page), and direct-to-ImageKit authenticated upload pipeline. Gated strictly by landlord NID verification.
 - **Dependencies**: Phase BE-1.
 - **Exit Criteria**:
+  - Listings creation rejects non-NID-verified landlords with `403 Forbidden` (`NID_VERIFICATION_REQUIRED`).
   - Listings search filters (area, price range, bedrooms) pass performance benchmarks (< 50ms query time).
   - ImageKit authenticated upload rejects unauthorized MIME types and files > 10MB.
 - **Human Review**: ImageKit security settings and upload token expiry duration.
@@ -55,9 +58,10 @@ flowchart TD
 ---
 
 ### Phase BE-3: Agreements and Canonical Hashing Engine
-- **Scope**: Agreement creation endpoints, RFC 8785 JSON canonicalization engine, SHA-256 / Keccak-256 hashing service, and EIP-712 signing verification.
+- **Scope**: Agreement creation endpoints, RFC 8785 JSON canonicalization engine, SHA-256 / Keccak-256 hashing service, and EIP-712 signing verification. Gated strictly by dual NID verification (landlord and tenant).
 - **Dependencies**: Phase BE-1, **Phase BC-2 (Agreement Contract)**.
 - **Exit Criteria**:
+  - Agreement creation rejects unverified landlords or tenants with `403 Forbidden` (`NID_VERIFICATION_REQUIRED`).
   - Hashing test vectors match between TypeScript backend and Solidity contract.
   - Dual signature verification (landlord + tenant) correctly changes agreement status.
   - Relayer background job enqueued upon mutual signature completion.

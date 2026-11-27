@@ -25,15 +25,24 @@ declare global {
  * Configured with bounds suitable for containerized and serverless environments.
  */
 function createPool(): Pool {
-  // If connecting to remote DBs (like Neon or AWS), always enable SSL
+  // If connecting to remote DBs (like Neon or AWS), enable SSL with production certificate validation (SEC-05)
   const isSsl = env.DATABASE_URL.includes("sslmode=require") || env.NODE_ENV === "production";
+  const isProduction = env.NODE_ENV === "production";
+  const allowInsecureTls = process.env.DB_SSL_ALLOW_INSECURE === "true";
+
+  const sslOption = isSsl
+    ? {
+        rejectUnauthorized: isProduction ? !allowInsecureTls : false,
+        ca: process.env.DB_CA_CERT,
+      }
+    : undefined;
 
   return new Pool({
     connectionString: env.DATABASE_URL,
     max: 10,                     // Maximum number of active connections in the pool
     idleTimeoutMillis: 30000,   // Close idle connections after 30 seconds
     connectionTimeoutMillis: 10000, // Timeout connection attempts after 10 seconds
-    ssl: isSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: sslOption,
   });
 }
 

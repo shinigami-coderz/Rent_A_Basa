@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { loginSchema } from "@/server/validators/validators.auth";
 import { authenticateUser } from "@/server/services/services.auth";
 import { setAuthCookies } from "@/server/lib/lib.cookies";
+import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
   apiValidationError,
@@ -23,6 +24,16 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    // Enforce rate limiting (SEC-06: max 5 login attempts per minute per IP)
+    const rateLimitResponse = checkRateLimit(req, {
+      maxRequests: 5,
+      windowSeconds: 60,
+      keyPrefix: "auth-login",
+    });
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
     const body = await req.json().catch(() => null);
 
     if (!body) {

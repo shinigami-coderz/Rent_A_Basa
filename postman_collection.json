@@ -80,6 +80,11 @@
       "key": "cron_secret",
       "value": "dev-cron-secret-change-in-production",
       "type": "string"
+    },
+    {
+      "key": "verification_id",
+      "value": "",
+      "type": "string"
     }
   ],
   "item": [
@@ -92,9 +97,14 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/healthz",
-              "host": ["{{base_url}}"],
-              "path": ["api", "healthz"]
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
             }
           }
         }
@@ -134,8 +144,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/auth/signup",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "signup"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "signup"
+              ]
             }
           }
         },
@@ -170,8 +187,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/auth/login",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "login"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
             }
           }
         },
@@ -187,8 +211,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/auth/me",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "me"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
             }
           }
         },
@@ -223,8 +254,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/auth/refresh",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "refresh"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "refresh"
+              ]
             }
           }
         },
@@ -244,8 +282,127 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/auth/logout",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "auth", "logout"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Email",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"sample-verification-token-from-email\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/verify-email",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "verify-email"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resend Email Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tariqul.tenant@example.com\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/resend-verification",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "resend-verification"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit NID for Verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nidNumber\": \"1994123456789\",\n  \"dateOfBirth\": \"1994-05-12\",\n  \"nidFrontPhotoUrl\": \"https://ik.imagekit.io/rentabasa/nid/front_sample.jpg\",\n  \"nidBackPhotoUrl\": \"https://ik.imagekit.io/rentabasa/nid/back_sample.jpg\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/verify-nid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "verify-nid"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get NID Verification Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/auth/verification-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "verification-status"
+              ]
             }
           }
         }
@@ -266,8 +423,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/uploads/imagekit-auth",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "uploads", "imagekit-auth"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "uploads",
+                "imagekit-auth"
+              ]
             }
           }
         }
@@ -283,8 +447,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/listings?area=Dhanmondi&propertyType=flat&page=1&limit=12",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "listings"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "listings"
+              ],
               "query": [
                 {
                   "key": "area",
@@ -340,8 +510,14 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/listings",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "listings"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "listings"
+              ]
             }
           }
         },
@@ -352,8 +528,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/listings/{{listing_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "listings", "{{listing_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "listings",
+                "{{listing_id}}"
+              ]
             }
           }
         },
@@ -377,8 +560,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/listings/{{listing_id}}/status",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "listings", "{{listing_id}}", "status"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "listings",
+                "{{listing_id}}",
+                "status"
+              ]
             }
           }
         }
@@ -399,8 +590,14 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements"
+              ]
             }
           }
         },
@@ -438,8 +635,14 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/agreements",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements"
+              ]
             }
           }
         },
@@ -455,8 +658,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}"
+              ]
             }
           }
         },
@@ -480,8 +690,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}"
+              ]
             }
           }
         },
@@ -497,8 +714,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/confirm",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "confirm"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "confirm"
+              ]
             }
           }
         },
@@ -522,8 +747,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/sign",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "sign"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "sign"
+              ]
             }
           }
         },
@@ -534,8 +767,16 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/verify",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "verify"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "verify"
+              ]
             }
           }
         },
@@ -551,8 +792,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/pdf",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "pdf"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "pdf"
+              ]
             }
           }
         }
@@ -573,8 +822,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/condition-logs",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "condition-logs"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "condition-logs"
+              ]
             }
           }
         },
@@ -612,8 +869,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/condition-logs",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "condition-logs"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "condition-logs"
+              ]
             }
           }
         },
@@ -629,8 +894,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/confirm",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "confirm"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "condition-logs",
+                "{{condition_log_id}}",
+                "confirm"
+              ]
             }
           }
         },
@@ -641,8 +914,16 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/condition-logs/{{condition_log_id}}/verify",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "condition-logs", "{{condition_log_id}}", "verify"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "condition-logs",
+                "{{condition_log_id}}",
+                "verify"
+              ]
             }
           }
         }
@@ -663,8 +944,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/payments",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "payments"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "payments"
+              ]
             }
           }
         },
@@ -680,8 +969,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/payments/{{payment_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "payments", "{{payment_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{payment_id}}"
+              ]
             }
           }
         },
@@ -705,8 +1001,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/record",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "payments", "{{payment_id}}", "record"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{payment_id}}",
+                "record"
+              ]
             }
           }
         },
@@ -722,8 +1026,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/confirm",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "payments", "{{payment_id}}", "confirm"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{payment_id}}",
+                "confirm"
+              ]
             }
           }
         },
@@ -747,8 +1059,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/payments/{{payment_id}}/dispute",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "payments", "{{payment_id}}", "dispute"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "payments",
+                "{{payment_id}}",
+                "dispute"
+              ]
             }
           }
         }
@@ -769,8 +1089,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "settlement"
+              ]
             }
           }
         },
@@ -794,8 +1122,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "settlement"
+              ]
             }
           }
         },
@@ -819,8 +1155,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/deduction-proposals/{{proposal_id}}/respond",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "deduction-proposals", "{{proposal_id}}", "respond"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "deduction-proposals",
+                "{{proposal_id}}",
+                "respond"
+              ]
             }
           }
         },
@@ -836,8 +1180,17 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/agreements/{{agreement_id}}/settlement/generate",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "agreements", "{{agreement_id}}", "settlement", "generate"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "agreements",
+                "{{agreement_id}}",
+                "settlement",
+                "generate"
+              ]
             }
           }
         },
@@ -853,8 +1206,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "settlements", "{{settlement_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settlements",
+                "{{settlement_id}}"
+              ]
             }
           }
         },
@@ -870,8 +1230,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/pdf",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "settlements", "{{settlement_id}}", "pdf"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settlements",
+                "{{settlement_id}}",
+                "pdf"
+              ]
             }
           }
         },
@@ -887,8 +1255,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/sign",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "settlements", "{{settlement_id}}", "sign"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settlements",
+                "{{settlement_id}}",
+                "sign"
+              ]
             }
           }
         },
@@ -899,8 +1275,16 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/settlements/{{settlement_id}}/verify",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "settlements", "{{settlement_id}}", "verify"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "settlements",
+                "{{settlement_id}}",
+                "verify"
+              ]
             }
           }
         }
@@ -929,8 +1313,14 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/reviews",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "reviews"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews"
+              ]
             }
           }
         },
@@ -941,8 +1331,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/reviews?targetId={{user_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "reviews"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews"
+              ],
               "query": [
                 {
                   "key": "targetId",
@@ -972,8 +1368,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/reviews/{{review_id}}/reply",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "reviews", "{{review_id}}", "reply"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "{{review_id}}",
+                "reply"
+              ]
             }
           }
         },
@@ -997,8 +1401,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/reviews/{{review_id}}/revoke",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "reviews", "{{review_id}}", "revoke"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "reviews",
+                "{{review_id}}",
+                "revoke"
+              ]
             }
           }
         }
@@ -1014,8 +1426,14 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/communities?area=Banani",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "communities"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "communities"
+              ],
               "query": [
                 {
                   "key": "area",
@@ -1045,8 +1463,14 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/communities",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "communities"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "communities"
+              ]
             }
           }
         },
@@ -1057,8 +1481,15 @@
             "header": [],
             "url": {
               "raw": "{{base_url}}/api/v1/communities/{{community_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "communities", "{{community_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "communities",
+                "{{community_id}}"
+              ]
             }
           }
         },
@@ -1082,8 +1513,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/communities/{{community_id}}/join",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "communities", "{{community_id}}", "join"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "communities",
+                "{{community_id}}",
+                "join"
+              ]
             }
           }
         },
@@ -1099,8 +1538,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/communities/{{community_id}}/notices",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "communities", "{{community_id}}", "notices"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "communities",
+                "{{community_id}}",
+                "notices"
+              ]
             }
           }
         },
@@ -1124,8 +1571,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/communities/{{community_id}}/notices",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "communities", "{{community_id}}", "notices"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "communities",
+                "{{community_id}}",
+                "notices"
+              ]
             }
           }
         },
@@ -1141,8 +1596,16 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/channels/{{channel_id}}/messages",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "channels", "{{channel_id}}", "messages"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channel_id}}",
+                "messages"
+              ]
             }
           }
         },
@@ -1166,8 +1629,16 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/channels/{{channel_id}}/messages",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "channels", "{{channel_id}}", "messages"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "channels",
+                "{{channel_id}}",
+                "messages"
+              ]
             }
           }
         },
@@ -1183,8 +1654,15 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/messages/{{message_id}}",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "messages", "{{message_id}}"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "messages",
+                "{{message_id}}"
+              ]
             }
           }
         }
@@ -1205,11 +1683,23 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/notifications?limit=20&offset=0",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "notifications"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ],
               "query": [
-                { "key": "limit", "value": "20" },
-                { "key": "offset", "value": "0" }
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
               ]
             }
           }
@@ -1226,11 +1716,23 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/notifications?channel=in_app&unread=true",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "notifications"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ],
               "query": [
-                { "key": "channel", "value": "in_app" },
-                { "key": "unread", "value": "true" }
+                {
+                  "key": "channel",
+                  "value": "in_app"
+                },
+                {
+                  "key": "unread",
+                  "value": "true"
+                }
               ]
             }
           }
@@ -1255,8 +1757,14 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/notifications",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "notifications"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications"
+              ]
             }
           }
         },
@@ -1280,8 +1788,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/notifications/read",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "notifications", "read"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read"
+              ]
             }
           }
         },
@@ -1305,8 +1820,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/notifications/read",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "notifications", "read"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "notifications",
+                "read"
+              ]
             }
           }
         }
@@ -1327,10 +1849,20 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/jobs/run?batchSize=10",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "jobs", "run"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "jobs",
+                "run"
+              ],
               "query": [
-                { "key": "batchSize", "value": "10" }
+                {
+                  "key": "batchSize",
+                  "value": "10"
+                }
               ]
             }
           }
@@ -1355,8 +1887,15 @@
             },
             "url": {
               "raw": "{{base_url}}/api/v1/jobs/enqueue",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "jobs", "enqueue"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "jobs",
+                "enqueue"
+              ]
             }
           }
         }
@@ -1377,11 +1916,24 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/admin/audit-logs?limit=50&offset=0",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "admin", "audit-logs"],
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "audit-logs"
+              ],
               "query": [
-                { "key": "limit", "value": "50" },
-                { "key": "offset", "value": "0" }
+                {
+                  "key": "limit",
+                  "value": "50"
+                },
+                {
+                  "key": "offset",
+                  "value": "0"
+                }
               ]
             }
           }
@@ -1398,8 +1950,83 @@
             ],
             "url": {
               "raw": "{{base_url}}/api/v1/admin/analytics",
-              "host": ["{{base_url}}"],
-              "path": ["api", "v1", "admin", "analytics"]
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "analytics"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Verification Requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/verifications?status=pending&limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "verifications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "pending"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Review Verification Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"action\": \"approve\",\n  \"adminNotes\": \"National ID verified successfully against submitted photo\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/verifications/{{verification_id}}/review",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "verifications",
+                "{{verification_id}}",
+                "review"
+              ]
             }
           }
         }

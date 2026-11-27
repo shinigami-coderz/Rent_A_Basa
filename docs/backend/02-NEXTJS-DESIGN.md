@@ -48,23 +48,28 @@ graph TD
 - **Refresh Token Rotation**: Refresh tokens (14-day validity) stored as hashed values in `user_sessions` table with automatic family revocation on reuse.
 - **Security**: Tokens transmitted in `HttpOnly`, `SameSite=Strict`, `Secure` cookies.
 
-### 3.2. Role-Based Access Control (RBAC) Matrix
+### 3.2. Role-Based Access Control (RBAC) & Verification Matrix
 
-| Resource / Action | Public / Visitor | Tenant | Landlord | Platform Admin |
-|---|---|---|---|---|
-| Browse & View Listings | **Yes** | **Yes** | **Yes** | **Yes** |
-| Create Property Listing | No | No | **Yes** | **Yes** |
-| Apply for Listing | No | **Yes** | No | No |
-| Draft Rental Agreement | No | No | **Yes** | **Yes** |
-| Sign Rental Agreement | No | **Yes** (Tenant) | **Yes** (Landlord) | No |
-| Move-in Condition Upload | No | **Yes** | **Yes** | No |
-| Record Rent Payment | No | **Yes** (Payer) | **Yes** (Payee) | No |
-| Confirm Rent Payment | No | **Yes** (if Landlord recorded) | **Yes** (if Tenant recorded) | No |
-| Propose Move-out Deduction | No | No | **Yes** | No |
-| Accept/Dispute Deduction | No | **Yes** | No | No |
-| Submit Tenancy Review | No | **Yes** (Reviews Landlord) | **Yes** (Reviews Tenant) | No |
-| Revoke Defamatory Review | No | No | No | **Yes** (Admin Only) |
-| View System Audit Logs | No | No | No | **Yes** (Admin Only) |
+> **Core Verification Rule**: All authenticated actions require `email_verified = true`. Unverified email users are restricted to email verification endpoints.
+> **Marketplace Gating Rule**: Only NID-verified users (`nid_verified = true`) can list properties (landlords) or apply/rent (tenants).
+
+| Resource / Action | Public / Visitor | Tenant (Email Verified) | Tenant (NID Verified) | Landlord (Email Verified) | Landlord (NID Verified) | Platform Admin |
+|---|---|---|---|---|---|---|
+| Browse & View Listings | **Yes** | **Yes** | **Yes** | **Yes** | **Yes** | **Yes** |
+| Submit NID for Verification | No | **Yes** | Already Verified | **Yes** | Already Verified | No |
+| Create Property Listing | No | No | No | No (NID Required) | **Yes** | **Yes** |
+| Apply for Listing / Rent | No | No (NID Required) | **Yes** | No | No | No |
+| Draft Rental Agreement | No | No | No | No (NID Required) | **Yes** (with NID Tenant) | **Yes** |
+| Sign Rental Agreement | No | No (NID Required) | **Yes** (Tenant) | No (NID Required) | **Yes** (Landlord) | No |
+| Move-in Condition Upload | No | **Yes** | **Yes** | **Yes** | **Yes** | No |
+| Record Rent Payment | No | **Yes** (Payer) | **Yes** (Payer) | **Yes** (Payee) | **Yes** (Payee) | No |
+| Confirm Rent Payment | No | **Yes** | **Yes** | **Yes** | **Yes** | No |
+| Propose Move-out Deduction | No | No | No | **Yes** | **Yes** | No |
+| Accept/Dispute Deduction | No | **Yes** | **Yes** | No | No | No |
+| Submit Tenancy Review | No | **Yes** | **Yes** | **Yes** | **Yes** | No |
+| Review NID Verifications | No | No | No | No | No | **Yes** (Admin Only) |
+| Revoke Defamatory Review | No | No | No | No | No | **Yes** (Admin Only) |
+| View System Audit Logs | No | No | No | No | No | **Yes** (Admin Only) |
 
 ---
 

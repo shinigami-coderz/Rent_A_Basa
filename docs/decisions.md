@@ -10,7 +10,7 @@ writing; the agent adds the row here and a **Decisions** line in
 | D1 | Hosting target and domain | _open_ | | | |
 | D2 | Blockchain network and relayer funding | _open_ | | | |
 | D3 | AI provider and budget | None (Zero AI used; 100% online forms & digital signing) | Owner | 2026-11-19 | Gemini / OpenAI |
-| D4 | Meaning and method of "Verified" | _open_ | | | |
+| D4 | Meaning and method of "Verified" | Two-tier verification: (1) Email Verification mandatory for all users to use the app; (2) NID Verification mandatory for landlords to list properties and tenants to rent/take agreement. NID verified via document upload (front/back) + admin review queue with AES/pgcrypto encryption off-chain. | Owner | 2026-11-26 | _open_ |
 | D5 | Login method / SMS provider | _open_ | | | |
 | D6 | Payment recording methods; any gateway | _open_ | | | |
 | D7 | Community module timing | Phase 8, after core flow (default) | | 2026-11-09 | |

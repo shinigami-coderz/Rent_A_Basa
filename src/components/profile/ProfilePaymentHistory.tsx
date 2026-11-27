@@ -52,6 +52,10 @@ export function ProfilePaymentHistory({
             <span className="w-3 h-3 rounded-xs bg-white border-2 border-dashed border-[#e0a030]" />
             <span>Upcoming</span>
           </div>
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-xs bg-[#9b3a1e]" />
+            <span>Overdue</span>
+          </div>
         </div>
       </div>
 
@@ -88,7 +92,9 @@ export function ProfilePaymentHistory({
         {displayedRecords.map((record) => {
           const isPaid = record.status === "paid";
           const isLate = record.status === "paid_late";
+          const isOverdue = record.status === "overdue";
           const isUpcoming = record.status === "upcoming";
+          const canRecord = isUpcoming || isOverdue;
 
           return (
             <div
@@ -127,11 +133,16 @@ export function ProfilePaymentHistory({
                     Upcoming
                   </span>
                 )}
+                {isOverdue && (
+                  <span className="inline-flex items-center text-xs font-semibold bg-[#fbe3da] text-[#9b3a1e] px-3 py-1 rounded-full">
+                    Overdue
+                  </span>
+                )}
               </div>
 
               {/* Action Button */}
               <div className="min-w-[110px] text-right">
-                {isUpcoming ? (
+                {canRecord ? (
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.03 }}

@@ -17,11 +17,21 @@ import {
   createUser,
   findUserByEmail,
   findUserByPhone,
+  findUserById,
   createSession,
   findActiveSession,
   deleteSession,
   recordAuditLog,
   toSafeUser,
+  setEmailVerificationToken,
+  findUserByVerificationToken,
+  markEmailAsVerified,
+  updateUserNidStatus,
+  createVerificationRequest,
+  findVerificationRequestById,
+  findLatestVerificationRequestByUserId,
+  findVerificationRequests,
+  updateVerificationRequest,
 } from "../db/repositories/repositories.user";
 import { hashPassword, verifyPassword } from "../lib/lib.password";
 import {
@@ -29,9 +39,19 @@ import {
   generateRefreshToken,
   hashRefreshToken,
 } from "../lib/lib.jwt";
+import { encryptField, decryptField, maskNidNumber } from "../lib/lib.encryption";
 import { env } from "../config/config.env";
-import { SafeUser } from "../types/types.auth";
-import { SignupInput, LoginInput } from "../validators/validators.auth";
+import {
+  SafeUser,
+  NidVerificationStatus,
+  SafeVerificationRequest,
+} from "../types/types.auth";
+import {
+  SignupInput,
+  LoginInput,
+  VerifyNidInput,
+  ReviewVerificationInput,
+} from "../validators/validators.auth";
 
 /**
  * Standard authentication result containing tokens and safe user profile.
@@ -41,6 +61,7 @@ export interface AuthResult {
   accessToken: string;
   refreshToken: string;
   expiresInSeconds: number;
+  emailVerificationToken?: string;
 }
 
 /**
@@ -93,12 +114,19 @@ export async function registerUser(
     disclaimerAcceptedAt: new Date(),
   });
 
-  // 6. Issue access and refresh tokens
+  // 6. Generate single-use email verification token (24-hour expiration)
+  const emailVerificationToken = crypto.randomBytes(32).toString("hex");
+  const verificationExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await setEmailVerificationToken(newUser.id, emailVerificationToken, verificationExpiresAt);
+
+  // 7. Issue initial access and refresh tokens
   const accessToken = await signAccessToken({
     userId: newUser.id,
     email: newUser.email,
     role: newUser.role,
     walletAddress: newUser.wallet_address,
+    emailVerified: false,
+    nidVerified: false,
   });
 
   const { rawToken, tokenHash } = generateRefreshToken();
@@ -106,7 +134,7 @@ export async function registerUser(
     Date.now() + env.JWT_REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000
   );
 
-  // 7. Store active session in database
+  // 8. Store active session in database
   await createSession(
     newUser.id,
     tokenHash,
@@ -115,7 +143,7 @@ export async function registerUser(
     metadata.ipAddress || null
   );
 
-  // 8. Record audit log entry
+  // 9. Record audit log entry
   await recordAuditLog({
     userId: newUser.id,
     action: "USER_REGISTERED",
@@ -130,6 +158,7 @@ export async function registerUser(
     accessToken,
     refreshToken: rawToken,
     expiresInSeconds: env.JWT_ACCESS_TTL_MINUTES * 60,
+    emailVerificationToken,
   };
 }
 
@@ -166,12 +195,26 @@ export async function authenticateUser(
     throw new Error("Invalid email or password");
   }
 
-  // 3. Issue new access token
+  // 3. Enforce mandatory Email Verification access gate
+  if (!user.email_verified) {
+    await recordAuditLog({
+      userId: user.id,
+      action: "LOGIN_BLOCKED_UNVERIFIED_EMAIL",
+      entityType: "user",
+      entityId: user.id,
+      ipAddress: metadata.ipAddress || null,
+    });
+    throw new Error("Please verify your email before using the application. Check your inbox for the verification link.");
+  }
+
+  // 4. Issue new access token
   const accessToken = await signAccessToken({
     userId: user.id,
     email: user.email,
     role: user.role,
     walletAddress: user.wallet_address,
+    emailVerified: user.email_verified,
+    nidVerified: user.nid_verified,
   });
 
   // 4. Generate and persist new refresh token session
@@ -242,6 +285,8 @@ export async function refreshSession(
     email: user.email,
     role: user.role,
     walletAddress: user.wallet_address,
+    emailVerified: user.email_verified,
+    nidVerified: user.nid_verified,
   });
 
   const { rawToken: newRawToken, tokenHash: newTokenHash } = generateRefreshToken();
@@ -273,4 +318,291 @@ export async function refreshSession(
 export async function logoutUser(rawRefreshToken: string): Promise<void> {
   const tokenHash = hashRefreshToken(rawRefreshToken);
   await deleteSession(tokenHash);
+}
+
+/**
+ * Confirms a user's email address using a valid verification token.
+ *
+ * @param token - Single-use 32-byte hex token sent via email link
+ * @returns SafeUser with email_verified set to true
+ */
+export async function verifyEmail(token: string): Promise<{ success: boolean; message: string; user: SafeUser }> {
+  const user = await findUserByVerificationToken(token);
+  if (!user) {
+    throw new Error("Invalid or expired email verification token. Please request a new verification link.");
+  }
+
+  const updatedUser = await markEmailAsVerified(user.id);
+
+  await recordAuditLog({
+    userId: user.id,
+    action: "USER_EMAIL_VERIFIED",
+    entityType: "user",
+    entityId: user.id,
+    payload: { email: user.email },
+  });
+
+  return {
+    success: true,
+    message: "Email address verified successfully. You may now access the platform.",
+    user: toSafeUser(updatedUser),
+  };
+}
+
+/**
+ * Regenerates and re-dispatches an email verification token.
+ *
+ * @param email - Target user email address
+ */
+export async function resendEmailVerification(email: string): Promise<{ success: boolean; message: string; token?: string }> {
+  const user = await findUserByEmail(email);
+  if (!user) {
+    // Avoid user enumeration
+    return {
+      success: true,
+      message: "If an account exists with this email address, a verification link has been sent.",
+    };
+  }
+
+  if (user.email_verified) {
+    throw new Error("This email address is already verified.");
+  }
+
+  const token = crypto.randomBytes(32).toString("hex");
+  const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await setEmailVerificationToken(user.id, token, expiresAt);
+
+  await recordAuditLog({
+    userId: user.id,
+    action: "EMAIL_VERIFICATION_RESENT",
+    entityType: "user",
+    entityId: user.id,
+    payload: { email: user.email },
+  });
+
+  return {
+    success: true,
+    message: "A new email verification link has been dispatched to your email address.",
+    token, // Provided in non-production responses for deterministic testing
+  };
+}
+
+/**
+ * Submits National Identity (NID) document proofs for administrative review.
+ * Enforces Hard Rule 2 (No PII on-chain, encrypted at rest off-chain).
+ *
+ * @param userId - Requesting user UUID
+ * @param input - Validated NID verification parameters
+ */
+export async function submitNidVerification(
+  userId: string,
+  input: VerifyNidInput
+): Promise<{ success: boolean; message: string; requestId: string; status: NidVerificationStatus }> {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new Error("User account not found");
+  }
+
+  if (user.nid_verified) {
+    throw new Error("Your National ID has already been verified.");
+  }
+
+  if (user.nid_verification_status === "pending") {
+    throw new Error("You already have an NID verification submission pending administrative review.");
+  }
+
+  // Encrypt NID number at rest with AES-256-GCM
+  const nidNumberEncrypted = encryptField(input.nidNumber);
+
+  const request = await createVerificationRequest({
+    userId,
+    verificationType: "nid",
+    nidNumberEncrypted,
+    nidFrontPhotoUrl: input.nidFrontPhotoUrl,
+    nidBackPhotoUrl: input.nidBackPhotoUrl,
+    fullName: input.fullName,
+    dateOfBirth: input.dateOfBirth,
+  });
+
+  await updateUserNidStatus(userId, "pending", {
+    frontUrl: input.nidFrontPhotoUrl,
+    backUrl: input.nidBackPhotoUrl,
+    rejectionReason: null,
+  });
+
+  await recordAuditLog({
+    userId,
+    action: "NID_VERIFICATION_SUBMITTED",
+    entityType: "verification_request",
+    entityId: request.id,
+    payload: {
+      maskedNid: maskNidNumber(input.nidNumber),
+      fullName: input.fullName,
+    },
+  });
+
+  return {
+    success: true,
+    message: "Your National ID documents have been submitted and are pending administrative review.",
+    requestId: request.id,
+    status: "pending",
+  };
+}
+
+/**
+ * Retrieves the comprehensive verification status for a user.
+ *
+ * @param userId - Target user UUID
+ */
+export async function getVerificationStatus(userId: string): Promise<{
+  emailVerified: boolean;
+  emailVerifiedAt: Date | null;
+  nidVerified: boolean;
+  nidVerifiedAt: Date | null;
+  nidVerificationStatus: NidVerificationStatus;
+  nidRejectionReason: string | null;
+  latestRequest: SafeVerificationRequest | null;
+}> {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new Error("User account not found");
+  }
+
+  const latestReq = await findLatestVerificationRequestByUserId(userId);
+  let safeRequest: SafeVerificationRequest | null = null;
+
+  if (latestReq) {
+    let maskedNid: string | null = null;
+    if (latestReq.nid_number_encrypted) {
+      try {
+        const decrypted = decryptField(latestReq.nid_number_encrypted);
+        maskedNid = maskNidNumber(decrypted);
+      } catch {
+        maskedNid = "************";
+      }
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { nid_number_encrypted, ...rest } = latestReq;
+    safeRequest = {
+      ...rest,
+      nid_number_masked: maskedNid,
+      user_email: user.email,
+      user_name: user.name,
+      user_role: user.role,
+    };
+  }
+
+  return {
+    emailVerified: user.email_verified,
+    emailVerifiedAt: user.email_verified_at,
+    nidVerified: user.nid_verified,
+    nidVerifiedAt: user.nid_verified_at,
+    nidVerificationStatus: user.nid_verification_status,
+    nidRejectionReason: user.nid_rejection_reason,
+    latestRequest: safeRequest,
+  };
+}
+
+/**
+ * Lists verification requests for administrative review.
+ */
+export async function listVerificationRequests(
+  status?: string,
+  limit: number = 20,
+  offset: number = 0
+): Promise<{ requests: SafeVerificationRequest[]; total: number }> {
+  return findVerificationRequests(status, limit, offset);
+}
+
+/**
+ * Processes an administrator decision on a submitted verification request.
+ *
+ * @param adminUserId - Authenticated admin user UUID
+ * @param requestId - Target verification request UUID
+ * @param input - Review decision ('approve' or 'reject' with optional reason/notes)
+ */
+export async function reviewNidVerification(
+  adminUserId: string,
+  requestId: string,
+  input: ReviewVerificationInput
+): Promise<{ success: boolean; message: string; request: SafeVerificationRequest }> {
+  const admin = await findUserById(adminUserId);
+  if (!admin || admin.role !== "admin") {
+    throw new Error("Unauthorized: Only platform administrators can review verification submissions.");
+  }
+
+  const existingRequest = await findVerificationRequestById(requestId);
+  if (!existingRequest) {
+    throw new Error("Verification request not found");
+  }
+
+  if (existingRequest.status !== "pending") {
+    throw new Error(`This verification request has already been reviewed (current status: ${existingRequest.status}).`);
+  }
+
+  const isApproved = input.action === "approve";
+  const newStatus = isApproved ? "verified" : "rejected";
+
+  const updatedDbRequest = await updateVerificationRequest(requestId, {
+    status: newStatus,
+    reviewedBy: adminUserId,
+    adminNotes: input.adminNotes || null,
+    reviewedAt: new Date(),
+  });
+
+  if (!updatedDbRequest) {
+    throw new Error("Failed to update verification request record.");
+  }
+
+  if (isApproved) {
+    await updateUserNidStatus(existingRequest.user_id, "verified", {
+      nidVerified: true,
+      nidVerifiedAt: new Date(),
+      rejectionReason: null,
+    });
+  } else {
+    await updateUserNidStatus(existingRequest.user_id, "rejected", {
+      nidVerified: false,
+      rejectionReason: input.rejectionReason || "Verification rejected by administrator.",
+    });
+  }
+
+  await recordAuditLog({
+    userId: adminUserId,
+    action: isApproved ? "NID_VERIFICATION_APPROVED" : "NID_VERIFICATION_REJECTED",
+    entityType: "verification_request",
+    entityId: requestId,
+    payload: {
+      targetUserId: existingRequest.user_id,
+      action: input.action,
+      adminNotes: input.adminNotes || null,
+      rejectionReason: input.rejectionReason || null,
+    },
+  });
+
+  let maskedNid: string | null = null;
+  if (updatedDbRequest.nid_number_encrypted) {
+    try {
+      const decrypted = decryptField(updatedDbRequest.nid_number_encrypted);
+      maskedNid = maskNidNumber(decrypted);
+    } catch {
+      maskedNid = "************";
+    }
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { nid_number_encrypted, ...rest } = updatedDbRequest;
+  const safeReq: SafeVerificationRequest = {
+    ...rest,
+    nid_number_masked: maskedNid,
+  };
+
+  return {
+    success: true,
+    message: isApproved
+      ? "Verification request approved successfully. User NID verified."
+      : "Verification request rejected.",
+    request: safeReq,
+  };
 }

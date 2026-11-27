@@ -9,12 +9,12 @@ listing reads) and RBAC/ownership checks. Use consistent error format
 
 | Group | Endpoints (summary) | Notes |
 |---|---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `POST /me/disclaimer-accept` | Rate-limited; disclaimer gate |
-| Profile | `GET/PATCH /me`, `GET /users/:id/public` | Public view omits phone/email |
-| Listings | `GET /listings` (filters: q, area, rent_min, rent_max, type, beds, baths, amenities, available_from, verified, sort, page), `GET /listings/:id`, `POST/PATCH/DELETE /listings`, `POST /listings/:id/photos` | Mirrors Listings mockup filters |
+| Auth | `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `POST /auth/verify-email`, `POST /auth/resend-verification`, `POST /auth/verify-nid`, `GET /auth/verification-status`, `POST /me/disclaimer-accept` | Rate-limited; disclaimer gate; mandatory email verification gate |
+| Profile | `GET/PATCH /me`, `GET /users/:id/public` | Public view omits phone/email/NID details |
+| Listings | `GET /listings` (filters: q, area, rent_min, rent_max, type, beds, baths, amenities, available_from, verified, sort, page), `GET /listings/:id`, `POST/PATCH/DELETE /listings`, `POST /listings/:id/photos` | Mirrors Listings mockup filters; **creation requires NID-verified landlord** |
 | Saved | `PUT/DELETE /listings/:id/save`, `GET /me/saved` | |
-| Applications | `POST /listings/:id/apply`, `GET /listings/:id/applications` (owner), `PATCH /applications/:id` (shortlist/accept/decline/withdraw) | Accept can create agreement draft |
-| Agreements | `POST /agreements`, `GET/PATCH /agreements/:id` (draft only), `POST /agreements/:id/extract` (upload), `POST /agreements/:id/confirm-terms`, `POST /agreements/:id/conditions`, `POST /agreements/:id/lock` (after both sign) | PATCH on locked → 409 |
+| Applications | `POST /listings/:id/apply`, `GET /listings/:id/applications` (owner), `PATCH /applications/:id` (shortlist/accept/decline/withdraw) | **Applying requires NID-verified tenant**; Accept can create agreement draft |
+| Agreements | `POST /agreements`, `GET/PATCH /agreements/:id` (draft only), `POST /agreements/:id/extract` (upload), `POST /agreements/:id/confirm-terms`, `POST /agreements/:id/conditions`, `POST /agreements/:id/lock` (after both sign) | **Creation & signing require both landlord and tenant to be NID-verified**; PATCH on locked → 409 |
 | Contracts | `POST /agreements/:id/contract` (generate), `GET /contracts/:id` (preview, explanation, checks, simulation), `POST /contracts/:id/simulate`, `POST /contracts/:id/sign` | Deploy only after both sign |
 | Chain | `GET /chain/events?subject=`, `GET /verify/:subjectType/:id` | Verification recomputes hashes |
 | Tenancies | `GET /tenancies`, `GET /tenancies/:id`, `POST /tenancies/:id/notice` | |
@@ -27,7 +27,7 @@ listing reads) and RBAC/ownership checks. Use consistent error format
 | Export | `POST /tenancies/:id/export`, `GET /exports/:id` | PDF with integrity status |
 | Notifications | `GET /notifications`, `PATCH /notifications/:id/read`, `GET/PUT /me/notification-settings` | |
 | Community (Phase 8) | `GET /communities/:id`, `GET/POST /channels/:id/messages`, `GET/POST /communities/:id/notices` (admin post); add message/notice report + admin removal | Peer reviews and mediation resources need D14 |
-| Admin | `GET /admin/users`, `PATCH /admin/verification/:id`, `PATCH /admin/listings/:id/verify`, `CRUD /admin/templates`, `GET /admin/audit`, `GET /admin/ai-jobs` | |
+| Admin | `GET /admin/users`, `GET /admin/verifications`, `POST /admin/verifications/:id/review`, `PATCH /admin/verification/:id`, `PATCH /admin/listings/:id/verify`, `CRUD /admin/templates`, `GET /admin/audit`, `GET /admin/ai-jobs` | Includes NID moderation queue |
 
 Idempotency: state-changing POSTs for payments, signatures and chain
 actions accept an `Idempotency-Key` header.

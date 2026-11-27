@@ -67,8 +67,10 @@ workflow:
 
 ## 6. Main capabilities
 
-1.  Authentication and profiles (tenant, landlord, admin).
-2.  Rental listings and tenant requests.
+1.  Authentication and profiles (tenant, landlord, admin) with a two-tier verification model:
+    - **Email Verification**: Mandatory for all registered users before application usage is permitted.
+    - **National Identity (NID) Verification**: Mandatory for landlords before creating/publishing property listings, and mandatory for tenants before applying for properties, taking rent, or signing tenancy agreements.
+2.  Rental listings and tenant requests (NID-verified landlords create listings; NID-verified tenants submit applications).
 3.  House search, filters, saved listings, applications, shortlisting.
 4.  Agreement record with AI term extraction and manual verification.
 5.  AI smart-contract generation with plain-language preview, simulation
