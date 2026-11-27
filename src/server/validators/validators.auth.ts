@@ -114,6 +114,48 @@ export const resendVerificationSchema = z.object({
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
 
 /**
+ * Validates forgot-password request payload.
+ */
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email address format"),
+});
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+/**
+ * Strong password policy shared between signup and password reset.
+ */
+const strongPasswordRule = z
+  .string()
+  .min(8, "Password must be at least 8 characters long")
+  .max(72, "Password cannot exceed 72 characters (bcrypt limitation)")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number");
+
+/**
+ * Validates password reset submission using either:
+ *   - 6-digit code (+ optional email) + newPassword
+ *   - 1-click hex link token + newPassword
+ */
+export const resetPasswordSchema = z.union([
+  z.object({
+    token: z.string().trim().min(1, "Reset token is required"),
+    newPassword: strongPasswordRule,
+  }),
+  z.object({
+    code: z.string().trim().min(4, "Reset verification code is required"),
+    email: z.string().trim().toLowerCase().email("Invalid email address format").optional(),
+    newPassword: strongPasswordRule,
+  }),
+]);
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
+
+/**
  * Validates National Identity (NID) document submission.
  * Enforces Bangladeshi NID formats (old 10/17 digit smart cards, new 13 digit cards).
  */

@@ -206,6 +206,43 @@ const envSchema = z.object({
     .transform((val) => val === true || val === "true" || val === "1")
     .default(false)
     .describe("Use direct SSL/TLS"),
+
+  /**
+   * Password reset code/link expiration duration in minutes (default: 15 minutes)
+   */
+  PASSWORD_RESET_TTL_MINUTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15)
+    .describe("Password reset token TTL in minutes"),
+
+  /**
+   * Retention period in hours before unverified accounts are purged by daily cleanup (default: 24 hours)
+   */
+  UNVERIFIED_ACCOUNT_RETENTION_HOURS: z.coerce
+    .number()
+    .int()
+    .nonnegative()
+    .default(24)
+    .describe("Hours before unverified accounts are auto-deleted"),
+
+  /**
+   * Enable automatic background cron/scheduler workers on server boot
+   */
+  JOBS_ENABLED: z
+    .union([z.boolean(), z.string()])
+    .transform((val) => val !== false && val !== "false" && val !== "0")
+    .default(true)
+    .describe("Enable background job scheduler"),
+
+  /**
+   * Optional bearer secret for authorizing external cron job triggers
+   */
+  CRON_SECRET: z
+    .string()
+    .default("")
+    .describe("Bearer secret for cron job endpoints"),
 });
 
 /**

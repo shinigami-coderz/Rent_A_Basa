@@ -26,6 +26,11 @@ import {
   setEmailVerificationToken,
   findUserByVerificationToken,
   markEmailAsVerified,
+  setPasswordResetToken,
+  findUserByPasswordResetToken,
+  updatePasswordAndClearResetToken,
+  deleteAllUserSessions,
+  deleteExpiredUnverifiedUsers,
   updateUserNidStatus,
   createVerificationRequest,
   findVerificationRequestById,
@@ -40,7 +45,7 @@ import {
   hashRefreshToken,
 } from "../lib/lib.jwt";
 import { encryptField, decryptField, maskNidNumber } from "../lib/lib.encryption";
-import { sendVerificationEmail } from "../lib/lib.email";
+import { sendVerificationEmail, sendPasswordResetEmail } from "../lib/lib.email";
 import { env } from "../config/config.env";
 import {
   SafeUser,
@@ -116,7 +121,7 @@ export async function registerUser(
   });
 
   // 6. Generate single-use 6-digit verification code and 1-click link token (15-minute expiration)
-  const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const verificationCode = crypto.randomInt(100000, 1000000).toString();
   const linkToken = crypto.randomBytes(32).toString("hex");
   const combinedToken = `${verificationCode}:${linkToken}`;
   const verificationExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -380,7 +385,7 @@ export async function resendEmailVerification(
     throw new Error("This email address is already verified.");
   }
 
-  const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const verificationCode = crypto.randomInt(100000, 1000000).toString();
   const linkToken = crypto.randomBytes(32).toString("hex");
   const combinedToken = `${verificationCode}:${linkToken}`;
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -401,6 +406,128 @@ export async function resendEmailVerification(
     success: true,
     message: "A new 6-digit verification code and verification link have been sent to your email inbox.",
   };
+}
+
+/**
+ * Computes a deterministic SHA-256 hex digest for reset tokens and codes.
+ */
+function hashResetSecret(secret: string): string {
+  return crypto.createHash("sha256").update(secret.trim()).digest("hex");
+}
+
+/**
+ * Initiates the forgot-password workflow:
+ *   1. Looks up the account by email (always returns generic 200 message to prevent enumeration).
+ *   2. Generates a CSPRNG 6-digit code + 32-byte link token.
+ *   3. Persists SHA-256 hashes (`codeHash:tokenHash`) with TTL expiry.
+ *   4. Sends an email containing both the 6-digit code and 1-click reset link.
+ */
+export async function requestPasswordReset(
+  email: string,
+  metadata: { ipAddress?: string | null } = {}
+): Promise<{ success: boolean; message: string }> {
+  const genericResponse = {
+    success: true,
+    message:
+      "If an account exists with this email address, password reset instructions have been sent.",
+  };
+
+  const user = await findUserByEmail(email);
+  if (!user) {
+    return genericResponse;
+  }
+
+  const resetCode = crypto.randomInt(100000, 1000000).toString();
+  const linkToken = crypto.randomBytes(32).toString("hex");
+  const combinedHash = `${hashResetSecret(resetCode)}:${hashResetSecret(linkToken)}`;
+  const expiresAt = new Date(Date.now() + env.PASSWORD_RESET_TTL_MINUTES * 60 * 1000);
+
+  await setPasswordResetToken(user.id, combinedHash, expiresAt);
+  await sendPasswordResetEmail(user.email, user.name, resetCode, linkToken);
+
+  await recordAuditLog({
+    userId: user.id,
+    action: "PASSWORD_RESET_REQUESTED",
+    entityType: "user",
+    entityId: user.id,
+    ipAddress: metadata.ipAddress || null,
+  });
+
+  return genericResponse;
+}
+
+/**
+ * Validates whether a password reset token or code is currently valid and unexpired.
+ */
+export async function validatePasswordResetToken(
+  tokenOrCode: string,
+  email?: string
+): Promise<boolean> {
+  const secretHash = hashResetSecret(tokenOrCode);
+  const user = await findUserByPasswordResetToken(secretHash, email);
+  return Boolean(user);
+}
+
+/**
+ * Completes a password reset using a valid 6-digit code or 1-click link token:
+ *   - Verifies unexpired SHA-256 token/code hash
+ *   - Hashes new password with bcrypt
+ *   - Clears reset token (single-use)
+ *   - Revokes all existing refresh token sessions for security
+ */
+export async function resetPassword(
+  tokenOrCode: string,
+  newPassword: string,
+  email?: string,
+  metadata: { ipAddress?: string | null } = {}
+): Promise<{ success: boolean; message: string }> {
+  const secretHash = hashResetSecret(tokenOrCode);
+  const user = await findUserByPasswordResetToken(secretHash, email);
+
+  if (!user) {
+    throw new Error(
+      "Invalid or expired password reset code or link. Please request a new password reset."
+    );
+  }
+
+  const newPasswordHash = await hashPassword(newPassword);
+  await updatePasswordAndClearResetToken(user.id, newPasswordHash);
+  await deleteAllUserSessions(user.id);
+
+  await recordAuditLog({
+    userId: user.id,
+    action: "PASSWORD_RESET_COMPLETED",
+    entityType: "user",
+    entityId: user.id,
+    ipAddress: metadata.ipAddress || null,
+  });
+
+  return {
+    success: true,
+    message: "Password has been reset successfully. You may now log in with your new password.",
+  };
+}
+
+/**
+ * Purges unverified email accounts older than the configured retention period.
+ * Intended to be executed daily via scheduler or `/api/v1/jobs/cleanup-unverified`.
+ */
+export async function purgeUnverifiedAccounts(
+  retentionHours: number = env.UNVERIFIED_ACCOUNT_RETENTION_HOURS
+): Promise<{ deletedCount: number; retentionHours: number }> {
+  const { deletedCount, deletedIds } = await deleteExpiredUnverifiedUsers(retentionHours);
+
+  await recordAuditLog({
+    action: "UNVERIFIED_ACCOUNTS_PURGED",
+    entityType: "user",
+    payload: {
+      deletedCount,
+      retentionHours,
+      deletedUserIdsCount: deletedIds.length,
+    },
+  });
+
+  return { deletedCount, retentionHours };
 }
 
 /**

@@ -27,7 +27,12 @@ in `Asia/Dhaka`.
 
 ### Added
 
-- `src/server/lib/lib.email.ts`: Added transactional Nodemailer SMTP dispatch service delivering real HTML verification emails containing 6-digit codes and 1-click verification links.
+- `src/server/migrations/migrations.011_password_reset_and_cleanup_index.sql`: Added `password_reset_token` and `password_reset_expires_at` columns to `users` along with partial indexes for reset lookup and unverified account cleanup.
+- `src/app/api/v1/auth/forgot-password/route.ts` & `src/app/api/v1/auth/reset-password/route.ts`: Added rate-limited Forgot Password & Dual-Mode Reset Password flow supporting both 6-digit numeric reset codes (`POST`) and 1-click browser reset links (`GET ?token=...`), storing SHA-256 token digests and revoking all active sessions on reset.
+- `src/server/lib/lib.scheduler.ts` & `src/app/api/v1/jobs/cleanup-unverified/route.ts`: Added DB-deduplicated daily maintenance scheduler (`users.cleanup_unverified` job) and protected trigger endpoint to purge unverified email accounts older than `UNVERIFIED_ACCOUNT_RETENTION_HOURS` (default 24 hours).
+- `src/server/tests/tests.services.auth.test.ts`: Added unit tests for forgot/reset password, session revocation, daily unverified account purge, and scheduler deduplication.
+- `docs/02-REQUIREMENTS.md`, `docs/14-ENVIRONMENT.md`, `docs/FRONTEND-INTEGRATION-GUIDE.md`, `docs/backend/03-API-SPEC.md`, `docs/backend/04-DATA-MODEL-AND-CHAIN-SYNC.md`, `postman_collection.json`: Documented password reset endpoints, dual code/link verification, daily unverified account cleanup job, and new env vars.
+- `src/server/lib/lib.email.ts`: Added transactional Nodemailer SMTP dispatch service delivering real HTML verification and password reset emails containing 6-digit codes and 1-click links (refactored onto shared `dispatchActionCodeEmail` helper).
 - `src/app/api/v1/auth/verify-email/route.ts`: Added dual-mode verification supporting browser 1-click link verification (`GET /api/v1/auth/verify-email?token=...`) with responsive HTML landing page and manual 6-digit code submission (`POST /api/v1/auth/verify-email`).
 - `src/server/lib/lib.service-probe.ts` & `src/instrumentation.ts`: Added automated server startup diagnostic probe that tests and logs connectivity 1-by-1 for PostgreSQL Database, Ethereum Sepolia Blockchain RPC, Email/SMTP Service, and ImageKit CDN.
 - `src/server/scripts/check-services.ts`: Added standalone CLI script (`npm run check:services`) to verify all backend subsystem connections on demand.

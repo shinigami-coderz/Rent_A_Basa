@@ -3,7 +3,7 @@
  * File: src/instrumentation.ts
  *
  * Runs once upon server initialization in the Node.js runtime.
- * Probes and logs connectivity status for Database, Blockchain, Email, and Storage.
+ * Probes subsystem connectivity and starts daily maintenance schedulers.
  */
 
 export async function register() {
@@ -11,8 +11,11 @@ export async function register() {
     try {
       const { printStartupDiagnostic } = await import("@/server/lib/lib.service-probe");
       await printStartupDiagnostic();
+
+      const { startDailySchedulers } = await import("@/server/lib/lib.scheduler");
+      startDailySchedulers();
     } catch (error) {
-      console.error("⚠️ [Rent_A_Basa] Service probe encountered an error on startup:", error);
+      console.error("⚠️ [Rent_A_Basa] Startup initialization encountered an error:", error);
     }
   }
 }

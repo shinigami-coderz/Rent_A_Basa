@@ -16,7 +16,11 @@ Items marked **OWNER DECISION** must not be implemented by guessing.
     - Upon registration, an email verification token or secure OTP is dispatched to the user's email address via SMTP.
     - New accounts start in unverified status (`email_verified = false`).
     - **Gate**: Only users with verified email (`email_verified = true`) can use the application. Any attempt by an unverified user to access authenticated application features is rejected with `403 Forbidden` (`EMAIL_VERIFICATION_REQUIRED`).
-    - Dedicated verification endpoints: `POST /api/v1/auth/verify-email` and `POST /api/v1/auth/resend-verification` (rate-limited).
+    - Dedicated verification endpoints: `GET/POST /api/v1/auth/verify-email` (supports 6-digit code and 1-click link) and `POST /api/v1/auth/resend-verification` (rate-limited).
+    - **Daily Unverified Account Cleanup**: Accounts that remain email-unverified past the configured retention period (`UNVERIFIED_ACCOUNT_RETENTION_HOURS`, default 24 hours) are automatically purged daily via the background scheduler (`users.cleanup_unverified` job / `POST /api/v1/jobs/cleanup-unverified`).
+-   **Password Reset (Forgot Password)**:
+    - Users may request a password reset (`POST /api/v1/auth/forgot-password`, rate-limited, anti-enumeration). Dispatches an email with a single-use 6-digit code and 1-click reset link (SHA-256 hashed at rest, 15-minute TTL).
+    - Reset completion (`GET/POST /api/v1/auth/reset-password`) enforces the strong password policy, clears the reset token, and revokes all active refresh sessions.
 -   **National Identity (NID) Verification (Mandatory Marketplace Gate)**:
     - User submits Bangladeshi National Identity Card details: NID number, full legal name, date of birth, and front/back photos of the NID card (`POST /api/v1/auth/verify-nid`).
     - Lifecycle states: `none` (unsubmitted), `pending` (submitted, awaiting admin review), `verified` (approved by admin), `rejected` (rejected with feedback).

@@ -66,7 +66,8 @@ export type JobStatus = "pending" | "processing" | "completed" | "failed";
 export type JobType =
   | "reminders.scan"
   | "notifications.dispatch"
-  | "payments.status_check";
+  | "payments.status_check"
+  | "users.cleanup_unverified";
 
 /**
  * Represents a row in the `reminders` table

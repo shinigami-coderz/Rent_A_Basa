@@ -36,11 +36,11 @@ export interface CreateUserParams {
 }
 
 /**
- * Strips password_hash and email_verification_token from a full DbUser row to produce a SafeUser.
+ * Strips password_hash, email_verification_token, and password_reset_token from a DbUser row.
  */
 export function toSafeUser(user: DbUser): SafeUser {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { password_hash, email_verification_token, ...safeUser } = user;
+  const { password_hash, email_verification_token, password_reset_token, ...safeUser } = user;
   return safeUser;
 }
 
@@ -258,6 +258,107 @@ export async function markEmailAsVerified(userId: string): Promise<DbUser> {
     throw new Error(`User with ID ${userId} not found`);
   }
   return result.rows[0];
+}
+
+/**
+ * Stores a hashed password reset token pair (`codeHash:tokenHash`) for a user.
+ */
+export async function setPasswordResetToken(
+  userId: string,
+  tokenHash: string,
+  expiresAt: Date
+): Promise<void> {
+  const sql = `
+    UPDATE users
+    SET
+      password_reset_token = $1,
+      password_reset_expires_at = $2,
+      updated_at = NOW()
+    WHERE id = $3;
+  `;
+  await query(sql, [tokenHash, expiresAt, userId]);
+}
+
+/**
+ * Finds a user by their unexpired hashed password reset code or link token.
+ */
+export async function findUserByPasswordResetToken(
+  tokenOrCodeHash: string,
+  email?: string
+): Promise<DbUser | null> {
+  const sql = `
+    SELECT * FROM users
+    WHERE (
+      password_reset_token = $1
+      OR password_reset_token LIKE $1 || ':%'
+      OR password_reset_token LIKE '%:' || $1
+    )
+      AND ($2::text IS NULL OR LOWER(email) = LOWER($2))
+      AND password_reset_expires_at > NOW()
+    LIMIT 1;
+  `;
+  const result = await query<DbUser>(sql, [
+    tokenOrCodeHash.trim(),
+    email ? email.trim() : null,
+  ]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Updates user's password hash and clears the single-use password reset token.
+ */
+export async function updatePasswordAndClearResetToken(
+  userId: string,
+  newPasswordHash: string
+): Promise<DbUser> {
+  const sql = `
+    UPDATE users
+    SET
+      password_hash = $2,
+      password_reset_token = NULL,
+      password_reset_expires_at = NULL,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+  const result = await query<DbUser>(sql, [userId, newPasswordHash]);
+  if (!result.rows[0]) {
+    throw new Error(`User with ID ${userId} not found`);
+  }
+  return result.rows[0];
+}
+
+/**
+ * Deletes all active refresh sessions for a user (used after password reset).
+ */
+export async function deleteAllUserSessions(userId: string): Promise<void> {
+  const sql = `DELETE FROM user_sessions WHERE user_id = $1;`;
+  await query(sql, [userId]);
+}
+
+/**
+ * Deletes unverified email accounts older than the configured retention period.
+ * Guards against deleting admins or any user referenced by immutable/restricted records.
+ */
+export async function deleteExpiredUnverifiedUsers(
+  retentionHours: number = 24
+): Promise<{ deletedCount: number; deletedIds: string[] }> {
+  const sql = `
+    DELETE FROM users u
+    WHERE u.email_verified = FALSE
+      AND u.role <> 'admin'
+      AND u.created_at < NOW() - make_interval(hours => $1)
+      AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.landlord_id = u.id OR a.tenant_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM settlements s WHERE s.landlord_id = u.id OR s.tenant_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.reviewer_id = u.id OR r.target_id = u.id)
+    RETURNING u.id;
+  `;
+  const result = await query<{ id: string }>(sql, [retentionHours]);
+  const deletedIds = result.rows.map((r) => r.id);
+  return {
+    deletedCount: deletedIds.length,
+    deletedIds,
+  };
 }
 
 /**
