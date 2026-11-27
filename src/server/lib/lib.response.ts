@@ -226,3 +226,20 @@ export function apiInternalError(
     { status: 500 }
   );
 }
+
+/**
+ * Returns a standardized 429 Too Many Requests response for rate-limiting enforcement.
+ *
+ * @param message - User-facing rate limit explanation
+ * @param retryAfterSeconds - Seconds client must wait before retrying
+ */
+export function apiTooManyRequests(
+  message: string = "Too many requests. Please try again later.",
+  retryAfterSeconds: number = 60
+): NextResponse<ApiErrorPayload> {
+  const response = apiError(message, 429, "RATE_LIMIT_EXCEEDED", {
+    retryAfterSeconds,
+  });
+  response.headers.set("Retry-After", String(retryAfterSeconds));
+  return response;
+}

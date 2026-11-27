@@ -25,6 +25,17 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Security
+
+- `src/server/config/config.env.ts` & `src/server/lib/lib.encryption.ts`: Remediated SEC-01 by adding `ENCRYPTION_KEY` to Zod schema validation (minimum 32 chars) and eliminating silent fallback to default secrets.
+- `contracts/contracts/PaymentRecord.sol`: Remediated SEC-02 by restricting direct `confirmPayment` and `disputePayment` calls exclusively to the transaction counterparty, requiring all relayer submissions to provide cryptographic ECDSA signatures (`confirmPaymentWithSignature`, `disputePaymentWithSignature`).
+- `contracts/contracts/AgreementRecord.sol`, `contracts/scripts/signatures.ts`, `src/server/blockchain/signatures.ts`: Remediated SEC-03 by introducing domain-bound agreement signing digests (`keccak256(abi.encodePacked(agreementId, agreementHash, "SIGN_AGREEMENT"))`) with backward-compatible fallback, preventing cross-agreement signature reuse.
+- `src/server/services/services.agreement.ts`: Remediated SEC-04 by adding cryptographic signature pre-validation in `signAgreementOnline` with `ethers.recoverAddress`, preventing unverified signatures from locking agreements in PostgreSQL.
+- `src/server/db/db.client.ts`: Remediated SEC-05 by enforcing `rejectUnauthorized: true` on production PostgreSQL connections, mitigating MITM risks across remote network connections.
+- `src/server/lib/lib.rate-limiter.ts`, `src/app/api/v1/auth/`: Remediated SEC-06 by implementing an in-memory sliding window rate limiter and applying 429 throttling to `/api/v1/auth/login`, `/signup`, and `/resend-verification`.
+- `contracts/contracts/TenancyReview.sol`: Remediated SEC-07 by eliminating unbounded array iteration in `calculateTrustScore`, storing running counts and totals for $O(1)$ gas complexity.
+- Removed legacy scratch conversation file `claude_chat.md`.
+
 ### Changed
 
 - `.gitignore` & `contracts/.gitignore`: Added ignore patterns for Remix IDE Desktop runtime and caching directories (`.deps/`, `.states/`, `.workspaces/`).

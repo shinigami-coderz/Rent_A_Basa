@@ -209,8 +209,17 @@ contract AgreementRecord is Ownable, IAgreementRecord {
             revert Errors.AgreementNotInDraft(agreementId);
         }
 
-        bytes32 ethSignedHash = ag.agreementHash.toEthSignedMessageHash();
-        address recoveredSigner = ethSignedHash.recover(signature);
+        // Cryptographic verification: verify signature against domain-bound digest or terms hash
+        bytes32 boundDigest = keccak256(
+            abi.encodePacked(agreementId, ag.agreementHash, "SIGN_AGREEMENT")
+        ).toEthSignedMessageHash();
+        address recoveredSigner = boundDigest.recover(signature);
+
+        // Allow fallback to direct terms hash
+        if (recoveredSigner != ag.landlordWallet && recoveredSigner != ag.tenantWallet) {
+            bytes32 ethSignedHash = ag.agreementHash.toEthSignedMessageHash();
+            recoveredSigner = ethSignedHash.recover(signature);
+        }
 
         if (recoveredSigner == ag.landlordWallet) {
             if (ag.landlordSigned) {

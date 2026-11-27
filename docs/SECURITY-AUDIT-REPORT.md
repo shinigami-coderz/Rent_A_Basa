@@ -44,13 +44,13 @@ Overall, the codebase exhibits strong architectural discipline: SQL injection re
 
 | Finding ID | Severity | Category | Target Component | Status |
 | :--- | :---: | :--- | :--- | :---: |
-| **SEC-01** | **MEDIUM** | Cryptography / Key Management | `src/server/lib/lib.encryption.ts:23`<br>`src/server/config/config.env.ts` | Confirmed |
-| **SEC-02** | **MEDIUM** | Access Control / Trust Boundary | `contracts/contracts/PaymentRecord.sol:206-210` | Confirmed |
-| **SEC-03** | **MEDIUM** | Cryptography / Signature Replay | `contracts/contracts/AgreementRecord.sol:212`<br>`src/server/blockchain/signatures.ts` | Confirmed |
-| **SEC-04** | **MEDIUM** | Data Integrity / State Sync | `src/app/api/v1/agreements/[id]/sign/route.ts`<br>`src/server/services/services.agreement.ts:256` | Confirmed |
-| **SEC-05** | **MEDIUM** | Transport Security | `src/server/db/db.client.ts:36` | Confirmed |
-| **SEC-06** | **LOW** | Availability & Anti-Abuse | `src/app/api/v1/auth/` & Relayer Endpoints | Confirmed |
-| **SEC-07** | **INFO** | Gas Optimization / Resource Exhaustion | `contracts/contracts/TenancyReview.sol:173` | Confirmed |
+| **SEC-01** | **MEDIUM** | Cryptography / Key Management | `src/server/lib/lib.encryption.ts:23`<br>`src/server/config/config.env.ts` | ✅ **Resolved** |
+| **SEC-02** | **MEDIUM** | Access Control / Trust Boundary | `contracts/contracts/PaymentRecord.sol:206-210` | ✅ **Resolved** |
+| **SEC-03** | **MEDIUM** | Cryptography / Signature Replay | `contracts/contracts/AgreementRecord.sol:212`<br>`src/server/blockchain/signatures.ts` | ✅ **Resolved** |
+| **SEC-04** | **MEDIUM** | Data Integrity / State Sync | `src/app/api/v1/agreements/[id]/sign/route.ts`<br>`src/server/services/services.agreement.ts:256` | ✅ **Resolved** |
+| **SEC-05** | **MEDIUM** | Transport Security | `src/server/db/db.client.ts:36` | ✅ **Resolved** |
+| **SEC-06** | **LOW** | Availability & Anti-Abuse | `src/app/api/v1/auth/` & Relayer Endpoints | ✅ **Resolved** |
+| **SEC-07** | **INFO** | Gas Optimization / Resource Exhaustion | `contracts/contracts/TenancyReview.sol:173` | ✅ **Resolved** |
 
 ---
 

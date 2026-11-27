@@ -11,6 +11,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resendEmailVerification } from "@/server/services/services.auth";
 import { resendVerificationSchema } from "@/server/validators/validators.auth";
+import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
   apiValidationError,
@@ -19,6 +20,16 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    // Enforce rate limiting (SEC-06: max 3 resend attempts per minute per IP)
+    const rateLimitResponse = checkRateLimit(req, {
+      maxRequests: 3,
+      windowSeconds: 60,
+      keyPrefix: "resend-verification",
+    });
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
     const body = await req.json().catch(() => null);
     if (!body) {
       return apiBadRequest("Request body must be valid JSON");

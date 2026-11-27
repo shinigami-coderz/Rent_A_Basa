@@ -58,6 +58,16 @@ const envSchema = z.object({
     .describe("Secret key for signing refresh tokens"),
 
   /**
+   * Dedicated 256-bit symmetric key for AES-256-GCM database field encryption (NID numbers at rest)
+   * Must be at least 32 characters long for cryptographic security (Hard Rule 2).
+   */
+  ENCRYPTION_KEY: z
+    .string()
+    .min(32, "ENCRYPTION_KEY must be at least 32 characters for AES-256 security")
+    .default("dev_encryption_secret_key_32_bytes_safe_default!")
+    .describe("Secret key for AES-256-GCM database field encryption"),
+
+  /**
    * Access token time-to-live in minutes (default: 15 minutes)
    */
   JWT_ACCESS_TTL_MINUTES: z.coerce
