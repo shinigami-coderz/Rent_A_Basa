@@ -13,14 +13,23 @@
 import ImageKit from "imagekit";
 import { env } from "./config.env";
 
+let imagekitInstance: ImageKit | null = null;
+
 /**
- * ImageKit instance configured with environment secrets.
+ * Lazily initializes and returns the configured ImageKit instance.
+ * Defers construction until request time so Next.js build-time page collection
+ * does not fail when ImageKit credentials are omitted in CI/build environments.
  */
-export const imagekit = new ImageKit({
-  publicKey: env.IMAGEKIT_PUBLIC_KEY,
-  privateKey: env.IMAGEKIT_PRIVATE_KEY,
-  urlEndpoint: env.IMAGEKIT_URL_ENDPOINT,
-});
+export function getImageKit(): ImageKit {
+  if (!imagekitInstance) {
+    imagekitInstance = new ImageKit({
+      publicKey: env.IMAGEKIT_PUBLIC_KEY,
+      privateKey: env.IMAGEKIT_PRIVATE_KEY,
+      urlEndpoint: env.IMAGEKIT_URL_ENDPOINT,
+    });
+  }
+  return imagekitInstance;
+}
 
 /**
  * Interface representing the client-side upload authentication response.
