@@ -29,6 +29,7 @@ export default function ProfilePage() {
   const [retryTick, setRetryTick] = useState(0);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [agreementId, setAgreementId] = useState<string | null>(null);
   const [paymentRecords, setPaymentRecords] = useState<PaymentMonthRecord[]>([]);
   const [tenancy, setTenancy] = useState<TenancyDetails>(emptyTenancyDetails);
 
@@ -54,6 +55,7 @@ export default function ProfilePage() {
           return;
         }
         setProfile(result.profile);
+        setAgreementId(result.agreementId);
         setTenancy(result.tenancy);
         setPaymentRecords(result.payments);
       } catch (err) {
@@ -193,6 +195,7 @@ export default function ProfilePage() {
 
       <ConditionLogDialog
         isOpen={isConditionLogOpen}
+        agreementId={agreementId}
         onClose={() => setIsConditionLogOpen(false)}
       />
 

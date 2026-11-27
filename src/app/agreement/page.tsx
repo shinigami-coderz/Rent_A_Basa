@@ -23,6 +23,7 @@ import {
 
 import { agreementService, initialAgreementState } from '@/services/agreementService';
 import { RentalAgreementState } from '@/types';
+import type { ChainVerificationStatus } from '@/components/ui/ChainVerificationBadge';
 import AgreementLoading from './loading';
 
 function AgreementContent() {
@@ -44,6 +45,7 @@ function AgreementContent() {
   const [isFinalizing, setIsFinalizing] = useState(false);
   const [saveStatusMessage, setSaveStatusMessage] = useState<string | null>(null);
   const [blockchainHash, setBlockchainHash] = useState<string | null>(null);
+  const [chainStatus, setChainStatus] = useState<ChainVerificationStatus>('not_anchored');
 
   // Dialog & Modal UI states (replacing native browser popups)
   const [isAddConditionOpen, setIsAddConditionOpen] = useState(false);
@@ -91,6 +93,13 @@ function AgreementContent() {
           setTenantSigned(data.tenantSigned);
           setIsAcknowledged(data.isAcknowledged);
           if (data.blockchainTxHash) setBlockchainHash(data.blockchainTxHash);
+          if (data.agreementId) {
+            const verify = await agreementService.verifyAgreement(data.agreementId);
+            if (isMounted) {
+              setChainStatus(verify.chainStatus);
+              if (verify.chainTxHash) setBlockchainHash(verify.chainTxHash);
+            }
+          }
           setLoading(false);
         }
       } catch (err) {
@@ -294,6 +303,7 @@ function AgreementContent() {
       <BlockchainAnchoredBanner
         isLocked={isLocked}
         blockchainHash={blockchainHash}
+        chainStatus={chainStatus}
       />
 
       {/* Main Content Layout: Form Left, Sticky Summary Right */}
@@ -397,6 +407,11 @@ function AgreementContent() {
         agreement={agreement}
         isLocked={isLocked}
         blockchainHash={blockchainHash}
+        pdfDownloadUrl={
+          agreement.agreementId
+            ? agreementService.getPdfDownloadUrl(agreement.agreementId)
+            : null
+        }
       />
 
       {/* Floating Save Notification Toast (100% zero layout shift) */}

@@ -141,6 +141,7 @@ export const profileService = {
   async loadProfileAndTenancy(): Promise<{
     user: AuthUser | null;
     profile: UserProfile | null;
+    agreementId: string | null;
     tenancy: TenancyDetails;
     payments: PaymentMonthRecord[];
   }> {
@@ -149,6 +150,7 @@ export const profileService = {
       return {
         user: null,
         profile: null,
+        agreementId: null,
         tenancy: emptyTenancyDetails,
         payments: [],
       };
@@ -164,6 +166,7 @@ export const profileService = {
       return {
         user,
         profile,
+        agreementId: null,
         tenancy: emptyTenancyDetails,
         payments: [],
       };
@@ -188,7 +191,13 @@ export const profileService = {
     );
 
     const payments = (payData.payments || []).map(mapServerPaymentToRecord);
-    return { user, profile, tenancy, payments };
+    return {
+      user,
+      profile,
+      agreementId: activeAgreement.id,
+      tenancy,
+      payments,
+    };
   },
 
   async recordPayment(
@@ -216,5 +225,88 @@ export const profileService = {
     });
 
     return { recordHash: res.payment?.record_hash };
+  },
+
+  async confirmPayment(paymentId: string, notes?: string): Promise<void> {
+    await apiRequest(
+      `/api/v1/payments/${encodeURIComponent(paymentId)}/confirm`,
+      {
+        method: "POST",
+        body: JSON.stringify(notes ? { notes } : {}),
+      }
+    );
+  },
+
+  async disputePayment(paymentId: string, reason: string): Promise<void> {
+    await apiRequest(
+      `/api/v1/payments/${encodeURIComponent(paymentId)}/dispute`,
+      {
+        method: "POST",
+        body: JSON.stringify({ reason }),
+      }
+    );
+  },
+
+  async loadConditionLogs(agreementId: string): Promise<
+    Array<{
+      id: string;
+      log_type: string;
+      room_area: string;
+      item_condition: string;
+      notes?: string | null;
+      photo_urls?: string[];
+      is_confirmed?: boolean;
+    }>
+  > {
+    const res = await apiRequest<{
+      conditionLogs: Array<{
+        id: string;
+        log_type: string;
+        room_area: string;
+        item_condition: string;
+        notes?: string | null;
+        photo_urls?: string[];
+        is_confirmed?: boolean;
+      }>;
+    }>(`/api/v1/agreements/${encodeURIComponent(agreementId)}/condition-logs`);
+    return res.conditionLogs || [];
+  },
+
+  async confirmConditionLog(logId: string): Promise<void> {
+    await apiRequest(
+      `/api/v1/condition-logs/${encodeURIComponent(logId)}/confirm`,
+      {
+        method: "POST",
+        body: JSON.stringify({}),
+      }
+    );
+  },
+
+  async loadSettlement(agreementId: string): Promise<{
+    proposal: unknown;
+    settlement: { id?: string } | null;
+  }> {
+    return apiRequest<{
+      proposal: unknown;
+      settlement: { id?: string } | null;
+    }>(`/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`);
+  },
+
+  async respondToDeduction(
+    proposalId: string,
+    response: "agreed" | "disputed",
+    tenantNotes?: string
+  ): Promise<void> {
+    await apiRequest(
+      `/api/v1/deduction-proposals/${encodeURIComponent(proposalId)}/respond`,
+      {
+        method: "POST",
+        body: JSON.stringify({ response, tenantNotes }),
+      }
+    );
+  },
+
+  getSettlementPdfUrl(settlementId: string): string {
+    return `/api/v1/settlements/${encodeURIComponent(settlementId)}/pdf`;
   },
 };

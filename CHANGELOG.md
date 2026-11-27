@@ -136,6 +136,7 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/components/ui/ChainVerificationBadge.tsx`, `src/services/uploadService.ts`, `src/services/notificationService.ts`, & `src/services/reviewService.ts`: Completed `docs/FRONTEND-INTEGRATION-GUIDE.md` integration — added the 5-state blockchain verification badge (`verified`, `pending_confirmation`, `mismatch`, `not_anchored`, `chain_unavailable`), ImageKit direct upload service (`/api/v1/uploads/imagekit-auth`), notifications service, reviews service, agreement verification & official PDF download (`/api/v1/agreements/[id]/verify`, `/pdf`), and wired `profileService` + `ConditionLogDialog` to payment confirmation/dispute, condition logs (`/condition-logs`, `/confirm`), and settlement endpoints (`/settlement`, `/deduction-proposals/[id]/respond`, `/settlements/[id]/pdf`).
 - `src/types/imagekit.d.ts`: Added TypeScript module declaration for `imagekit@1.5.0` so `tsc --noEmit` compiles cleanly.
 - `src/lib/apiClient.ts` & `src/services/authService.ts`: Added shared HTTP client (`credentials: "include"`, automatic `/api/v1/auth/refresh` retry, typed `ApiError`) and auth service connecting `/login`, `/signup`, and `Navbar` sign-out to `/api/v1/auth/*`.
 - `src/services/listingService.ts`, `src/services/agreementService.ts`, `src/app/profile/page.tsx`, & `src/app/community/page.tsx`: Connected frontend listings, agreements, profile/payment recording, and community chat/notices to `/api/v1/*` endpoints with graceful fallback to mock/local state when unauthenticated or unseeded.
