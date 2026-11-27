@@ -5,7 +5,8 @@
  * for JWT access tokens and long-lived refresh tokens across Next.js route handlers.
  * 
  * Adheres to:
- * - docs/11-SECURITY-PRIVACY-COMPLIANCE.md §3 (Cookie security, SameSite=Lax, HttpOnly)
+ * - docs/11-SECURITY-PRIVACY-COMPLIANCE.md §2 (Cookie security, SameSite=Strict, HttpOnly)
+ * - docs/backend/02-NEXTJS-DESIGN.md & D28 (HttpOnly, SameSite=Strict, Secure cookies)
  * - foldername.filename.extension naming standard: lib.cookies.ts
  */
 
@@ -35,36 +36,45 @@ export function setAuthCookies(
   // 14 days max age for refresh token in seconds
   const REFRESH_TOKEN_MAX_AGE_SEC = 14 * 24 * 60 * 60;
 
-  // Set access token cookie
-  response.cookies.set({
-    name: ACCESS_TOKEN_COOKIE_NAME,
-    value: tokens.accessToken,
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-    maxAge: ACCESS_TOKEN_MAX_AGE_SEC,
-  });
+  const cookieEntries = [
+    { name: ACCESS_TOKEN_COOKIE_NAME, value: tokens.accessToken, maxAge: ACCESS_TOKEN_MAX_AGE_SEC },
+    { name: REFRESH_TOKEN_COOKIE_NAME, value: tokens.refreshToken, maxAge: REFRESH_TOKEN_MAX_AGE_SEC },
+  ];
 
-  // Set refresh token cookie
-  response.cookies.set({
-    name: REFRESH_TOKEN_COOKIE_NAME,
-    value: tokens.refreshToken,
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-    maxAge: REFRESH_TOKEN_MAX_AGE_SEC,
-  });
+  for (const entry of cookieEntries) {
+    response.cookies.set({
+      name: entry.name,
+      value: entry.value,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "strict",
+      path: "/",
+      maxAge: entry.maxAge,
+    });
+  }
 }
 
 /**
- * Clears both access token and refresh token cookies from a NextResponse.
+ * Clears both access token and refresh token cookies from a NextResponse
+ * with explicit immediate expiration (`Max-Age=0` and epoch `Expires`).
  * Used upon user logout or session revocation.
  *
  * @param response - The outgoing Next.js NextResponse
  */
 export function clearAuthCookies(response: NextResponse): void {
-  response.cookies.delete(ACCESS_TOKEN_COOKIE_NAME);
-  response.cookies.delete(REFRESH_TOKEN_COOKIE_NAME);
+  const isProduction = env.NODE_ENV === "production";
+  const expiredAt = new Date(0);
+
+  for (const name of [ACCESS_TOKEN_COOKIE_NAME, REFRESH_TOKEN_COOKIE_NAME]) {
+    response.cookies.set({
+      name,
+      value: "",
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: "strict",
+      path: "/",
+      maxAge: 0,
+      expires: expiredAt,
+    });
+  }
 }

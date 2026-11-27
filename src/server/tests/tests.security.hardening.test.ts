@@ -6,11 +6,17 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "crypto";
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { trustedMediaUrl } from "../validators/validators.common";
 import { apiInternalError } from "../lib/lib.response";
 import { extractClientIp } from "../lib/lib.rate-limiter";
 import { verifyCronBearerSecret } from "../lib/lib.auth";
+import {
+  ACCESS_TOKEN_COOKIE_NAME,
+  REFRESH_TOKEN_COOKIE_NAME,
+  setAuthCookies,
+  clearAuthCookies,
+} from "../lib/lib.cookies";
 import { getRelayerWallet } from "../blockchain/client";
 import { isValidUuid } from "../validators/validators.common";
 import { isPlaceholderWalletAddress } from "../services/services.auth";
@@ -162,6 +168,41 @@ describe("Security Hardening Controls", () => {
         effectiveAfterMonths: 12,
       });
       assert.strictEqual(rent, 22000);
+    });
+  });
+
+  describe("Authentication Cookie Attributes", () => {
+    it("sets HttpOnly, SameSite=Strict, and Path=/ on access and refresh cookies", () => {
+      const res = NextResponse.json({ ok: true });
+      setAuthCookies(res, { accessToken: "access-jwt", refreshToken: "refresh-token" });
+
+      const setCookieHeaders = res.headers.getSetCookie();
+      assert.strictEqual(setCookieHeaders.length, 2);
+
+      for (const name of [ACCESS_TOKEN_COOKIE_NAME, REFRESH_TOKEN_COOKIE_NAME]) {
+        const header = setCookieHeaders.find((item) => item.startsWith(`${name}=`));
+        assert.ok(header, `Expected Set-Cookie header for ${name}`);
+        assert.match(header, /HttpOnly/i);
+        assert.match(header, /SameSite=Strict/i);
+        assert.match(header, /Path=\//i);
+      }
+    });
+
+    it("clears both auth cookies with empty values, Max-Age=0, and epoch Expires", () => {
+      const res = NextResponse.json({ ok: true });
+      clearAuthCookies(res);
+
+      const setCookieHeaders = res.headers.getSetCookie();
+      assert.strictEqual(setCookieHeaders.length, 2);
+
+      for (const name of [ACCESS_TOKEN_COOKIE_NAME, REFRESH_TOKEN_COOKIE_NAME]) {
+        const header = setCookieHeaders.find((item) => item.startsWith(`${name}=;`));
+        assert.ok(header, `Expected cleared Set-Cookie header for ${name}`);
+        assert.match(header, /Max-Age=0/i);
+        assert.match(header, /Expires=Thu, 01 Jan 1970 00:00:00 GMT/i);
+        assert.match(header, /SameSite=Strict/i);
+        assert.match(header, /HttpOnly/i);
+      }
     });
   });
 });

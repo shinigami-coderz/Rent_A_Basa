@@ -49,7 +49,7 @@ Finding `F-19` (on-chain `PaymentRecord.sol` counterparty default and exact depe
 ## 3. Files Created & Modified
 
 - **New Database Migration:** `src/server/migrations/migrations.013_immutability_completion.sql`
-- **Core Config & Libs:** `next.config.ts`, `contracts/hardhat.config.ts`, `src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/lib/lib.rate-limiter.ts`, `src/server/lib/lib.rent-schedule.ts`, `src/server/validators/validators.common.ts`
+- **Core Config & Libs:** `next.config.ts`, `contracts/hardhat.config.ts`, `src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `src/server/lib/lib.cookies.ts`, `src/server/lib/lib.rate-limiter.ts`, `src/server/lib/lib.rent-schedule.ts`, `src/server/validators/validators.common.ts`
 - **Blockchain & Domain Services:** `src/server/blockchain/services.relayer.ts`, `src/server/services/services.auth.ts`, `src/server/services/services.agreement.ts`, `src/server/services/services.settlement.ts`, `src/server/services/services.community.ts`, `src/server/services/services.job.ts`
 - **Repositories:** `src/server/db/repositories/repositories.user.ts`, `src/server/db/repositories/repositories.audit.ts`, `src/server/db/repositories/repositories.agreement.ts`, `src/server/db/repositories/repositories.settlement.ts`
 - **API Route Handlers (`src/app/api/v1/**`):**
@@ -71,14 +71,29 @@ Finding `F-19` (on-chain `PaymentRecord.sol` counterparty default and exact depe
 
 | Check | Outcome | Notes |
 |---|---|---|
-| `npm test` | **172 passed**, 1 failed, 2 cancelled (`55` suites / `175` tests) | All offline unit suites—including `Security Hardening Controls` (10/10 checks covering `isValidUuid`, `isPlaceholderWalletAddress`, `x-real-ip` handling, and integer-Paisa rent increment)—passed. Only `tests.blockchain.indexer.test.ts` live Neon DB tests failed due to offline sandbox DNS (`ENOTFOUND ep-royal-hat-bdjgt1yt-pooler.c-8.us-east-2.aws.neon.tech`). |
+| `npm test` | **174 passed**, 1 failed, 2 cancelled (`56` suites / `177` tests) | All offline unit suites—including `Security Hardening Controls` (12/12 checks covering `isValidUuid`, `isPlaceholderWalletAddress`, `x-real-ip` handling, integer-Paisa rent increment, and `SameSite=Strict` / `Max-Age=0` auth cookies)—passed. Only `tests.blockchain.indexer.test.ts` live Neon DB tests failed due to offline sandbox DNS (`ENOTFOUND ep-royal-hat-bdjgt1yt-pooler.c-8.us-east-2.aws.neon.tech`). |
 | `npx tsc --noEmit` | **0 errors in `src/**`** | Exit code 1 solely from Mocha globals (`describe`/`it`/`beforeEach`) in `contracts/test/*.test.ts` evaluated under root `tsconfig.json`. |
-| `npx eslint` (modified files) | **0 errors in newly added code** | 11 pre-existing `@typescript-eslint/no-explicit-any` errors and 1 unused `eslint-disable` warning remain on untouched lines in existing files. |
+| `npx eslint` (modified files) | **0 errors in newly added/modified code** | Verified cleanly on `src/server/lib/lib.cookies.ts` and `src/server/tests/tests.security.hardening.test.ts`; 11 pre-existing `@typescript-eslint/no-explicit-any` errors and 1 unused `eslint-disable` warning remain on untouched lines in earlier files. |
 | `npm run contracts:test` | **Not run (Sandbox Blocked)** | Failed in sandbox with `EPERM: operation not permitted, mkdir 'C:\Users\ASUS\AppData\Roaming\hardhat-nodejs\Config'`. |
 
 ---
 
-## 5. Required Follow-Up Actions
+## 5. Follow-Up External Review Findings (`F-001` – `F-006`) Verification
+
+Each item from the secondary review was verified against the live codebase, documentation, and compiler/test rules:
+
+| ID | Submitted Severity | Verification Outcome | Technical Analysis & Action Taken |
+|---|---|---|---|
+| **F-001** | High | **Present & Fixed** | `src/server/lib/lib.cookies.ts` used `sameSite: "lax"` despite `D28` (`docs/decisions.md`) and `docs/backend/02-NEXTJS-DESIGN.md` specifying `SameSite=Strict`. Updated `setAuthCookies()` to `sameSite: "strict"` for both access and refresh cookies. |
+| **F-002** | Medium | **Present & Fixed** | `clearAuthCookies()` previously called `response.cookies.delete(name)` without explicit `Max-Age=0` / epoch `Expires` or matching cookie attributes (and the suggested `delete(name, options)` signature does not typecheck in Next.js 16 `ResponseCookies`). Updated `clearAuthCookies()` to call `response.cookies.set({ ..., value: "", httpOnly: true, secure: isProduction, sameSite: "strict", path: "/", maxAge: 0, expires: new Date(0) })`. |
+| **F-003** | Medium | **Not Vulnerable as Described (Preserved by Design)** | `authenticateUser()` (`src/server/services/services.auth.ts`) calls `verifyPassword()` *before* checking `!user.email_verified`; wrong emails and wrong passwords always return uniform `401 Invalid email or password`. `403 EMAIL_VERIFICATION_REQUIRED` is returned only after a valid password is proven, which is explicitly required by `docs/02-REQUIREMENTS.md` §15 and `docs/FRONTEND-INTEGRATION-GUIDE.md` to route unverified users to `/verify-email`. |
+| **F-004** | Informational | **False Positive (Rejected)** | `contracts/package.json` uses `@openzeppelin/contracts@^5.0.2`. In OpenZeppelin v5, `Ownable(initialOwner)` is mandatory (there is no zero-arg constructor, and `Ownable` never used `tx.origin`); removing `Ownable(msg.sender)` breaks Solidity compilation. |
+| **F-005** | Medium | **Not a Vulnerability (Rejected)** | In `contracts/contracts/AgreementRecord.sol`, `relayer` (`public`) and `owner()` (`Ownable` public getter) are already public on-chain state, so checking authorization before zero-address checks leaks no private role data. Altering contract bytecode would also break alignment with deployed addresses in `src/server/blockchain/contracts.json`. |
+| **F-006** | Low | **Confirmed Architectural Note** | `src/server/lib/lib.rate-limiter.ts` uses an in-memory `Map`, which resets on restart and is per-instance (already recorded as `F-06` in `SECURITY_REPORT.md`). No Redis dependency is present in the project; deferred until multi-instance deployment / owner decision. |
+
+---
+
+## 6. Required Follow-Up Actions
 
 1. **Human Review (`docs/15-DEVELOPER-RULES.md` §8):** Obtain teammate/owner sign-off before merging changes to auth/sessions, wallet validation/signing, relayer, Hardhat config, SQL triggers/migrations (`migrations.013`), and deduction/settlement locking.
 2. **Apply Database Migrations:** Run `npm run db:migrate` against PostgreSQL so `migrations.012_security_hardening.sql` and `migrations.013_immutability_completion.sql` are active in the database.
