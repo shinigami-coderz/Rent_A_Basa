@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Printer, X, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { FileText, Printer, Download, X, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RentalAgreementState } from '@/types';
 
@@ -12,6 +12,7 @@ export interface PdfPreviewDialogProps {
   agreement: RentalAgreementState;
   isLocked: boolean;
   blockchainHash: string | null;
+  pdfDownloadUrl?: string | null;
 }
 
 /**
@@ -24,6 +25,7 @@ export function PdfPreviewDialog({
   agreement,
   isLocked,
   blockchainHash,
+  pdfDownloadUrl,
 }: PdfPreviewDialogProps) {
   if (!isOpen) return null;
 
@@ -68,6 +70,17 @@ export function PdfPreviewDialog({
             </div>
 
             <div className="flex items-center gap-2">
+              {pdfDownloadUrl && (
+                <a
+                  href={pdfDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-xs font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Download Official PDF</span>
+                </a>
+              )}
               <Button
                 variant="outline"
                 size="sm"

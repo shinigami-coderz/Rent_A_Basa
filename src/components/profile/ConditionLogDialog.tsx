@@ -1,41 +1,98 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2 } from "lucide-react";
-import { mockListings } from "@/data/mockData";
+import { profileService } from "@/services/profileService";
 
 interface ConditionLogDialogProps {
   isOpen: boolean;
+  agreementId?: string | null;
   onClose: () => void;
 }
 
-export function ConditionLogDialog({ isOpen, onClose }: ConditionLogDialogProps) {
-  const property = mockListings[0]; // Sunlit 3-bed in Dhanmondi
+interface ConditionRoomItem {
+  id: string;
+  title: string;
+  notes: string;
+  photoCount: number;
+  image: string;
+  status: string;
+  isConfirmed: boolean;
+}
 
-  const rooms = [
-    {
-      title: "Living Room",
-      notes: "Walls painted eggshell white, zero cracks. AC remote verified functional.",
-      photoCount: 4,
-      image: property?.images?.[0] || "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=400&q=80",
-      status: "Confirmed by Landlord & Tenant",
-    },
-    {
-      title: "Kitchen",
-      notes: "Gas burner spark working. Minor tap leak noted on Day 1; landlord scheduled washer fix.",
-      photoCount: 3,
-      image: property?.images?.[1] || "https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=400&q=80",
-      status: "Confirmed by Landlord & Tenant",
-    },
-    {
-      title: "Master Bedroom & Balcony",
-      notes: "Tiles clean, wardrobe mirrors scratch-free, sliding door lock functional.",
-      photoCount: 3,
-      image: property?.images?.[2] || "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=400&q=80",
-      status: "Confirmed by Landlord & Tenant",
-    },
-  ];
+export function ConditionLogDialog({
+  isOpen,
+  agreementId,
+  onClose,
+}: ConditionLogDialogProps) {
+  const [rooms, setRooms] = useState<ConditionRoomItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen || !agreementId) {
+      setRooms([]);
+      return;
+    }
+    let isMounted = true;
+    setLoading(true);
+    setError(null);
+    profileService
+      .loadConditionLogs(agreementId)
+      .then((logs) => {
+        if (!isMounted) return;
+        setRooms(
+          logs.map((l) => ({
+            id: l.id,
+            title: `${l.room_area} (${l.item_condition})`,
+            notes: l.notes || "No additional notes.",
+            photoCount: l.photo_urls?.length || 0,
+            image:
+              l.photo_urls?.[0] ||
+              "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=400&q=80",
+            status: l.is_confirmed
+              ? "Confirmed by Landlord & Tenant"
+              : "Awaiting confirmation",
+            isConfirmed: Boolean(l.is_confirmed),
+          }))
+        );
+      })
+      .catch((err) => {
+        if (isMounted) {
+          setError(
+            err instanceof Error ? err.message : "Failed to load condition logs."
+          );
+        }
+      })
+      .finally(() => {
+        if (isMounted) setLoading(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, agreementId]);
+
+  const handleConfirmLog = async (logId: string) => {
+    try {
+      await profileService.confirmConditionLog(logId);
+      setRooms((prev) =>
+        prev.map((r) =>
+          r.id === logId
+            ? {
+                ...r,
+                isConfirmed: true,
+                status: "Confirmed by Landlord & Tenant",
+              }
+            : r
+        )
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to confirm condition log."
+      );
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -71,7 +128,9 @@ export function ConditionLogDialog({ isOpen, onClose }: ConditionLogDialogProps)
                 </span>
               </div>
               <p className="text-xs text-[#52625c] mt-0.5">
-                {property.title} · Road 5, Dhanmondi, Dhaka
+                {agreementId
+                  ? `Agreement #${agreementId.slice(0, 8)} · Room Inspection Evidence`
+                  : "No active agreement selected"}
               </p>
             </div>
             <button
@@ -84,41 +143,67 @@ export function ConditionLogDialog({ isOpen, onClose }: ConditionLogDialogProps)
           </div>
 
           {/* Rooms List */}
+          {error && (
+            <div className="mb-4 text-xs text-[#9b3a1e] bg-[#fbe3da] p-3 rounded-xl">
+              {error}
+            </div>
+          )}
           <div className="flex flex-col gap-4 mb-6">
-            {rooms.map((room) => (
-              <div
-                key={room.title}
-                className="p-4 rounded-2xl bg-[#f6f3ec] border border-[#efeadd] flex gap-4 items-start"
-              >
-                <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-black/10">
-                  <img
-                    src={room.image}
-                    alt={room.title}
-                    className="w-full h-full object-cover"
-                  />
-                  <span className="absolute bottom-1 right-1 bg-black/60 text-white text-[9px] px-1 rounded-sm font-mono">
-                    📸 {room.photoCount}
-                  </span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <div className="font-semibold text-sm text-[#14231f]">
-                      {room.title}
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0b5a49]">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Signed
+            {loading ? (
+              <p className="text-xs text-[#52625c] py-4 text-center">
+                Loading condition logs...
+              </p>
+            ) : rooms.length === 0 ? (
+              <p className="text-xs text-[#52625c] py-4 text-center">
+                No condition logs recorded for this agreement yet.
+              </p>
+            ) : (
+              rooms.map((room) => (
+                <div
+                  key={room.id}
+                  className="p-4 rounded-2xl bg-[#f6f3ec] border border-[#efeadd] flex gap-4 items-start"
+                >
+                  <div className="relative w-16 h-16 rounded-xl overflow-hidden shrink-0 border border-black/10">
+                    <img
+                      src={room.image}
+                      alt={room.title}
+                      className="w-full h-full object-cover"
+                    />
+                    <span className="absolute bottom-1 right-1 bg-black/60 text-white text-[9px] px-1 rounded-sm font-mono">
+                      📸 {room.photoCount}
                     </span>
                   </div>
-                  <p className="text-xs text-[#52625c] leading-relaxed mb-1.5">
-                    {room.notes}
-                  </p>
-                  <div className="text-[10px] text-[#52625c]/70 font-mono">
-                    SHA-256 Photo Evidence Locked on 12 Jun 2025
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-1">
+                      <div className="font-semibold text-sm text-[#14231f]">
+                        {room.title}
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0b5a49]">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {room.isConfirmed ? "Signed" : "Pending"}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#52625c] leading-relaxed mb-1.5">
+                      {room.notes}
+                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] text-[#52625c]/70 font-mono">
+                        {room.status}
+                      </span>
+                      {!room.isConfirmed && (
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmLog(room.id)}
+                          className="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-[#0e6b57] text-white hover:bg-[#0b5a49] cursor-pointer"
+                        >
+                          Confirm Log
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
           {/* Anchor banner */}

@@ -398,6 +398,48 @@ class AgreementService {
 
     return { success: true, txHash };
   }
+
+  async verifyAgreement(agreementId: string): Promise<{
+    chainStatus:
+      | 'verified'
+      | 'pending_confirmation'
+      | 'mismatch'
+      | 'not_anchored'
+      | 'chain_unavailable';
+    agreementHash?: string;
+    chainTxHash?: string | null;
+    isTamperFree?: boolean;
+  }> {
+    try {
+      const res = await apiRequest<{
+        chainStatus?:
+          | 'verified'
+          | 'pending_confirmation'
+          | 'mismatch'
+          | 'not_anchored'
+          | 'chain_unavailable';
+        agreementHash?: string;
+        chainTxHash?: string | null;
+        isTamperFree?: boolean;
+        isValid?: boolean;
+      }>(`/api/v1/agreements/${encodeURIComponent(agreementId)}/verify`);
+
+      return {
+        chainStatus:
+          res.chainStatus ||
+          (res.isTamperFree || res.isValid ? 'verified' : 'not_anchored'),
+        agreementHash: res.agreementHash,
+        chainTxHash: res.chainTxHash,
+        isTamperFree: res.isTamperFree ?? res.isValid,
+      };
+    } catch {
+      return { chainStatus: 'chain_unavailable' };
+    }
+  }
+
+  getPdfDownloadUrl(agreementId: string): string {
+    return `/api/v1/agreements/${encodeURIComponent(agreementId)}/pdf`;
+  }
 }
 
 export const agreementService = new AgreementService();

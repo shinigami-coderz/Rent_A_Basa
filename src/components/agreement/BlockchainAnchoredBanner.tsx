@@ -2,16 +2,21 @@
 
 import { motion } from 'framer-motion';
 import { ShieldCheck } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import {
+  ChainVerificationBadge,
+  type ChainVerificationStatus,
+} from '@/components/ui/ChainVerificationBadge';
 
 export interface BlockchainAnchoredBannerProps {
   isLocked: boolean;
   blockchainHash: string | null;
+  chainStatus?: ChainVerificationStatus;
 }
 
 export function BlockchainAnchoredBanner({
   isLocked,
   blockchainHash,
+  chainStatus = 'not_anchored',
 }: BlockchainAnchoredBannerProps) {
   if (!isLocked) return null;
 
@@ -31,13 +36,11 @@ export function BlockchainAnchoredBanner({
               Agreement Finalized & Anchored
             </h4>
             <p className="text-[13px] text-[#3b4a45] font-mono mt-0.5">
-              Hash: {blockchainHash || '0x8f2d9c41a27e4e83f06d9134b219cf7b'} · Tamper-Evident EVM Record
+              Hash: {blockchainHash || 'Pending on-chain anchor'} · Tamper-Evident EVM Record
             </p>
           </div>
         </div>
-        <Badge variant="verified" className="text-xs font-semibold px-3 py-1 bg-white">
-          Immutable
-        </Badge>
+        <ChainVerificationBadge status={chainStatus} />
       </div>
     </motion.div>
   );
