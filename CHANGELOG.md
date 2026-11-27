@@ -25,6 +25,17 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Added
+
+- `contracts/scripts/sync-deployed.ts`: Added standalone script (`npm run sync:sepolia`) to verify and sync already deployed contracts to manifests without incurring redundant testnet gas fees.
+- `contracts/package.json`: Added `deploy:sepolia` and `sync:sepolia` scripts for public testnet deployment and synchronization.
+
+### Changed
+
+- `contracts/scripts/deploy-local.ts`: Added block confirmation wait on public networks and resilient exponential backoff retry (`retryCall`) against public RPC read-synchronization delays.
+- `contracts/deployed-addresses.json` & `src/server/blockchain/contracts.json`: Synced live public Ethereum Sepolia testnet deployment addresses (AgreementRecord `0x48c2...beDE`, PaymentRecord `0x05be...dafE`, TenancyReview `0x0D4b...cD9c`).
+- `src/server/tests/tests.blockchain.indexer.test.ts`: Updated manifest loader test to accept valid testnet chain IDs (31337 or 11155111).
+
 ### Security
 
 - `src/server/config/config.env.ts` & `src/server/lib/lib.encryption.ts`: Remediated SEC-01 by adding `ENCRYPTION_KEY` to Zod schema validation (minimum 32 chars) and eliminating silent fallback to default secrets.
