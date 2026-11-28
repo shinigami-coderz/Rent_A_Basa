@@ -8,6 +8,7 @@ import {
   ListingsSearchSortBar,
   ActiveFilterChips,
   ListingsGrid,
+  CreateListingDialog,
 } from '@/components/listings';
 
 import { listingService } from '@/services/listingService';
@@ -19,6 +20,7 @@ export default function ListingsPage() {
   const [listings, setListings] = useState<Listing[]>(mockListings);
   const [loading, setLoading] = useState(false);
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
+  const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -242,7 +244,9 @@ export default function ListingsPage() {
       {/* Main Container */}
       <main className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
         {/* Modular Hero Header */}
-        <ListingsHeroHeader />
+        <ListingsHeroHeader
+          onOpenCreateListing={() => setIsCreateListingOpen(true)}
+        />
 
         {/* Modular Top Filter Panel (Above search box) */}
         <ListingsFilterPanel
@@ -316,6 +320,12 @@ export default function ListingsPage() {
           onToggleSave={toggleSave}
         />
       </main>
+
+      <CreateListingDialog
+        isOpen={isCreateListingOpen}
+        onClose={() => setIsCreateListingOpen(false)}
+        onCreated={(created) => setListings((prev) => [created, ...prev])}
+      />
 
       <Footer />
     </div>
