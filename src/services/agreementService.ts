@@ -1,5 +1,7 @@
 import { RentalAgreementState, Listing } from '@/types';
 import { mockListings } from '@/data/mockData';
+import { listingService } from '@/services/listingService';
+import { apiRequest } from '@/lib/apiClient';
 
 export const initialAgreementState: RentalAgreementState = {
   landlordName: 'Mr. Karim',
@@ -249,11 +251,43 @@ class AgreementService {
       return { ...this.agreements.get(propertyId)! };
     }
 
-    // 3. Generate unique tailored agreement from listing metadata
-    const listing = mockListings.find((l) => l.id === propertyId);
+    // 3. Generate unique tailored agreement from listing metadata (DB or mock)
+    const listing =
+      mockListings.find((l) => l.id === propertyId) ??
+      (await listingService.getListingById(propertyId));
     const newAgreement = listing
-      ? createAgreementForListing(listing)
+      ? { ...createAgreementForListing(listing), agreementId: undefined as string | undefined }
       : { ...initialAgreementState };
+
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (uuidRegex.test(propertyId)) {
+      try {
+        const listRes = await apiRequest<{
+          agreements: Array<{
+            id: string;
+            listing_id: string;
+            status?: string;
+            blockchain_tx_hash?: string | null;
+          }>;
+        }>('/api/v1/agreements');
+        const matched = listRes.agreements?.find(
+          (a) => a.id === propertyId || a.listing_id === propertyId
+        );
+        if (matched) {
+          newAgreement.agreementId = matched.id;
+          if (matched.status === 'locked' || matched.status === 'active') {
+            newAgreement.isLocked = true;
+            newAgreement.tenantSigned = true;
+          }
+          if (matched.blockchain_tx_hash) {
+            newAgreement.blockchainTxHash = matched.blockchain_tx_hash;
+          }
+        }
+      } catch {
+        // Keep generated draft if user has no matching agreement yet
+      }
+    }
 
     this.agreements.set(propertyId, newAgreement);
 
@@ -298,6 +332,47 @@ class AgreementService {
     propertyId: string = 'prop-1',
     data: RentalAgreementState
   ): Promise<{ success: boolean; txHash: string }> {
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const isUuidBacked =
+      uuidRegex.test(propertyId) || Boolean(data.agreementId && uuidRegex.test(data.agreementId));
+
+    if (isUuidBacked) {
+      const targetAgreementId = data.agreementId || propertyId;
+      const res = await apiRequest<{
+        agreement?: { id: string; blockchain_tx_hash?: string | null };
+      }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}/sign`, {
+        method: 'POST',
+        body: JSON.stringify({
+          signature: `eip712-online-ack:${targetAgreementId}:${Date.now()}`,
+        }),
+      });
+
+      const txHash = res.agreement?.blockchain_tx_hash;
+      if (!txHash) {
+        throw new Error(
+          'Agreement signing completed without a blockchain transaction hash.'
+        );
+      }
+
+      const updated: RentalAgreementState = {
+        ...data,
+        agreementId: res.agreement?.id || targetAgreementId,
+        isLocked: true,
+        tenantSigned: true,
+        blockchainTxHash: txHash,
+      };
+      this.agreements.set(propertyId, updated);
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.setItem(this.getStorageKey(propertyId), JSON.stringify(updated));
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return { success: true, txHash };
+    }
+
     await new Promise((resolve) => setTimeout(resolve, 300));
 
     const txHash =
@@ -322,6 +397,48 @@ class AgreementService {
     }
 
     return { success: true, txHash };
+  }
+
+  async verifyAgreement(agreementId: string): Promise<{
+    chainStatus:
+      | 'verified'
+      | 'pending_confirmation'
+      | 'mismatch'
+      | 'not_anchored'
+      | 'chain_unavailable';
+    agreementHash?: string;
+    chainTxHash?: string | null;
+    isTamperFree?: boolean;
+  }> {
+    try {
+      const res = await apiRequest<{
+        chainStatus?:
+          | 'verified'
+          | 'pending_confirmation'
+          | 'mismatch'
+          | 'not_anchored'
+          | 'chain_unavailable';
+        agreementHash?: string;
+        chainTxHash?: string | null;
+        isTamperFree?: boolean;
+        isValid?: boolean;
+      }>(`/api/v1/agreements/${encodeURIComponent(agreementId)}/verify`);
+
+      return {
+        chainStatus:
+          res.chainStatus ||
+          (res.isTamperFree || res.isValid ? 'verified' : 'not_anchored'),
+        agreementHash: res.agreementHash,
+        chainTxHash: res.chainTxHash,
+        isTamperFree: res.isTamperFree ?? res.isValid,
+      };
+    } catch {
+      return { chainStatus: 'chain_unavailable' };
+    }
+  }
+
+  getPdfDownloadUrl(agreementId: string): string {
+    return `/api/v1/agreements/${encodeURIComponent(agreementId)}/pdf`;
   }
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -16,6 +16,9 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { authService } from "@/services/authService";
+import { ApiError } from "@/lib/apiClient";
+import { resolveSafeNextPath, buildAuthSwitchHref } from "@/lib/safeRedirect";
 
 export function SignupForm() {
   const router = useRouter();
@@ -30,6 +33,12 @@ export function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [loginHref, setLoginHref] = useState("/login");
+
+  useEffect(() => {
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    setLoginHref(buildAuthSwitchHref("/login", nextParam));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,13 +50,32 @@ export function SignupForm() {
     }
 
     setIsLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setIsLoading(false);
-    setSuccess(true);
-
-    setTimeout(() => {
-      router.push("/profile");
-    }, 400);
+    try {
+      await authService.signup({
+        name,
+        email,
+        phone: phone.replace(/[\s-]/g, ""),
+        password,
+        role,
+        disclaimerAccepted,
+      });
+      setSuccess(true);
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      router.push(resolveSafeNextPath(nextParam));
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrorMessage(error.message);
+      } else if (error instanceof Error) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage("Registration failed. Please check your details and try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -257,7 +285,7 @@ export function SignupForm() {
       <div className="text-center pt-3 border-t border-[#efeadd] text-xs text-[#52625c]">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={loginHref}
           className="font-semibold text-[#0e6b57] hover:underline"
         >
           Sign in

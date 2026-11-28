@@ -1,3 +1,4 @@
+
 /**
  * Rent_A_Basa - Direct Media Upload Services
  * File: src/server/services/services.upload.ts
@@ -10,7 +11,7 @@
  * Follows naming convention: foldername.filename.extension
  */
 
-import { imagekit, ImageKitAuthParameters } from "../config/config.imagekit";
+import { getImageKit, ImageKitAuthParameters } from "../config/config.imagekit";
 
 /**
  * Permitted file kinds for upload validation
@@ -57,7 +58,7 @@ export function generateImageKitAuth(
   token?: string,
   expire?: number
 ): ImageKitAuthParameters {
-  const authParams = imagekit.getAuthenticationParameters(token, expire);
+  const authParams = getImageKit().getAuthenticationParameters(token, expire);
   return {
     signature: authParams.signature,
     token: authParams.token,
