@@ -73,13 +73,20 @@ describe("Blockchain Security & Mainnet Denial Guard (Hard Rule 3)", () => {
 
 describe("Blockchain Cryptographic Digests & Signature Utilities (signatures.ts)", () => {
   const wallet = ethers.Wallet.createRandom();
+  const sampleChainId = 11155111;
+  const sampleContractAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
   const sampleAgreementId = ethers.keccak256(ethers.toUtf8Bytes("agreement-101"));
   const samplePaymentId = ethers.keccak256(ethers.toUtf8Bytes("payment-202"));
   const sampleReviewId = ethers.keccak256(ethers.toUtf8Bytes("review-303"));
   const sampleHash = ethers.keccak256(ethers.toUtf8Bytes("canonical-hash-xyz"));
 
   it("generates deterministic agreement signing digest and recovers signer address", async () => {
-    const digest = getAgreementSigningDigest(sampleAgreementId);
+    const digest = getAgreementSigningDigest(
+      sampleChainId,
+      sampleContractAddress,
+      sampleAgreementId,
+      sampleHash
+    );
     assert.strictEqual(digest.length, 66);
     assert.ok(digest.startsWith("0x"));
 
@@ -89,8 +96,17 @@ describe("Blockchain Cryptographic Digests & Signature Utilities (signatures.ts)
   });
 
   it("generates deterministic payment confirmation and dispute digests", async () => {
-    const confirmDigest = getPaymentConfirmationDigest(samplePaymentId);
-    const disputeDigest = getPaymentDisputeDigest(samplePaymentId, sampleHash);
+    const confirmDigest = getPaymentConfirmationDigest(
+      sampleChainId,
+      sampleContractAddress,
+      samplePaymentId
+    );
+    const disputeDigest = getPaymentDisputeDigest(
+      sampleChainId,
+      sampleContractAddress,
+      samplePaymentId,
+      sampleHash
+    );
 
     assert.strictEqual(confirmDigest.length, 66);
     assert.strictEqual(disputeDigest.length, 66);
@@ -101,7 +117,14 @@ describe("Blockchain Cryptographic Digests & Signature Utilities (signatures.ts)
   });
 
   it("generates deterministic review submission digest", async () => {
-    const reviewDigest = getReviewSubmissionDigest(sampleReviewId, sampleAgreementId, 5, sampleHash);
+    const reviewDigest = getReviewSubmissionDigest(
+      sampleChainId,
+      sampleContractAddress,
+      sampleReviewId,
+      sampleAgreementId,
+      5,
+      sampleHash
+    );
     assert.strictEqual(reviewDigest.length, 66);
 
     const sig = await signDigest(wallet, reviewDigest);

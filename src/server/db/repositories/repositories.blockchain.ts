@@ -14,6 +14,7 @@
  *   - Hard Rule 9: Honest status reporting
  */
 
+import { ethers } from "ethers";
 import { query } from "../db.client";
 import {
   ChainSyncCursor,
@@ -173,7 +174,24 @@ export async function findAgreementForReconciliation(
     LIMIT 1;
   `;
   const result = await query<{ id: string; agreement_hash: string; chain_status: string }>(sql, [identifier]);
-  return result.rows[0] || null;
+  if (result.rows[0]) {
+    return result.rows[0];
+  }
+
+  // On-chain AgreementRecord.agreementId is keccak256(toUtf8Bytes(agreements.id))
+  if (/^0x[0-9a-fA-F]{64}$/.test(identifier)) {
+    const target = identifier.toLowerCase();
+    const candidates = await query<{ id: string; agreement_hash: string; chain_status: string }>(
+      `SELECT id, agreement_hash, chain_status FROM agreements ORDER BY created_at DESC LIMIT 1000;`
+    );
+    for (const row of candidates.rows) {
+      if (ethers.keccak256(ethers.toUtf8Bytes(row.id)).toLowerCase() === target) {
+        return row;
+      }
+    }
+  }
+
+  return null;
 }
 
 /**

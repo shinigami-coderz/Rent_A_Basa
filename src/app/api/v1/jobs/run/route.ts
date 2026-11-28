@@ -15,8 +15,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest } from "@/server/lib/lib.auth";
-import { env } from "@/server/config/config.env";
+import { authenticateRequest, verifyCronBearerSecret } from "@/server/lib/lib.auth";
 import * as jobService from "@/server/services/services.job";
 import {
   apiInternalError,
@@ -25,16 +24,9 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("authorization");
-    let isAuthorized = false;
+    let isAuthorized = verifyCronBearerSecret(req);
 
-    // 1. Check for system CRON_SECRET bearer token
-    const cronSecret = process.env.CRON_SECRET || env.JWT_ACCESS_SECRET;
-    if (authHeader === `Bearer ${cronSecret}`) {
-      isAuthorized = true;
-    }
-
-    // 2. Otherwise verify if user is authenticated with admin role
+    // Otherwise verify if user is authenticated with admin role
     if (!isAuthorized) {
       const auth = await authenticateRequest(req);
       if (auth && auth.role === "admin") {
@@ -47,7 +39,10 @@ export async function POST(req: NextRequest) {
     }
 
     const { searchParams } = new URL(req.url);
-    const batchSize = parseInt(searchParams.get("batchSize") || "10", 10);
+    const parsedBatch = parseInt(searchParams.get("batchSize") || "10", 10);
+    const batchSize = Number.isFinite(parsedBatch)
+      ? Math.min(Math.max(parsedBatch, 1), 100)
+      : 10;
     const workerId = `api-runner-${Date.now()}`;
 
     const summary = await jobService.processJobQueue(workerId, batchSize);

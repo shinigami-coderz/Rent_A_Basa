@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { trustedMediaUrl } from "./validators.common";
 
 /**
  * Allowed payment methods schema
@@ -43,9 +44,7 @@ export const recordPaymentInputSchema = z.object({
     .max(100, "Transaction reference cannot exceed 100 characters")
     .optional()
     .nullable(),
-  receiptFileUrl: z
-    .string()
-    .url("Receipt must be a valid URL (e.g. ImageKit URL)")
+  receiptFileUrl: trustedMediaUrl("Receipt must be a valid HTTPS ImageKit URL")
     .optional()
     .nullable(),
   notes: z

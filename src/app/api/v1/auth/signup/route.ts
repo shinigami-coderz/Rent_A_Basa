@@ -13,10 +13,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { signupSchema } from "@/server/validators/validators.auth";
 import { registerUser } from "@/server/services/services.auth";
-import { setAuthCookies } from "@/server/lib/lib.cookies";
-import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
+import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
+  apiConflict,
   apiValidationError,
   apiInternalError,
 } from "@/server/lib/lib.response";
@@ -49,43 +49,32 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Extract client IP and User-Agent for audit log tracking
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req);
     const userAgent = req.headers.get("user-agent") || "unknown";
 
-    // Register user through service
-    const authResult = await registerUser(validationResult.data, {
+    // Register user through service (session tokens are only minted after email verification)
+    const signupResult = await registerUser(validationResult.data, {
       ipAddress,
       userAgent,
     });
 
-    const response = NextResponse.json(
+    return NextResponse.json(
       {
         success: true,
-        message: "User registered successfully",
+        message: "User registered successfully. Please verify your email using the code or link sent to your inbox before signing in.",
         data: {
-          user: authResult.user,
-          tokens: {
-            accessToken: authResult.accessToken,
-            refreshToken: authResult.refreshToken,
-            expiresInSeconds: authResult.expiresInSeconds,
-          },
+          user: signupResult.user,
+          emailVerificationPending: signupResult.emailVerificationPending,
         },
       },
       { status: 201 }
     );
-
-    // Attach secure HttpOnly cookies
-    setAuthCookies(response, {
-      accessToken: authResult.accessToken,
-      refreshToken: authResult.refreshToken,
-    });
-
-    return response;
   } catch (error: any) {
-    if (error.message?.includes("already registered")) {
-      return apiBadRequest(error.message, "CONFLICT");
+    if (
+      error.message?.includes("already registered") ||
+      error.message?.includes("already exists")
+    ) {
+      return apiConflict(error.message);
     }
 
     console.error("[POST /api/v1/auth/signup] Error:", error);

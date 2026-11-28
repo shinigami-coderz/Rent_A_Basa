@@ -6,9 +6,7 @@ import { validateTestnetOnly } from "./scripts/guard-network";
 dotenv.config();
 
 const SEPOLIA_RPC_URL = process.env.SEPOLIA_RPC_URL || "https://rpc.sepolia.org";
-const RELAYER_PRIVATE_KEY =
-  process.env.RELAYER_PRIVATE_KEY ||
-  "0x0000000000000000000000000000000000000000000000000000000000000001";
+const RELAYER_PRIVATE_KEY = process.env.RELAYER_PRIVATE_KEY?.trim() || "";
 const ETHERSCAN_API_KEY = process.env.ETHERSCAN_API_KEY || "";
 
 // Runtime chain ID defense-in-depth: Validate configured testnet chainId against Hard Rule 3
@@ -38,7 +36,7 @@ const config: HardhatUserConfig = {
     },
     sepolia: {
       url: SEPOLIA_RPC_URL,
-      accounts: [RELAYER_PRIVATE_KEY],
+      accounts: RELAYER_PRIVATE_KEY ? [RELAYER_PRIVATE_KEY] : [],
       chainId: SEPOLIA_CHAIN_ID,
     },
   },

@@ -13,10 +13,9 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { authenticateRequest } from "@/server/lib/lib.auth";
+import { authenticateRequest, verifyCronBearerSecret } from "@/server/lib/lib.auth";
 import { enqueueJobSchema } from "@/server/validators/validators.notification";
 import * as jobRepo from "@/server/db/repositories/repositories.job";
-import { env } from "@/server/config/config.env";
 import {
   apiInternalError,
   apiUnauthorized,
@@ -25,13 +24,7 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get("authorization");
-    let isAuthorized = false;
-
-    const cronSecret = process.env.CRON_SECRET || env.JWT_ACCESS_SECRET;
-    if (authHeader === `Bearer ${cronSecret}`) {
-      isAuthorized = true;
-    }
+    let isAuthorized = verifyCronBearerSecret(req);
 
     if (!isAuthorized) {
       const auth = await authenticateRequest(req);

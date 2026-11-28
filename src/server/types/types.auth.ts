@@ -63,6 +63,15 @@ export interface DbUser {
   /** Expiration timestamp for the email verification token */
   email_verification_expires_at: Date | null;
 
+  /** SHA-256 hashed code/token generated for password reset confirmation */
+  password_reset_token: string | null;
+
+  /** Expiration timestamp for the password reset token */
+  password_reset_expires_at: Date | null;
+
+  /** Monotonic token version incremented on password reset to revoke active access JWTs */
+  token_version?: number;
+
   /** Off-chain secure URL for front photo of National Identity document */
   nid_front_photo_url: string | null;
 
@@ -95,7 +104,10 @@ export interface DbUser {
  * Safe user profile returned to client-side consumers and API responses.
  * Strictly omits the password_hash and internal verification security tokens.
  */
-export type SafeUser = Omit<DbUser, "password_hash" | "email_verification_token">;
+export type SafeUser = Omit<
+  DbUser,
+  "password_hash" | "email_verification_token" | "password_reset_token"
+>;
 
 /**
  * Represents a document verification submission in the `verification_requests` table.
@@ -176,6 +188,9 @@ export interface AuthTokenPayload {
 
   /** Whether the user has completed NID verification */
   nidVerified?: boolean;
+
+  /** Monotonic token version for immediate access token revocation */
+  tokenVersion?: number;
 }
 
 /**

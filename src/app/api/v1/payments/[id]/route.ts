@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { getPaymentDetails } from "@/server/services/services.payment";
 import {
   apiBadRequest,
@@ -34,8 +35,8 @@ export async function GET(
     }
 
     const { id: paymentId } = await params;
-    if (!paymentId) {
-      return apiBadRequest("Payment ID parameter is required");
+    if (!paymentId || !isValidUuid(paymentId)) {
+      return apiBadRequest("Valid Payment UUID parameter is required");
     }
 
     const payment = await getPaymentDetails(authUser.userId, paymentId);

@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { deleteChannelMessage } from "@/server/services/services.community";
 import {
   apiBadRequest,
@@ -33,8 +34,8 @@ export async function DELETE(
     }
 
     const { id: messageId } = await params;
-    if (!messageId) {
-      return apiBadRequest("Message ID parameter is required");
+    if (!messageId || !isValidUuid(messageId)) {
+      return apiBadRequest("Valid Message UUID parameter is required");
     }
 
     await deleteChannelMessage(authUser.userId, messageId);

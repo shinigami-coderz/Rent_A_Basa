@@ -13,6 +13,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
 import { findUserById } from "@/server/db/repositories/repositories.user";
 import { signAgreementOnline } from "@/server/services/services.agreement";
+import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { z } from "zod";
 import {
   apiBadRequest,
@@ -24,7 +26,13 @@ import {
 } from "@/server/lib/lib.response";
 
 const signatureSchema = z.object({
-  signature: z.string().min(10, "Cryptographic signature string is required"),
+  signature: z
+    .string()
+    .trim()
+    .regex(
+      /^0x[a-fA-F0-9]{130,132}$/,
+      "Signature must be a valid 65-byte ECDSA hex string"
+    ),
 });
 
 export async function POST(
@@ -37,6 +45,16 @@ export async function POST(
       return apiUnauthorized("Authentication required to sign agreement");
     }
 
+    const rateLimitResponse = checkRateLimit(req, {
+      maxRequests: 15,
+      windowSeconds: 60,
+      keyPrefix: "agreement-sign",
+      identifier: authUser.userId,
+    });
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
     // Enforce NID verification for signer
     const signer = await findUserById(authUser.userId);
     if (!signer?.nid_verified) {
@@ -46,8 +64,8 @@ export async function POST(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Agreement ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -56,8 +74,7 @@ export async function POST(
       return apiValidationError(validation.error, "Invalid signature payload");
     }
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req);
 
     const signedAgreement = await signAgreementOnline(
       authUser.userId,
@@ -80,8 +97,16 @@ export async function POST(
       return apiForbidden(error.message);
     }
 
-    if (error.message?.includes("already locked")) {
+    if (error.message?.includes("already locked") || error.message?.includes("already been recorded")) {
       return apiError(error.message, 409, "CONFLICT");
+    }
+
+    if (
+      error.message?.includes("must be confirmed") ||
+      error.message?.includes("Invalid cryptographic signature") ||
+      error.message?.includes("connected external wallet")
+    ) {
+      return apiBadRequest(error.message);
     }
 
     console.error("[POST /api/v1/agreements/[id]/sign] Error:", error);

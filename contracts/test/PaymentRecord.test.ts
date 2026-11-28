@@ -297,8 +297,13 @@ describe("PaymentRecord Contract (Phase BC-3)", () => {
     });
 
     it("should allow gasless confirmation via counterparty signature through relayer", async () => {
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await paymentContract.getAddress();
       const confirmDigest = ethers.keccak256(
-        ethers.solidityPacked(["bytes32", "string"], [samplePaymentId1, "CONFIRM_PAYMENT"])
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "string"],
+          [chainId, contractAddress, samplePaymentId1, "CONFIRM_PAYMENT"]
+        )
       );
       const landlordSignature = await landlord.signMessage(ethers.getBytes(confirmDigest));
 
@@ -318,8 +323,13 @@ describe("PaymentRecord Contract (Phase BC-3)", () => {
     });
 
     it("should revert if stranger signature is submitted for confirmation", async () => {
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await paymentContract.getAddress();
       const confirmDigest = ethers.keccak256(
-        ethers.solidityPacked(["bytes32", "string"], [samplePaymentId1, "CONFIRM_PAYMENT"])
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "string"],
+          [chainId, contractAddress, samplePaymentId1, "CONFIRM_PAYMENT"]
+        )
       );
       const strangerSignature = await stranger.signMessage(ethers.getBytes(confirmDigest));
 
@@ -374,8 +384,13 @@ describe("PaymentRecord Contract (Phase BC-3)", () => {
     });
 
     it("should support gasless dispute via counterparty signature", async () => {
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await paymentContract.getAddress();
       const disputeDigest = ethers.keccak256(
-        ethers.solidityPacked(["bytes32", "bytes32", "string"], [samplePaymentId1, reasonHash, "DISPUTE_PAYMENT"])
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "bytes32", "string"],
+          [chainId, contractAddress, samplePaymentId1, reasonHash, "DISPUTE_PAYMENT"]
+        )
       );
       const landlordSignature = await landlord.signMessage(ethers.getBytes(disputeDigest));
 

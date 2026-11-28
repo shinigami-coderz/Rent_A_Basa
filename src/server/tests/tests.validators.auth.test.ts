@@ -12,6 +12,8 @@ import {
   signupSchema,
   loginSchema,
   refreshTokenSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from "../validators/validators.auth";
 
 describe("Authentication Request Validators (validators.auth.ts)", () => {
@@ -75,5 +77,32 @@ describe("Authentication Request Validators (validators.auth.ts)", () => {
       refreshToken: "a".repeat(64),
     });
     assert.strictEqual(result.success, true);
+  });
+
+  it("should normalize email in forgotPasswordSchema", () => {
+    const result = forgotPasswordSchema.safeParse({
+      email: "  Tariqul.Islam@Example.COM ",
+    });
+    assert.strictEqual(result.success, true);
+    if (result.success) {
+      assert.strictEqual(result.data.email, "tariqul.islam@example.com");
+    }
+  });
+
+  it("should validate resetPasswordSchema with 6-digit code and strong password", () => {
+    const result = resetPasswordSchema.safeParse({
+      code: "482910",
+      email: "tariqul@example.com",
+      newPassword: "NewPassword123",
+    });
+    assert.strictEqual(result.success, true);
+  });
+
+  it("should reject weak password in resetPasswordSchema", () => {
+    const result = resetPasswordSchema.safeParse({
+      token: "abc123def456",
+      newPassword: "weak",
+    });
+    assert.strictEqual(result.success, false);
   });
 });

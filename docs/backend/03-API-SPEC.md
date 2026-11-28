@@ -43,26 +43,38 @@
   ```
 - **Errors**: `400 Bad Request` (Zod validation), `409 Conflict` (`EMAIL_OR_PHONE_ALREADY_EXISTS`).
 
-### 2.2. `POST /api/v1/auth/verify-email`
+### 2.2. `GET / POST /api/v1/auth/verify-email`
 - **Role**: Public
-- **Description**: Verifies a user's email address using the token received in the verification email.
-- **Request Schema**: `{ "token": "a4f89c02b3e8..." }` or `{ "email": "rafiq@example.com", "otp": "481923" }`
+- **Description**: Verifies a user's email address using either the 1-click verification link (`GET ?token=...`, renders confirmation page) or the 6-digit code (`POST`).
+- **Request Schema (`POST`)**: `{ "token": "a4f89c02b3e8..." }` or `{ "email": "rafiq@example.com", "code": "481923" }`
 - **Response Schema** (`200 OK`):
   ```json
   {
     "success": true,
-    "message": "Email address successfully verified. You may now log in.",
-    "emailVerified": true
+    "message": "Email address verified successfully. You may now access the platform."
   }
   ```
-- **Errors**: `400 Bad Request` (`INVALID_OR_EXPIRED_TOKEN`), `404 Not Found` (`USER_NOT_FOUND`).
+- **Errors**: `400 Bad Request` (`INVALID_TOKEN`).
 
 ### 2.3. `POST /api/v1/auth/resend-verification`
-- **Role**: Public (Rate-limited: max 3 requests per 15 minutes)
-- **Description**: Re-sends the verification email for an unverified account.
+- **Role**: Public (Rate-limited: max 3 requests per minute per IP)
+- **Description**: Re-sends a fresh 6-digit code and 1-click verification link to an unverified account.
 - **Request Schema**: `{ "email": "rafiq@example.com" }`
-- **Response Schema** (`200 OK`): `{ "success": true, "message": "Verification email dispatched" }`
+- **Response Schema** (`200 OK`): `{ "success": true, "message": "A new 6-digit verification code and verification link have been sent to your email inbox." }`
 - **Errors**: `400 Bad Request` (`ALREADY_VERIFIED`), `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`).
+
+### 2.3a. `POST /api/v1/auth/forgot-password`
+- **Role**: Public (Rate-limited: max 3 requests per minute per IP)
+- **Description**: Dispatches a password reset email containing a single-use 6-digit code and 1-click link (15-minute TTL, SHA-256 hashed in DB). Returns a generic 200 response regardless of email existence to prevent user enumeration.
+- **Request Schema**: `{ "email": "rafiq@example.com" }`
+- **Response Schema** (`200 OK`): `{ "success": true, "message": "If an account exists with this email address, password reset instructions have been sent." }`
+
+### 2.3b. `GET / POST /api/v1/auth/reset-password`
+- **Role**: Public (`POST` rate-limited: max 5 requests per minute per IP)
+- **Description**: `GET ?token=...` renders a browser password-reset form when opened from the email link. `POST` validates the single-use code/token hash, enforces strong password rules, updates `password_hash`, and revokes all active sessions.
+- **Request Schema (`POST`)**: `{ "token": "<linkToken>", "newPassword": "NewPassword123" }` or `{ "email": "rafiq@example.com", "code": "481923", "newPassword": "NewPassword123" }`
+- **Response Schema** (`200 OK`): `{ "success": true, "message": "Password has been reset successfully. You may now log in with your new password." }`
+- **Errors**: `400 Bad Request` (`INVALID_RESET_TOKEN`), `422 Unprocessable Entity` (`VALIDATION_ERROR`), `429 Too Many Requests`.
 
 ### 2.4. `POST /api/v1/auth/login`
 - **Role**: Public
@@ -285,6 +297,16 @@
   ```
 - **Response Schema** (`202 Accepted`): Review saved off-chain, hash committed on-chain.
 - **Errors**: `400 Bad Request` (`TENANCY_NOT_ENDED`), `409 Conflict` (`REVIEW_ALREADY_SUBMITTED`).
+
+---
+
+## 7. Maintenance & Background Job Endpoints
+
+### 7.1. `POST /api/v1/jobs/cleanup-unverified`
+- **Role**: System Cron (`Authorization: Bearer <CRON_SECRET>`) or Admin
+- **Description**: Purges unverified email accounts (`email_verified = FALSE`, non-admin, no restricted records) older than `UNVERIFIED_ACCOUNT_RETENTION_HOURS` (default `24`). Also executed automatically every 24 hours by `lib.scheduler.ts` via the `users.cleanup_unverified` job.
+- **Query Parameter**: `?retentionHours=24` (optional override)
+- **Response Schema** (`200 OK`): `{ "success": true, "message": "Purged N unverified account(s)...", "data": { "deletedCount": 0, "retentionHours": 24 } }`
 
 ---
 

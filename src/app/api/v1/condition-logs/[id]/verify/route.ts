@@ -9,11 +9,17 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
+import { findConditionLogById } from "@/server/db/repositories/repositories.condition";
+import { findAgreementById } from "@/server/db/repositories/repositories.agreement";
 import { verifyConditionLogIntegrity } from "@/server/services/services.condition";
 import {
   apiBadRequest,
+  apiForbidden,
   apiInternalError,
   apiNotFound,
+  apiUnauthorized,
 } from "@/server/lib/lib.response";
 
 export async function GET(
@@ -21,9 +27,29 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to verify condition log integrity");
+    }
+
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Condition log ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Condition log UUID is required");
+    }
+
+    const log = await findConditionLogById(id);
+    if (!log) {
+      return apiNotFound(`Condition log with ID '${id}' not found`);
+    }
+
+    const agreement = await findAgreementById(log.agreement_id);
+    if (
+      !agreement ||
+      (authUser.role !== "admin" &&
+        authUser.userId !== agreement.landlord_id &&
+        authUser.userId !== agreement.tenant_id)
+    ) {
+      return apiForbidden("Forbidden: Only agreement participants or admins can verify condition log integrity");
     }
 
     const verificationResult = await verifyConditionLogIntegrity(id);

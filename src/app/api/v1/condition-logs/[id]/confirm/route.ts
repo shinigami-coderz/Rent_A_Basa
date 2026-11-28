@@ -10,6 +10,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { confirmConditionInspection } from "@/server/services/services.condition";
 import {
   apiBadRequest,
@@ -31,12 +33,11 @@ export async function POST(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Condition log ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Condition log UUID is required");
     }
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const confirmed = await confirmConditionInspection(authUser.userId, id, {
       ipAddress,

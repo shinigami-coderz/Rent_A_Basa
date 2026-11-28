@@ -9,11 +9,16 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
+import { findAgreementById } from "@/server/db/repositories/repositories.agreement";
 import { verifyAgreementIntegrity } from "@/server/services/services.agreement";
 import {
   apiBadRequest,
+  apiForbidden,
   apiInternalError,
   apiNotFound,
+  apiUnauthorized,
 } from "@/server/lib/lib.response";
 
 export async function GET(
@@ -21,9 +26,27 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to verify agreement integrity");
+    }
+
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Agreement ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
+    }
+
+    const agreement = await findAgreementById(id);
+    if (!agreement) {
+      return apiNotFound(`Agreement with ID '${id}' not found`);
+    }
+
+    if (
+      authUser.role !== "admin" &&
+      authUser.userId !== agreement.landlord_id &&
+      authUser.userId !== agreement.tenant_id
+    ) {
+      return apiForbidden("Forbidden: Only agreement participants or admins can verify integrity");
     }
 
     const verificationResult = await verifyAgreementIntegrity(id);

@@ -11,6 +11,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import { findUserById } from "@/server/db/repositories/repositories.user";
 import {
   initiateAgreementDraft,
@@ -92,8 +93,7 @@ export async function POST(req: NextRequest) {
     }
 
     // 4. Extract client IP and User-Agent for audit log tracking
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req).slice(0, 45);
     const userAgent = req.headers.get("user-agent") || "unknown";
 
     // 5. Initiate draft via domain service
@@ -113,8 +113,16 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error: any) {
+    if (error.name === "ZodError") {
+      return apiValidationError(error, "Invalid agreement draft terms");
+    }
+
     if (error.message?.includes("Unauthorized")) {
       return apiForbidden(error.message);
+    }
+
+    if (error.message?.includes("distinct user accounts")) {
+      return apiBadRequest(error.message);
     }
 
     console.error("[POST /api/v1/agreements] Error:", error);

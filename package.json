@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "check:services": "ts-node --compiler-options \"{\\\"module\\\":\\\"commonjs\\\"}\" src/server/scripts/check-services.ts",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -34,6 +35,7 @@
     "jose": "^6.2.18",
     "lucide-react": "^1.70.0",
     "next": "16.4.5",
+    "nodemailer": "^10.6.1",
     "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "react": "19.3.0",
@@ -44,6 +46,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/nodemailer": "^8.0.2",
     "eslint": "^9",
     "eslint-config-next": "16.4.5",
     "ts-node": "^10.9.2",

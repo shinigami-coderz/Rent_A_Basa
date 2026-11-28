@@ -48,12 +48,15 @@ export async function createDeductionProposal(
   proposalHash: string
 ): Promise<DeductionProposalWithItems> {
   return withTransaction(async (client) => {
-    // 1. Calculate sum of deduction items
-    const totalDeductions = input.items.reduce(
-      (sum, item) => sum + item.amountBdt,
+    // 1. Calculate sum of deduction items in integer Paisa
+    const depositPaisa = Math.round(Number(depositBdt) * 100);
+    const totalDeductionsPaisa = input.items.reduce(
+      (sum, item) => sum + Math.round(Number(item.amountBdt) * 100),
       0
     );
-    const refundToTenant = Math.max(0, depositBdt - totalDeductions);
+    const refundPaisa = Math.max(0, depositPaisa - totalDeductionsPaisa);
+    const totalDeductions = totalDeductionsPaisa / 100;
+    const refundToTenant = refundPaisa / 100;
 
     // 2. Fetch latest version number for this agreement
     const versionRes = await client.query<{ max_ver: number | null }>(
@@ -233,6 +236,38 @@ export async function recordTenantResponses(
   input: RespondDeductionProposalInput
 ): Promise<DeductionProposalWithItems> {
   return withTransaction(async (client) => {
+    // 0. Lock proposal and verify settlement is not already signed/settled
+    const proposalLockRes = await client.query<DbDeductionProposal>(
+      `SELECT * FROM deduction_proposals WHERE id = $1 FOR UPDATE`,
+      [proposalId]
+    );
+    const currentProposal = proposalLockRes.rows[0];
+    if (!currentProposal) {
+      throw new Error(`Deduction proposal with ID '${proposalId}' not found`);
+    }
+    if (currentProposal.status === "settled") {
+      throw new Error("Cannot respond to an already settled deduction proposal");
+    }
+
+    const settlementRes = await client.query<DbSettlement>(
+      `SELECT * FROM settlements WHERE agreement_id = $1 FOR UPDATE`,
+      [currentProposal.agreement_id]
+    );
+    const existingSettlement = settlementRes.rows[0];
+    if (existingSettlement) {
+      if (
+        existingSettlement.status === "settled" ||
+        existingSettlement.landlord_signed_at ||
+        existingSettlement.tenant_signed_at
+      ) {
+        throw new Error(
+          "Cannot modify deduction responses after a settlement statement has been signed or finalized"
+        );
+      }
+      // Remove stale unsigned draft settlement so parties regenerate from updated responses
+      await client.query(`DELETE FROM settlements WHERE id = $1`, [existingSettlement.id]);
+    }
+
     // 1. Update each item with tenant response
     for (const res of input.responses) {
       const updateItemSql = `
@@ -257,22 +292,19 @@ export async function recordTenantResponses(
       ]);
     }
 
-    // 2. Fetch all items to recalculate totals
+    // 2. Fetch all items to recalculate totals in integer Paisa
     const itemsRes = await client.query<DbDeductionItem>(
       `SELECT * FROM deduction_items WHERE proposal_id = $1 ORDER BY created_at ASC`,
       [proposalId]
     );
     const items = itemsRes.rows;
 
-    let acceptedDeductions = 0;
-    let disputedAmount = 0;
+    let disputedPaisa = 0;
 
     for (const itm of items) {
-      const amt = parseFloat(itm.amount_bdt);
-      if (itm.status === "accepted") {
-        acceptedDeductions += amt;
-      } else if (itm.status === "disputed") {
-        disputedAmount += amt;
+      const amtPaisa = Math.round(Number(itm.amount_bdt) * 100);
+      if (itm.status === "disputed") {
+        disputedPaisa += amtPaisa;
       }
     }
 
@@ -289,7 +321,7 @@ export async function recordTenantResponses(
     `;
 
     const propRes = await client.query<DbDeductionProposal>(updateProposalSql, [
-      disputedAmount.toFixed(2),
+      (disputedPaisa / 100).toFixed(2),
       input.tenantResponseNotes || null,
       proposalId,
     ]);
@@ -338,6 +370,9 @@ export async function createOrUpdateSettlement(
       refund_to_tenant_bdt = EXCLUDED.refund_to_tenant_bdt,
       disputed_amount_bdt = EXCLUDED.disputed_amount_bdt,
       settlement_hash = EXCLUDED.settlement_hash,
+      landlord_signed_at = NULL,
+      tenant_signed_at = NULL,
+      status = 'pending_signatures',
       updated_at = NOW()
     WHERE settlements.status <> 'settled'
     RETURNING *;
@@ -354,6 +389,9 @@ export async function createOrUpdateSettlement(
   ];
 
   const result = await query<DbSettlement>(sql, values);
+  if (!result.rows[0]) {
+    throw new Error("Settlement statement is already finalized and cannot be modified");
+  }
   return result.rows[0];
 }
 
@@ -453,7 +491,7 @@ export async function findSettlementByAgreementId(
     JOIN agreements a ON s.agreement_id = a.id
     JOIN users l ON a.landlord_id = l.id
     JOIN users t ON a.tenant_id = t.id
-    LEFT JOIN listings p ON a.listing_id = p.id
+    LEFT JOIN listings p ON a.property_id = p.id
     WHERE s.agreement_id = $1
     LIMIT 1;
   `;
@@ -506,7 +544,7 @@ export async function findSettlementById(
     JOIN agreements a ON s.agreement_id = a.id
     JOIN users l ON a.landlord_id = l.id
     JOIN users t ON a.tenant_id = t.id
-    LEFT JOIN listings p ON a.listing_id = p.id
+    LEFT JOIN listings p ON a.property_id = p.id
     WHERE s.id = $1
     LIMIT 1;
   `;

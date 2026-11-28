@@ -23,7 +23,9 @@ import {
   createNotice,
   findNoticesForCommunity,
 } from "../db/repositories/repositories.community";
-import { recordAuditLog } from "../db/repositories/repositories.user";
+import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
+import { findAgreementsForUser } from "../db/repositories/repositories.agreement";
+import { findListingById } from "../db/repositories/repositories.listing";
 import {
   CreateCommunityInput,
   createCommunitySchema,
@@ -95,11 +97,51 @@ export async function joinCommunity(
     throw new Error(`Community with ID '${communityId}' not found`);
   }
 
+  const existingMember = await findCommunityMember(communityId, userId);
+  if (!existingMember && community.admin_id !== userId) {
+    const user = await findUserById(userId);
+    if (user?.role !== "admin") {
+      const agreements = await findAgreementsForUser(userId);
+      const activeOrCompleted = agreements.filter(
+        (ag) => ag.status === "locked" || ag.status === "completed"
+      );
+
+      let hasCommunityTenancy = activeOrCompleted.some(
+        (ag) => ag.landlord_id === community.admin_id
+      );
+
+      if (!hasCommunityTenancy) {
+        const normalizedCommunityArea = community.area.trim().toLowerCase();
+        const normalizedCommunityAddr = community.address.trim().toLowerCase();
+
+        for (const ag of activeOrCompleted) {
+          if (!ag.property_id) continue;
+          const listing = await findListingById(ag.property_id);
+          if (
+            listing &&
+            listing.area.trim().toLowerCase() === normalizedCommunityArea &&
+            listing.address.trim().toLowerCase() === normalizedCommunityAddr
+          ) {
+            hasCommunityTenancy = true;
+            break;
+          }
+        }
+      }
+
+      if (!hasCommunityTenancy) {
+        throw new Error(
+          "Unauthorized: Active or completed tenancy verification in this building community is required"
+        );
+      }
+    }
+  }
+
+  const normalizedUnitLabel = unitLabel?.trim().slice(0, 100) || null;
   const member = await addCommunityMember(
     communityId,
     userId,
-    "tenant",
-    unitLabel || null
+    existingMember?.role ?? "tenant",
+    normalizedUnitLabel
   );
 
   return member;
@@ -189,7 +231,7 @@ export async function deleteChannelMessage(
 
 /**
  * Publishes an official building notice broadcast.
- * Restricted to community admins and landlords.
+ * Restricted strictly to platform administrators.
  *
  * @param userId - Caller UUID
  * @param communityId - Community UUID
@@ -210,9 +252,9 @@ export async function publishNotice(
     throw new Error(`Community with ID '${communityId}' not found`);
   }
 
-  const member = await findCommunityMember(communityId, userId);
-  if (!member || (member.role !== "admin" && member.role !== "landlord")) {
-    throw new Error("Unauthorized: Only community admins and landlords can publish official notices");
+  const user = await findUserById(userId);
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Only administrators can publish official notices");
   }
 
   const notice = await createNotice(communityId, userId, validated);
@@ -235,26 +277,21 @@ export async function publishNotice(
 }
 
 /**
- * Retrieves official notices for a community.
+ * Retrieves official notices for a community. Visible to anyone.
  *
- * @param userId - Caller UUID
+ * @param _userId - Optional caller UUID (unused; notices are publicly readable)
  * @param communityId - Community UUID
  * @param limit - Page size
  * @returns Array of CommunityNoticeWithAuthor
  */
 export async function getCommunityNotices(
-  userId: string,
+  _userId: string | null,
   communityId: string,
   limit = 20
 ): Promise<CommunityNoticeWithAuthor[]> {
   const community = await findCommunityById(communityId);
   if (!community) {
     throw new Error(`Community with ID '${communityId}' not found`);
-  }
-
-  const member = await findCommunityMember(communityId, userId);
-  if (!member) {
-    throw new Error("Unauthorized: You must be a registered member of this community to view notices");
   }
 
   return findNoticesForCommunity(communityId, limit);

@@ -316,9 +316,18 @@ describe("AgreementRecord Contract (Phase BC-2)", () => {
     });
 
     it("should verify ECDSA signatures submitted via relayer", async () => {
-      // Landlord signs agreementHash using EIP-191 personal_sign
-      const landlordSignature = await landlord.signMessage(ethers.getBytes(sampleTermsHash));
-      const tenantSignature = await tenant.signMessage(ethers.getBytes(sampleTermsHash));
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await agreementContract.getAddress();
+      const boundDigest = ethers.keccak256(
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "bytes32", "string"],
+          [chainId, contractAddress, sampleAgreementId, sampleTermsHash, "SIGN_AGREEMENT"]
+        )
+      );
+
+      // Landlord and tenant sign the domain-separated digest using EIP-191 personal_sign
+      const landlordSignature = await landlord.signMessage(ethers.getBytes(boundDigest));
+      const tenantSignature = await tenant.signMessage(ethers.getBytes(boundDigest));
 
       // Relayer submits landlord signature
       await expect(
@@ -339,8 +348,24 @@ describe("AgreementRecord Contract (Phase BC-2)", () => {
       expect(ag.status).to.equal(1); // Signed
     });
 
+    it("should revert if bare terms hash without domain separation is submitted", async () => {
+      const bareSignature = await landlord.signMessage(ethers.getBytes(sampleTermsHash));
+
+      await expect(
+        agreementContract.connect(relayer).signAgreement(sampleAgreementId, bareSignature)
+      ).to.be.revertedWithCustomError(agreementContract, "UnauthorizedSigner");
+    });
+
     it("should revert if signature is signed by stranger", async () => {
-      const strangerSignature = await stranger.signMessage(ethers.getBytes(sampleTermsHash));
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await agreementContract.getAddress();
+      const boundDigest = ethers.keccak256(
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "bytes32", "string"],
+          [chainId, contractAddress, sampleAgreementId, sampleTermsHash, "SIGN_AGREEMENT"]
+        )
+      );
+      const strangerSignature = await stranger.signMessage(ethers.getBytes(boundDigest));
 
       await expect(
         agreementContract.connect(relayer).signAgreement(sampleAgreementId, strangerSignature)
@@ -410,9 +435,14 @@ describe("AgreementRecord Contract (Phase BC-2)", () => {
       await time.increaseTo(startTimestamp);
       await agreementContract.connect(landlord).activateAgreement(sampleAgreementId);
 
-      // Construct termination digest
+      // Construct domain-separated termination digest
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await agreementContract.getAddress();
       const termDigest = ethers.keccak256(
-        ethers.solidityPacked(["bytes32", "string"], [sampleAgreementId, "TERMINATE_AGREEMENT"])
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "string"],
+          [chainId, contractAddress, sampleAgreementId, "TERMINATE_AGREEMENT"]
+        )
       );
       const landlordSig = await landlord.signMessage(ethers.getBytes(termDigest));
       const tenantSig = await tenant.signMessage(ethers.getBytes(termDigest));
@@ -440,9 +470,14 @@ describe("AgreementRecord Contract (Phase BC-2)", () => {
       let ag = await agreementContract.getAgreement(sampleAgreementId);
       expect(ag.status).to.equal(5); // Disputed
 
-      // Resolve dispute mutually
+      // Resolve dispute mutually with domain separation
+      const { chainId } = await ethers.provider.getNetwork();
+      const contractAddress = await agreementContract.getAddress();
       const resolveDigest = ethers.keccak256(
-        ethers.solidityPacked(["bytes32", "string"], [sampleAgreementId, "RESOLVE_DISPUTE"])
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "string"],
+          [chainId, contractAddress, sampleAgreementId, "RESOLVE_DISPUTE"]
+        )
       );
       const landlordSig = await landlord.signMessage(ethers.getBytes(resolveDigest));
       const tenantSig = await tenant.signMessage(ethers.getBytes(resolveDigest));

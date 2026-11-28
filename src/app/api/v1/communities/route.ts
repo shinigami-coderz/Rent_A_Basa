@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   createResidentialCommunity,
   discoverCommunities,
@@ -29,6 +30,11 @@ import {
  */
 export async function GET(req: NextRequest) {
   try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to discover communities");
+    }
+
     const { searchParams } = new URL(req.url);
     const area = searchParams.get("area") || undefined;
 
@@ -71,10 +77,7 @@ export async function POST(req: NextRequest) {
       return apiValidationError(validationResult.error, "Invalid community payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const community = await createResidentialCommunity(
       authUser.userId,

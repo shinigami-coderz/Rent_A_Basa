@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { trustedMediaUrl } from "./validators.common";
 
 /**
  * Permitted condition rating values
@@ -33,8 +34,10 @@ export const conditionPhotoInputSchema = z.object({
   conditionRating: conditionRatingSchema,
   notes: z.string().max(1000, "Notes cannot exceed 1000 characters").optional().nullable(),
   imagekitFileId: z.string().min(1, "ImageKit file ID is required"),
-  url: z.string().url("Valid photo URL is required"),
-  thumbnailUrl: z.string().url().optional().nullable(),
+  url: trustedMediaUrl("Valid HTTPS ImageKit photo URL is required"),
+  thumbnailUrl: trustedMediaUrl("Valid HTTPS ImageKit thumbnail URL is required")
+    .optional()
+    .nullable(),
   sha256Hash: z
     .string()
     .regex(/^[a-f0-9]{64}$/i, "sha256Hash must be a 64-character hex digest"),

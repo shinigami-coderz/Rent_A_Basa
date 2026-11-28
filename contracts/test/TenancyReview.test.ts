@@ -341,8 +341,13 @@ describe("TenancyReview Contract (Phase BC-4)", () => {
       await agreementContract.connect(relayer).activateAgreement(sampleAgreementId2);
 
       // Terminate agreement mutually
+      const { chainId } = await ethers.provider.getNetwork();
+      const agreementAddr = await agreementContract.getAddress();
       const terminateDigest = ethers.keccak256(
-        ethers.solidityPacked(["bytes32", "string"], [sampleAgreementId2, "TERMINATE_AGREEMENT"])
+        ethers.solidityPacked(
+          ["uint256", "address", "bytes32", "string"],
+          [chainId, agreementAddr, sampleAgreementId2, "TERMINATE_AGREEMENT"]
+        )
       );
       const landlordSig = await landlord.signMessage(ethers.getBytes(terminateDigest));
       const tenantSig = await tenant.signMessage(ethers.getBytes(terminateDigest));
@@ -389,10 +394,12 @@ describe("TenancyReview Contract (Phase BC-4)", () => {
     });
 
     it("should allow platform relayer to submit review with valid tenant signature", async () => {
+      const { chainId } = await ethers.provider.getNetwork();
+      const reviewAddr = await reviewContract.getAddress();
       const digest = ethers.keccak256(
         ethers.solidityPacked(
-          ["bytes32", "bytes32", "uint8", "bytes32", "string"],
-          [sampleReviewId1, sampleAgreementId, 5, sampleContentHash1, "SUBMIT_REVIEW"]
+          ["uint256", "address", "bytes32", "bytes32", "uint8", "bytes32", "string"],
+          [chainId, reviewAddr, sampleReviewId1, sampleAgreementId, 5, sampleContentHash1, "SUBMIT_REVIEW"]
         )
       );
       const tenantSignature = await tenant.signMessage(ethers.getBytes(digest));
@@ -422,10 +429,12 @@ describe("TenancyReview Contract (Phase BC-4)", () => {
     });
 
     it("should revert if signature is forged or signed by an unauthorized stranger", async () => {
+      const { chainId } = await ethers.provider.getNetwork();
+      const reviewAddr = await reviewContract.getAddress();
       const digest = ethers.keccak256(
         ethers.solidityPacked(
-          ["bytes32", "bytes32", "uint8", "bytes32", "string"],
-          [sampleReviewId1, sampleAgreementId, 5, sampleContentHash1, "SUBMIT_REVIEW"]
+          ["uint256", "address", "bytes32", "bytes32", "uint8", "bytes32", "string"],
+          [chainId, reviewAddr, sampleReviewId1, sampleAgreementId, 5, sampleContentHash1, "SUBMIT_REVIEW"]
         )
       );
       const strangerSignature = await stranger.signMessage(ethers.getBytes(digest));
@@ -442,10 +451,12 @@ describe("TenancyReview Contract (Phase BC-4)", () => {
     });
 
     it("should revert if signature parameters are tampered with (e.g. rating altered)", async () => {
+      const { chainId } = await ethers.provider.getNetwork();
+      const reviewAddr = await reviewContract.getAddress();
       const digest = ethers.keccak256(
         ethers.solidityPacked(
-          ["bytes32", "bytes32", "uint8", "bytes32", "string"],
-          [sampleReviewId1, sampleAgreementId, 5, sampleContentHash1, "SUBMIT_REVIEW"]
+          ["uint256", "address", "bytes32", "bytes32", "uint8", "bytes32", "string"],
+          [chainId, reviewAddr, sampleReviewId1, sampleAgreementId, 5, sampleContentHash1, "SUBMIT_REVIEW"]
         )
       );
       const tenantSignature = await tenant.signMessage(ethers.getBytes(digest));
