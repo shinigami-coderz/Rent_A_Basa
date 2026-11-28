@@ -1,17 +1,45 @@
 "use client";
 
 import React from "react";
+import Link from "next/link";
 import { motion } from "framer-motion";
-import { ShieldCheck, Phone, Mail, MapPin, Building, User, Edit3 } from "lucide-react";
+import {
+  ShieldCheck,
+  ShieldAlert,
+  Clock,
+  Phone,
+  Mail,
+  MapPin,
+  Building,
+  User,
+  Edit3,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UserProfile } from "@/data/mockProfile";
+import type { NidVerificationStatus } from "@/services/authService";
 
 interface ProfileSidebarProps {
   profile: UserProfile;
+  nidStatus?: NidVerificationStatus;
+  nidRejectionReason?: string | null;
   onEditProfile: () => void;
+  onOpenNidVerification?: () => void;
 }
 
-export function ProfileSidebar({ profile, onEditProfile }: ProfileSidebarProps) {
+export function ProfileSidebar({
+  profile,
+  nidStatus = "unverified",
+  nidRejectionReason,
+  onEditProfile,
+  onOpenNidVerification,
+}: ProfileSidebarProps) {
+  const roleLabel =
+    profile.role === "admin"
+      ? "Admin"
+      : profile.role === "landlord"
+        ? "Landlord"
+        : "Tenant";
+  const isNidVerified = nidStatus === "verified" || profile.isVerified;
   return (
     <motion.aside
       initial={{ opacity: 0, y: 16 }}
@@ -27,20 +55,36 @@ export function ProfileSidebar({ profile, onEditProfile }: ProfileSidebarProps) 
         <h2 className="font-serif font-semibold text-2xl text-[#14231f] mb-1">
           {profile.name}
         </h2>
-        <div className="flex items-center gap-2 justify-center mt-2.5">
+        <div className="flex items-center gap-2 justify-center flex-wrap mt-2.5">
           <Badge
             variant="verified"
             className="text-xs font-semibold bg-[#dcebe4] text-[#0b5a49] border-none px-3 py-1 capitalize"
           >
-            {profile.role === "landlord" ? "Landlord" : "Tenant"}
+            {roleLabel}
           </Badge>
-          {profile.isVerified && (
+          {isNidVerified ? (
             <Badge
               variant="amber"
               className="text-xs font-semibold bg-[#f1e4c8] text-[#7a4e00] border-none px-3 py-1 gap-1"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              Verified
+              NID Verified
+            </Badge>
+          ) : nidStatus === "pending" ? (
+            <Badge
+              variant="amber"
+              className="text-xs font-semibold bg-[#f1e4c8] text-[#7a4e00] border-none px-3 py-1 gap-1"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              Pending (3 days)
+            </Badge>
+          ) : (
+            <Badge
+              variant="amber"
+              className="text-xs font-semibold bg-[#fbe3da] text-[#9b3a1e] border-none px-3 py-1 gap-1"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              {nidStatus === "rejected" ? "NID Rejected" : "NID Unverified"}
             </Badge>
           )}
         </div>
@@ -104,8 +148,54 @@ export function ProfileSidebar({ profile, onEditProfile }: ProfileSidebarProps) 
         </div>
       </div>
 
-      {/* Edit Profile Action */}
-      <div className="pt-5 border-t border-[#efeadd]">
+      {/* NID Verification Card & Actions */}
+      <div className="pt-5 border-t border-[#efeadd] flex flex-col gap-3">
+        {!isNidVerified && (
+          <div className="rounded-2xl bg-[#f6f3ec] border border-[#e8e3d6] p-3.5 text-xs">
+            {nidStatus === "pending" ? (
+              <div className="flex items-start gap-2 text-[#7a4e00]">
+                <Clock className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  Your NID is under admin review and will be verified within{" "}
+                  <strong>3 days</strong>.
+                </span>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2.5">
+                <div className="flex items-start gap-2 text-[#9b3a1e]">
+                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    {nidStatus === "rejected"
+                      ? nidRejectionReason ||
+                        "Your previous NID submission was rejected. Please upload clear photos again."
+                      : "Verify your NID (front & back photos) to add properties or enter rental agreements."}
+                  </span>
+                </div>
+                {onOpenNidVerification && (
+                  <button
+                    type="button"
+                    onClick={onOpenNidVerification}
+                    className="w-full py-2.5 px-4 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white font-semibold text-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    {nidStatus === "rejected" ? "Resubmit NID" : "Verify NID"}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {profile.role === "admin" && (
+          <Link
+            href="/admin/verifications"
+            className="w-full text-center bg-[#0e6b57] hover:bg-[#0b5a49] text-white rounded-full py-3 px-4 font-semibold text-sm transition-all inline-flex items-center justify-center gap-2"
+          >
+            <ShieldCheck className="w-4 h-4" />
+            Admin NID Review Queue
+          </Link>
+        )}
+
         <motion.button
           type="button"
           whileHover={{ scale: 1.02 }}

@@ -12,7 +12,7 @@ import {
 } from '@/components/listings';
 
 import { listingService } from '@/services/listingService';
-import { authService } from '@/services/authService';
+import { authService, type NidVerificationStatus } from '@/services/authService';
 import { mockListings } from '@/data/mockData';
 import { Listing, PropertyType } from '@/types';
 
@@ -23,6 +23,8 @@ export default function ListingsPage() {
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [isLandlord, setIsLandlord] = useState(false);
+  const [nidVerified, setNidVerified] = useState(false);
+  const [nidStatus, setNidStatus] = useState<NidVerificationStatus>('unverified');
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -59,9 +61,14 @@ export default function ListingsPage() {
     });
     authService
       .getCurrentUser()
-      .then((user) => {
+      .then(async (user) => {
         if (isMounted && user?.role === 'landlord') {
           setIsLandlord(true);
+          const status = await authService.getVerificationStatus();
+          if (isMounted && status) {
+            setNidVerified(Boolean(status.nidVerified));
+            setNidStatus(status.nidVerificationStatus);
+          }
         }
       })
       .catch(() => undefined);
@@ -336,6 +343,8 @@ export default function ListingsPage() {
       {isLandlord && (
         <CreateListingDialog
           isOpen={isCreateListingOpen}
+          nidVerified={nidVerified}
+          nidStatus={nidStatus}
           onClose={() => setIsCreateListingOpen(false)}
           onCreated={(created) => setListings((prev) => [created, ...prev])}
         />

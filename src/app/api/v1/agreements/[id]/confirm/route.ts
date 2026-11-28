@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { findUserById } from "@/server/db/repositories/repositories.user";
 import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import { isValidUuid } from "@/server/validators/validators.common";
 import { confirmAgreement } from "@/server/services/services.agreement";
@@ -29,6 +30,13 @@ export async function POST(
     const authUser = await authenticateRequest(req);
     if (!authUser) {
       return apiUnauthorized("Authentication required to confirm agreement");
+    }
+
+    const user = await findUserById(authUser.userId);
+    if (!user?.nid_verified) {
+      return apiForbidden(
+        "National ID (NID) verification is required before confirming a rental agreement."
+      );
     }
 
     const { id } = await params;

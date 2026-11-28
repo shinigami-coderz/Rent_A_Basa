@@ -1,11 +1,12 @@
 'use client';
 
 import React, { useState, useEffect, useMemo, Suspense } from 'react';
+import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, Clock } from 'lucide-react';
 import { Navbar, Footer } from '@/components/layout';
-import { authService } from '@/services/authService';
+import { authService, type NidVerificationStatus } from '@/services/authService';
 import {
   AgreementHeader,
   BlockchainAnchoredBanner,
@@ -36,6 +37,8 @@ function AgreementContent() {
   const [loading, setLoading] = useState(true);
   const [authChecking, setAuthChecking] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [nidVerified, setNidVerified] = useState(true);
+  const [nidStatus, setNidStatus] = useState<NidVerificationStatus>('unverified');
   const [retryTick, setRetryTick] = useState(0);
 
   // Form UI states
@@ -71,7 +74,14 @@ function AgreementContent() {
         }
         setAuthChecking(false);
 
-        const data = await agreementService.getAgreement(propertyId);
+        const [verStatus, data] = await Promise.all([
+          authService.getVerificationStatus(),
+          agreementService.getAgreement(propertyId),
+        ]);
+        if (isMounted && verStatus) {
+          setNidVerified(Boolean(verStatus.nidVerified));
+          setNidStatus(verStatus.nidVerificationStatus);
+        }
         if (isMounted) {
           setAgreement({
             ...data,
@@ -198,6 +208,15 @@ function AgreementContent() {
 
   // Handle Blockchain Finalization via Service Layer (persisted per property)
   const handleFinalize = async () => {
+    if (!nidVerified) {
+      setValidationAlertMessage(
+        nidStatus === 'pending'
+          ? 'Your NID verification is currently under admin review (within 3 days). You cannot enter or sign a rental agreement until your NID is verified.'
+          : 'National ID (NID) verification is required for both tenants and landlords before entering a rental agreement. Please verify your NID in Profile.'
+      );
+      setIsValidationAlertOpen(true);
+      return;
+    }
     if (!isAcknowledged) {
       setValidationAlertMessage(
         'Please review all agreement terms and check the acknowledgment box ("I have read every term and understand it is final") before locking.'
@@ -305,6 +324,39 @@ function AgreementContent() {
         blockchainHash={blockchainHash}
         chainStatus={chainStatus}
       />
+
+      {/* NID Verification Required Banner */}
+      {!nidVerified && !isLocked && (
+        <div className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 mb-6">
+          <div className="rounded-3xl bg-[#fbe3da] border border-[#efc4b4] text-[#9b3a1e] px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-start gap-3 text-xs sm:text-sm">
+              {nidStatus === 'pending' ? (
+                <Clock className="w-5 h-5 shrink-0 mt-0.5 text-[#7a4e00]" />
+              ) : (
+                <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
+              )}
+              <div>
+                <p className="font-semibold">
+                  {nidStatus === 'pending'
+                    ? 'NID Verification Pending (within 3 days)'
+                    : 'National ID (NID) Verification Required'}
+                </p>
+                <p className="opacity-90 mt-0.5">
+                  {nidStatus === 'pending'
+                    ? 'Your NID documents are under admin review. You will be able to create or sign rental agreements once verified.'
+                    : 'Both landlords and tenants must complete NID verification before entering a rental agreement.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/profile"
+              className="shrink-0 px-5 py-2.5 rounded-full bg-[#14231f] text-[#f6f3ec] text-xs font-semibold hover:bg-[#233832] transition-colors text-center"
+            >
+              {nidStatus === 'pending' ? 'View Status in Profile' : 'Verify NID in Profile'}
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Main Content Layout: Form Left, Sticky Summary Right */}
       <div className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pb-28 flex flex-col lg:flex-row gap-8 items-start flex-1">

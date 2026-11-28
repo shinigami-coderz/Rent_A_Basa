@@ -27,6 +27,7 @@ function NavbarContent({
 	const [isAuthenticated, setIsAuthenticated] = useState(
 		actionType === "signOut"
 	);
+	const [isAdmin, setIsAdmin] = useState(false);
 	const effectiveAction = isAuthenticated ? "signOut" : actionType;
 
 	useEffect(() => {
@@ -34,10 +35,16 @@ function NavbarContent({
 		authService
 			.getCurrentUser()
 			.then((user) => {
-				if (isMounted) setIsAuthenticated(Boolean(user));
+				if (isMounted) {
+					setIsAuthenticated(Boolean(user));
+					setIsAdmin(user?.role === "admin");
+				}
 			})
 			.catch(() => {
-				if (isMounted) setIsAuthenticated(false);
+				if (isMounted) {
+					setIsAuthenticated(false);
+					setIsAdmin(false);
+				}
 			});
 		return () => {
 			isMounted = false;
@@ -136,6 +143,18 @@ function NavbarContent({
 							}`}
 						>
 							Profile
+						</Link>
+					)}
+					{isAdmin && (
+						<Link
+							href="/admin/verifications"
+							className={`transition-colors ${
+								pathname?.startsWith("/admin")
+									? "font-semibold text-[#0e6b57]"
+									: "hover:text-[#0e6b57]"
+							}`}
+						>
+							Admin
 						</Link>
 					)}
 
@@ -267,6 +286,19 @@ function NavbarContent({
 								}`}
 							>
 								Profile
+							</Link>
+						)}
+						{isAdmin && (
+							<Link
+								href="/admin/verifications"
+								onClick={() => setMobileMenuOpen(false)}
+								className={`py-1.5 ${
+									pathname?.startsWith("/admin")
+										? "font-semibold text-[#0e6b57]"
+										: "text-[#14231f]"
+								}`}
+							>
+								Admin
 							</Link>
 						)}
 

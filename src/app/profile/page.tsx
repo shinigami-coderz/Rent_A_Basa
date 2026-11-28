@@ -14,7 +14,12 @@ import {
   EditProfileDialog,
   ConditionLogDialog,
   SettlementDialog,
+  NidVerificationDialog,
 } from "@/components/profile";
+import {
+  authService,
+  type NidVerificationStatus,
+} from "@/services/authService";
 import type {
   PaymentMonthRecord,
   TenancyDetails,
@@ -48,6 +53,12 @@ export default function ProfilePage() {
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isConditionLogOpen, setIsConditionLogOpen] = useState(false);
   const [isSettlementOpen, setIsSettlementOpen] = useState(false);
+  const [isNidDialogOpen, setIsNidDialogOpen] = useState(false);
+  const [nidStatus, setNidStatus] =
+    useState<NidVerificationStatus>("unverified");
+  const [nidRejectionReason, setNidRejectionReason] = useState<string | null>(
+    null
+  );
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const [actionBanner, setActionBanner] = useState<string | null>(null);
 
@@ -56,13 +67,23 @@ export default function ProfilePage() {
     async function load() {
       setLoadError(null);
       try {
-        const result = await profileService.loadProfileAndTenancy();
+        const [result, verStatus] = await Promise.all([
+          profileService.loadProfileAndTenancy(),
+          authService.getVerificationStatus(),
+        ]);
         if (!isMounted) return;
         if (!result.user || !result.profile) {
           router.replace("/login?next=/profile");
           return;
         }
-        setProfile(result.profile);
+        setProfile({
+          ...result.profile,
+          isVerified: Boolean(verStatus?.nidVerified),
+        });
+        if (verStatus) {
+          setNidStatus(verStatus.nidVerificationStatus);
+          setNidRejectionReason(verStatus.nidRejectionReason ?? null);
+        }
         setAgreementId(result.agreementId);
         setTenancy(result.tenancy);
         setPaymentRecords(result.payments);
@@ -198,7 +219,10 @@ export default function ProfilePage() {
       <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-10 pb-20 flex flex-col lg:flex-row gap-8 items-start flex-1">
         <ProfileSidebar
           profile={profile}
+          nidStatus={nidStatus}
+          nidRejectionReason={nidRejectionReason}
           onEditProfile={() => setIsEditProfileOpen(true)}
+          onOpenNidVerification={() => setIsNidDialogOpen(true)}
         />
 
         <div className="flex-1 w-full min-w-0 flex flex-col gap-7">
@@ -294,6 +318,19 @@ export default function ProfilePage() {
         isOpen={isSettlementOpen}
         agreementId={agreementId}
         onClose={() => setIsSettlementOpen(false)}
+      />
+
+      <NidVerificationDialog
+        isOpen={isNidDialogOpen}
+        defaultFullName={profile.name}
+        onClose={() => setIsNidDialogOpen(false)}
+        onSubmitted={() => {
+          setNidStatus("pending");
+          setNidRejectionReason(null);
+          setActionBanner(
+            "NID documents submitted! An administrator will review and verify them within 3 days."
+          );
+        }}
       />
 
       <Footer />

@@ -34,6 +34,46 @@ export interface SignupPayload {
   disclaimerAccepted: boolean;
 }
 
+export type NidVerificationStatus =
+  | "unverified"
+  | "pending"
+  | "verified"
+  | "rejected";
+
+export interface VerificationStatusResponse {
+  emailVerified: boolean;
+  emailVerifiedAt?: string | null;
+  nidVerified: boolean;
+  nidVerifiedAt?: string | null;
+  nidVerificationStatus: NidVerificationStatus;
+  nidRejectionReason?: string | null;
+  latestRequest?: {
+    id: string;
+    status: NidVerificationStatus;
+    nid_number_masked?: string | null;
+    nid_front_photo_url?: string | null;
+    nid_back_photo_url?: string | null;
+    full_name?: string | null;
+    date_of_birth?: string | null;
+    admin_notes?: string | null;
+    created_at?: string;
+    reviewed_at?: string | null;
+  } | null;
+}
+
+export interface SubmitNidPayload {
+  nidNumber: string;
+  fullName: string;
+  dateOfBirth: string;
+  nidFrontPhotoUrl: string;
+  nidBackPhotoUrl: string;
+}
+
+export interface SubmitNidResponse {
+  requestId: string;
+  status: NidVerificationStatus;
+}
+
 export const authService = {
   async login(payload: LoginPayload): Promise<AuthResponse> {
     return apiRequest<AuthResponse>("/api/v1/auth/login", {
@@ -88,18 +128,23 @@ export const authService = {
     });
   },
 
-  async getVerificationStatus(): Promise<{
-    emailVerified: boolean;
-    nidVerified: boolean;
-  } | null> {
+  async getVerificationStatus(): Promise<VerificationStatusResponse | null> {
     try {
-      return await apiRequest<{
-        emailVerified: boolean;
-        nidVerified: boolean;
-      }>("/api/v1/auth/verification-status");
+      return await apiRequest<VerificationStatusResponse>(
+        "/api/v1/auth/verification-status"
+      );
     } catch {
       return null;
     }
+  },
+
+  async submitNidVerification(
+    payload: SubmitNidPayload
+  ): Promise<SubmitNidResponse> {
+    return apiRequest<SubmitNidResponse>("/api/v1/auth/verify-nid", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   },
 
   async forgotPassword(email: string): Promise<{ message: string }> {
