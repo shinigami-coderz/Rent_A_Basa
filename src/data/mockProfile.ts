@@ -1,7 +1,7 @@
 export interface UserProfile {
   name: string;
   initials: string;
-  role: "tenant" | "landlord";
+  role: "tenant" | "landlord" | "admin";
   isVerified: boolean;
   phone: string;
   email: string;

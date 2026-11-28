@@ -40,6 +40,22 @@ export function LoginForm() {
           : null;
       router.push(resolveSafeNextPath(nextParam));
     } catch (error) {
+      if (
+        error instanceof ApiError &&
+        (error.code === "EMAIL_VERIFICATION_REQUIRED" || error.status === 403)
+      ) {
+        const nextParam =
+          typeof window !== "undefined"
+            ? new URLSearchParams(window.location.search).get("next")
+            : null;
+        const safeNext = resolveSafeNextPath(nextParam, "");
+        const verifyParams = new URLSearchParams({
+          email: email.trim().toLowerCase(),
+        });
+        if (safeNext) verifyParams.set("next", safeNext);
+        router.push(`/verify-email?${verifyParams.toString()}`);
+        return;
+      }
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
       } else if (error instanceof Error) {
@@ -79,16 +95,12 @@ export function LoginForm() {
           <label className="text-xs font-semibold text-[#14231f] uppercase tracking-wider">
             Password
           </label>
-          <a
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              alert("Password reset instructions sent to your email.");
-            }}
+          <Link
+            href="/forgot-password"
             className="text-xs font-medium text-[#0e6b57] hover:underline"
           >
             Forgot password?
-          </a>
+          </Link>
         </div>
         <div className="relative">
           <Lock className="w-4 h-4 text-[#52625c] absolute left-3.5 top-3.5" />

@@ -1,20 +1,26 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Upload, CheckCircle2 } from "lucide-react";
+import { X, Upload, CheckCircle2, ShieldAlert, Clock } from "lucide-react";
 import { listingService } from "@/services/listingService";
 import { uploadService } from "@/services/uploadService";
+import type { NidVerificationStatus } from "@/services/authService";
 import type { Listing } from "@/types";
 
 interface CreateListingDialogProps {
   isOpen: boolean;
+  nidVerified?: boolean;
+  nidStatus?: NidVerificationStatus;
   onClose: () => void;
   onCreated: (listing: Listing) => void;
 }
 
 export function CreateListingDialog({
   isOpen,
+  nidVerified = false,
+  nidStatus = "unverified",
   onClose,
   onCreated,
 }: CreateListingDialogProps) {
@@ -35,6 +41,55 @@ export function CreateListingDialog({
   const [error, setError] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  if (!nidVerified) {
+    return (
+      <AnimatePresence>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#14231f]/50 backdrop-blur-sm">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 12 }}
+            className="bg-white border border-[#e8e3d6] rounded-[28px] max-w-md w-full p-6 sm:p-8 shadow-2xl text-center"
+          >
+            <div className="w-12 h-12 rounded-full bg-[#fbe3da] text-[#9b3a1e] flex items-center justify-center mx-auto mb-4">
+              {nidStatus === "pending" ? (
+                <Clock className="w-6 h-6 text-[#7a4e00]" />
+              ) : (
+                <ShieldAlert className="w-6 h-6" />
+              )}
+            </div>
+            <h3 className="font-serif text-2xl font-semibold text-[#14231f] mb-2">
+              {nidStatus === "pending"
+                ? "NID Verification Pending"
+                : "NID Verification Required"}
+            </h3>
+            <p className="text-sm text-[#52625c] mb-6 leading-relaxed">
+              {nidStatus === "pending"
+                ? "Your National ID submission is currently under admin review and will be verified within 3 days. You can add properties once verified."
+                : "Landlords must complete National ID (NID) verification before adding a property listing."}
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-5 py-2.5 rounded-full border border-[#d8d1be] text-xs font-semibold text-[#14231f] hover:bg-[#f6f3ec] cursor-pointer"
+              >
+                Close
+              </button>
+              <Link
+                href="/profile"
+                onClick={onClose}
+                className="px-6 py-2.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-xs font-semibold"
+              >
+                Go to Profile
+              </Link>
+            </div>
+          </motion.div>
+        </div>
+      </AnimatePresence>
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
