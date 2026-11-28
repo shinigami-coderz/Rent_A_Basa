@@ -350,8 +350,12 @@ export async function deleteExpiredUnverifiedUsers(
       AND u.role <> 'admin'
       AND u.created_at < NOW() - make_interval(hours => $1)
       AND NOT EXISTS (SELECT 1 FROM agreements a WHERE a.landlord_id = u.id OR a.tenant_id = u.id)
-      AND NOT EXISTS (SELECT 1 FROM settlements s WHERE s.landlord_id = u.id OR s.tenant_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM deduction_proposals dp WHERE dp.landlord_id = u.id OR dp.tenant_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM listings l WHERE l.author_id = u.id)
       AND NOT EXISTS (SELECT 1 FROM reviews r WHERE r.reviewer_id = u.id OR r.target_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM community_messages cm WHERE cm.user_id = u.id)
+      AND NOT EXISTS (SELECT 1 FROM community_notices cn WHERE cn.posted_by = u.id)
+      AND NOT EXISTS (SELECT 1 FROM communities c WHERE c.admin_id = u.id)
     RETURNING u.id;
   `;
   const result = await query<{ id: string }>(sql, [retentionHours]);

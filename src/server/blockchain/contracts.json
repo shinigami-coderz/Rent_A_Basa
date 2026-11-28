@@ -1,11 +1,11 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "deployedAt": "2026-11-27T07:55:02.722Z",
+  "deployedAt": "2026-11-28T06:25:39.093Z",
   "relayer": "0xd81404795e8DF7b96E7AEF964eca576836236410",
   "contracts": {
-    "AgreementRecord": "0xA5f20C35452f4a7f8B9D8F6Aa4AaE7e3a6cc0ef9",
-    "PaymentRecord": "0x699b076c9E57eF6f1F3807Df4d45A44A34D460B3",
-    "TenancyReview": "0x15bA349d14fAeF954C05F8E00139d405bC306270"
+    "AgreementRecord": "0x4F9909EE6e921cd45723735f48DE82A804F46Df6",
+    "PaymentRecord": "0x26A69F1D1d60c7A32774d29f1f15027882888cC1",
+    "TenancyReview": "0x3a8b3114067F9E5871A5F4A1154587e9F3c4Ac2D"
   }
 }

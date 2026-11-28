@@ -150,6 +150,10 @@ export async function recordOffChainPayment(
     throw new Error("Payment is already confirmed by the landlord");
   }
 
+  if (payment.status === "pending_confirmation") {
+    throw new Error("Payment is already pending confirmation from the landlord");
+  }
+
   const updated = await recordPaymentSubmission(paymentId, userId, validated);
   if (!updated) {
     throw new Error("Failed to record payment");

@@ -11,7 +11,7 @@
  */
 
 import { z } from "zod";
-import { trustedMediaUrl } from "./validators.common";
+import { isoDateString, trustedMediaUrl } from "./validators.common";
 
 /**
  * Validates user registration input.
@@ -192,9 +192,7 @@ export const verifyNidSchema = z.object({
     .min(2, "Full legal name must be at least 2 characters long")
     .max(100, "Full legal name cannot exceed 100 characters"),
 
-  dateOfBirth: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format"),
+  dateOfBirth: isoDateString("Date of birth must be a valid YYYY-MM-DD calendar date"),
 
   nidFrontPhotoUrl: trustedMediaUrl(
     "A valid HTTPS ImageKit URL for the front of the NID document is required"

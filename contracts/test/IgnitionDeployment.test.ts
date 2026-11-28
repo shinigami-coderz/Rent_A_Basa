@@ -87,20 +87,7 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
 
   describe("Deployment Script Execution (deploy-local.ts)", () => {
     it("should execute deployment script and produce synchronized manifest files", async () => {
-      const manifest = await deployContracts();
-
-      expect(manifest.chainId).to.equal(31337);
-      expect(manifest.contracts.AgreementRecord).to.properAddress;
-      expect(manifest.contracts.PaymentRecord).to.properAddress;
-      expect(manifest.contracts.TenancyReview).to.properAddress;
-
-      // Check contracts/deployed-addresses.json exists and is valid
       const contractsManifestPath = path.join(__dirname, "..", "deployed-addresses.json");
-      expect(fs.existsSync(contractsManifestPath)).to.be.true;
-      const contractsFileContent = JSON.parse(fs.readFileSync(contractsManifestPath, "utf-8"));
-      expect(contractsFileContent.contracts.AgreementRecord).to.equal(manifest.contracts.AgreementRecord);
-
-      // Check src/server/blockchain/contracts.json exists and is synchronized
       const backendManifestPath = path.join(
         __dirname,
         "..",
@@ -110,9 +97,39 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
         "blockchain",
         "contracts.json"
       );
-      expect(fs.existsSync(backendManifestPath)).to.be.true;
-      const backendFileContent = JSON.parse(fs.readFileSync(backendManifestPath, "utf-8"));
-      expect(backendFileContent.contracts.TenancyReview).to.equal(manifest.contracts.TenancyReview);
+      const prevContractsManifest = fs.existsSync(contractsManifestPath)
+        ? fs.readFileSync(contractsManifestPath, "utf-8")
+        : null;
+      const prevBackendManifest = fs.existsSync(backendManifestPath)
+        ? fs.readFileSync(backendManifestPath, "utf-8")
+        : null;
+
+      try {
+        const manifest = await deployContracts();
+
+        expect(manifest.chainId).to.equal(31337);
+        expect(manifest.contracts.AgreementRecord).to.properAddress;
+        expect(manifest.contracts.PaymentRecord).to.properAddress;
+        expect(manifest.contracts.TenancyReview).to.properAddress;
+
+        // Check contracts/deployed-addresses.json exists and is valid
+        expect(fs.existsSync(contractsManifestPath)).to.be.true;
+        const contractsFileContent = JSON.parse(fs.readFileSync(contractsManifestPath, "utf-8"));
+        expect(contractsFileContent.contracts.AgreementRecord).to.equal(manifest.contracts.AgreementRecord);
+
+        // Check src/server/blockchain/contracts.json exists and is synchronized
+        expect(fs.existsSync(backendManifestPath)).to.be.true;
+        const backendFileContent = JSON.parse(fs.readFileSync(backendManifestPath, "utf-8"));
+        expect(backendFileContent.contracts.TenancyReview).to.equal(manifest.contracts.TenancyReview);
+      } finally {
+        // Restore pre-existing deployment manifests (e.g. live Sepolia) after local deploy test
+        if (prevContractsManifest !== null) {
+          fs.writeFileSync(contractsManifestPath, prevContractsManifest, "utf-8");
+        }
+        if (prevBackendManifest !== null) {
+          fs.writeFileSync(backendManifestPath, prevBackendManifest, "utf-8");
+        }
+      }
     });
   });
 

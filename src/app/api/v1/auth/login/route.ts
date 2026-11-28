@@ -57,6 +57,7 @@ export async function POST(req: NextRequest) {
       windowSeconds: 60,
       keyPrefix: "auth-login-account",
       identifier: validationResult.data.email,
+      identifierOnly: true,
     });
     if (accountRateLimitResponse) {
       return accountRateLimitResponse;

@@ -17,10 +17,9 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    const securityHeaders = [
+    const baseSecurityHeaders = [
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "DENY" },
-      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
       { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
       ...(process.env.NODE_ENV === "production"
         ? [
@@ -35,7 +34,13 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/(.*)",
-        headers: securityHeaders,
+        headers: baseSecurityHeaders,
+      },
+      {
+        source: "/((?!api/v1/auth/verify-email|api/v1/auth/reset-password).*)",
+        headers: [
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
       },
     ];
   },

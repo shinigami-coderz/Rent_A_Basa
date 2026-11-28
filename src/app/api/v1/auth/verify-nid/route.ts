@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
   } catch (error: any) {
     if (
       error.message?.includes("already verified") ||
+      error.message?.includes("already been verified") ||
       error.message?.includes("pending administrative review")
     ) {
       return apiConflict(error.message);

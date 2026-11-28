@@ -92,6 +92,29 @@ export async function createAgreementOnChain(
 }
 
 /**
+ * Retries contract call estimation/submission briefly when load-balanced public
+ * testnet RPCs lag behind the block where a prerequisite transaction just mined.
+ */
+async function sendWithRpcLagRetry(
+  fn: () => Promise<ethers.ContractTransactionResponse>,
+  retries = 4,
+  delayMs = 3000
+): Promise<ethers.ContractTransactionResponse> {
+  for (let i = 0; i < retries; i++) {
+    try {
+      return await fn();
+    } catch (err: any) {
+      const isPreBroadcastRevert = err?.code === "CALL_EXCEPTION" && !err?.receipt;
+      if (i === retries - 1 || !isPreBroadcastRevert) {
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, delayMs));
+    }
+  }
+  throw new Error("Transaction submission retry exhausted");
+}
+
+/**
  * Submits dual cryptographic ECDSA signatures for gasless agreement finalization.
  */
 export async function submitAgreementSignaturesOnChain(
@@ -102,8 +125,38 @@ export async function submitAgreementSignaturesOnChain(
   const relayer = await getValidatedRelayer();
   const contract = getAgreementContract(relayer);
 
-  const tx = await contract.signAgreement(agreementId, landlordSignature, tenantSignature);
-  const receipt = await tx.wait();
+  const landlordTx = await sendWithRpcLagRetry(async () => {
+    const est = await contract.signAgreement.estimateGas(agreementId, landlordSignature);
+    const buffered = est + est / BigInt(2);
+    return contract.signAgreement(agreementId, landlordSignature, {
+      gasLimit: buffered > BigInt(120000) ? buffered : BigInt(120000),
+    });
+  });
+  const landlordReceipt = await landlordTx.wait();
+  if (!landlordReceipt || landlordReceipt.status !== 1) {
+    return {
+      txHash: landlordReceipt?.hash ?? landlordTx.hash,
+      blockNumber: landlordReceipt?.blockNumber ?? 0,
+      status: "reverted",
+      gasUsed: landlordReceipt?.gasUsed ? landlordReceipt.gasUsed.toString() : undefined,
+    };
+  }
+
+  const tenantTx = await sendWithRpcLagRetry(async () => {
+    const est = await contract.signAgreement.estimateGas(agreementId, tenantSignature);
+    const buffered = est + est / BigInt(2);
+    return contract.signAgreement(agreementId, tenantSignature, {
+      gasLimit: buffered > BigInt(120000) ? buffered : BigInt(120000),
+    });
+  });
+  const receipt = await tenantTx.wait();
+  if (!receipt) {
+    return {
+      txHash: tenantTx.hash,
+      blockNumber: 0,
+      status: "reverted",
+    };
+  }
 
   return {
     txHash: receipt.hash,

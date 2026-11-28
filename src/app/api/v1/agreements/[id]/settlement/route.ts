@@ -149,6 +149,10 @@ export async function POST(
       return apiError(error.message, 400, "DEPOSIT_EXCEEDED");
     }
 
+    if (error.message?.includes("must be locked") || error.message?.includes("already settled")) {
+      return apiError(error.message, 409, "CONFLICT");
+    }
+
     if (error.message?.includes("not found")) {
       return apiNotFound(error.message);
     }

@@ -95,7 +95,14 @@ export function getContractAbi(contractName: string): any[] {
   if (!fs.existsSync(abiPath)) {
     throw new Error(`ABI for ${contractName} not found at ${abiPath}`);
   }
-  return JSON.parse(fs.readFileSync(abiPath, "utf-8"));
+  const parsed = JSON.parse(fs.readFileSync(abiPath, "utf-8"));
+  if (Array.isArray(parsed)) {
+    return parsed;
+  }
+  if (parsed && Array.isArray(parsed.abi)) {
+    return parsed.abi;
+  }
+  throw new Error(`Invalid ABI format for ${contractName} at ${abiPath}`);
 }
 
 /**

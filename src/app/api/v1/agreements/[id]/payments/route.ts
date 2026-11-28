@@ -143,7 +143,10 @@ export async function POST(
       return apiNotFound(error.message);
     }
 
-    if (error.message?.includes("already confirmed")) {
+    if (
+      error.message?.includes("already confirmed") ||
+      error.message?.includes("already pending confirmation")
+    ) {
       return apiError(error.message, 409, "CONFLICT");
     }
 

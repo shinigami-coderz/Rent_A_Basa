@@ -40,6 +40,7 @@ export interface RateLimitOptions {
   windowSeconds: number; // Window duration in seconds
   keyPrefix?: string; // Namespace prefix (e.g., 'login', 'signup', 'relayer')
   identifier?: string; // Optional secondary identifier (e.g., normalized email)
+  identifierOnly?: boolean; // When true and identifier is set, enforce identifier bucket only (IP checked separately)
 }
 
 /**
@@ -121,13 +122,21 @@ export function checkRateLimit(
   req: NextRequest,
   options: RateLimitOptions
 ): NextResponse | null {
-  const { maxRequests, windowSeconds, keyPrefix = "general", identifier } = options;
+  const {
+    maxRequests,
+    windowSeconds,
+    keyPrefix = "general",
+    identifier,
+    identifierOnly = false,
+  } = options;
   const windowMs = windowSeconds * 1000;
 
-  const ip = extractClientIp(req);
-  const ipBlocked = checkBucket(`${keyPrefix}:ip:${ip}`, maxRequests, windowMs, keyPrefix);
-  if (ipBlocked) {
-    return ipBlocked;
+  if (!(identifierOnly && identifier && identifier.trim())) {
+    const ip = extractClientIp(req);
+    const ipBlocked = checkBucket(`${keyPrefix}:ip:${ip}`, maxRequests, windowMs, keyPrefix);
+    if (ipBlocked) {
+      return ipBlocked;
+    }
   }
 
   if (identifier && identifier.trim()) {

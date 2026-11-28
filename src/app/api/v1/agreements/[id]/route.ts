@@ -117,8 +117,16 @@ export async function PATCH(
       { status: 200 }
     );
   } catch (error: any) {
-    if (error.message?.includes("Hard Rule 6 Violation") || error.message?.includes("Locked")) {
-      return apiError(error.message, 409, "CONFLICT");
+    if (
+      error.message?.includes("Hard Rule 6 Violation") ||
+      error.message?.includes("Locked") ||
+      error.message?.includes("Failed to update agreement terms")
+    ) {
+      return apiError(
+        "Agreement terms cannot be edited once confirmed or locked",
+        409,
+        "CONFLICT"
+      );
     }
 
     if (error.message?.includes("Unauthorized")) {

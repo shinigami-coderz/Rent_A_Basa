@@ -133,6 +133,14 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error: any) {
+    if (error.name === "ZodError") {
+      return apiValidationError(
+        error,
+        "Listing creation validation failed",
+        422
+      );
+    }
+
     console.error("[POST /api/v1/listings] Error:", error);
     return apiInternalError(
       error,

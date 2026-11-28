@@ -210,8 +210,8 @@ export async function disputePayment(
     SET 
       status = 'disputed',
       notes = CASE 
-        WHEN notes IS NULL OR notes = '' THEN CONCAT('Dispute: ', $1)
-        ELSE CONCAT(notes, ' | Dispute: ', $1)
+        WHEN notes IS NULL OR notes = '' THEN CONCAT('Dispute: ', $1::text)
+        ELSE CONCAT(notes, ' | Dispute: ', $1::text)
       END,
       updated_at = NOW()
     WHERE id = $2 AND status = 'pending_confirmation'

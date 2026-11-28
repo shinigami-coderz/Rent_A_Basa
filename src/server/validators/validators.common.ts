@@ -70,3 +70,21 @@ export const uuidSchema = z.string().uuid("Invalid UUID format");
 export function isValidUuid(value: string): boolean {
   return uuidSchema.safeParse(value).success;
 }
+
+/**
+ * Validates a real calendar date string in YYYY-MM-DD format (rejecting e.g. 2026-02-30 or 9999-99-99).
+ */
+export function isoDateString(message = "Date must be a valid YYYY-MM-DD calendar date") {
+  return z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, message)
+    .refine((val) => {
+      const [y, m, d] = val.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return (
+        dt.getUTCFullYear() === y &&
+        dt.getUTCMonth() === m - 1 &&
+        dt.getUTCDate() === d
+      );
+    }, { message });
+}

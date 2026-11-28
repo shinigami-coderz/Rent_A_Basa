@@ -113,8 +113,16 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error: any) {
+    if (error.name === "ZodError") {
+      return apiValidationError(error, "Invalid agreement draft terms");
+    }
+
     if (error.message?.includes("Unauthorized")) {
       return apiForbidden(error.message);
+    }
+
+    if (error.message?.includes("distinct user accounts")) {
+      return apiBadRequest(error.message);
     }
 
     console.error("[POST /api/v1/agreements] Error:", error);
