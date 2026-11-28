@@ -27,7 +27,9 @@ export function SignupForm() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [showDisclaimerDetails, setShowDisclaimerDetails] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -43,6 +45,11 @@ export function SignupForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
+
+    if (password !== confirmPassword) {
+      setErrorMessage("Passwords do not match. Please re-enter your password.");
+      return;
+    }
 
     if (!disclaimerAccepted) {
       setErrorMessage("You must accept the mandatory onboarding disclaimer to create an account.");
@@ -188,6 +195,37 @@ export function SignupForm() {
             aria-label="Toggle password visibility"
           >
             {showPassword ? (
+              <EyeOff className="w-4 h-4" />
+            ) : (
+              <Eye className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
+      {/* Confirm Password */}
+      <div>
+        <label className="block text-xs font-semibold text-[#14231f] uppercase tracking-wider mb-1.5">
+          Confirm Password
+        </label>
+        <div className="relative">
+          <Lock className="w-4 h-4 text-[#52625c] absolute left-3.5 top-3.5" />
+          <input
+            type={showConfirmPassword ? "text" : "password"}
+            required
+            minLength={8}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Re-enter your password"
+            className="w-full text-sm pl-10 pr-10 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e6b57]/20 text-[#14231f] transition-colors"
+          />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            className="absolute right-3.5 top-3 text-[#52625c] hover:text-[#14231f] cursor-pointer"
+            aria-label="Toggle confirm password visibility"
+          >
+            {showConfirmPassword ? (
               <EyeOff className="w-4 h-4" />
             ) : (
               <Eye className="w-4 h-4" />
