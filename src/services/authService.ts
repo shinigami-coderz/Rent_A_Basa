@@ -34,6 +34,46 @@ export interface SignupPayload {
   disclaimerAccepted: boolean;
 }
 
+export type NidVerificationStatus =
+  | "unverified"
+  | "pending"
+  | "verified"
+  | "rejected";
+
+export interface VerificationStatusResponse {
+  emailVerified: boolean;
+  emailVerifiedAt?: string | null;
+  nidVerified: boolean;
+  nidVerifiedAt?: string | null;
+  nidVerificationStatus: NidVerificationStatus;
+  nidRejectionReason?: string | null;
+  latestRequest?: {
+    id: string;
+    status: NidVerificationStatus;
+    nid_number_masked?: string | null;
+    nid_front_photo_url?: string | null;
+    nid_back_photo_url?: string | null;
+    full_name?: string | null;
+    date_of_birth?: string | null;
+    admin_notes?: string | null;
+    created_at?: string;
+    reviewed_at?: string | null;
+  } | null;
+}
+
+export interface SubmitNidPayload {
+  nidNumber: string;
+  fullName: string;
+  dateOfBirth: string;
+  nidFrontPhotoUrl: string;
+  nidBackPhotoUrl: string;
+}
+
+export interface SubmitNidResponse {
+  requestId: string;
+  status: NidVerificationStatus;
+}
+
 export const authService = {
   async login(payload: LoginPayload): Promise<AuthResponse> {
     return apiRequest<AuthResponse>("/api/v1/auth/login", {
@@ -65,5 +105,77 @@ export const authService = {
       }
       throw error;
     }
+  },
+
+  async verifyEmailWithCode(email: string, code: string): Promise<void> {
+    await apiRequest("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+    });
+  },
+
+  async verifyEmailWithToken(token: string): Promise<void> {
+    await apiRequest("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  async resendVerification(email: string): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/resend-verification", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  async getVerificationStatus(): Promise<VerificationStatusResponse | null> {
+    try {
+      return await apiRequest<VerificationStatusResponse>(
+        "/api/v1/auth/verification-status"
+      );
+    } catch {
+      return null;
+    }
+  },
+
+  async submitNidVerification(
+    payload: SubmitNidPayload
+  ): Promise<SubmitNidResponse> {
+    return apiRequest<SubmitNidResponse>("/api/v1/auth/verify-nid", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  async resetPasswordWithCode(
+    email: string,
+    code: string,
+    newPassword: string
+  ): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        code,
+        newPassword,
+      }),
+    });
+  },
+
+  async resetPasswordWithToken(
+    token: string,
+    newPassword: string
+  ): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, newPassword }),
+    });
   },
 };

@@ -409,7 +409,7 @@ export async function resendEmailVerification(
 
 /**
  * Initiates the forgot-password workflow:
- *   1. Looks up the account by email (always returns generic 200 message to prevent enumeration).
+ *   1. Looks up the account by email; returns not-found if no user exists in the system (never sends mail).
  *   2. Generates a CSPRNG 6-digit code + 32-byte link token.
  *   3. Persists SHA-256 hashes (`codeHash:tokenHash`) with TTL expiry.
  *   4. Sends an email containing both the 6-digit code and 1-click reset link.
@@ -417,16 +417,14 @@ export async function resendEmailVerification(
 export async function requestPasswordReset(
   email: string,
   metadata: { ipAddress?: string | null } = {}
-): Promise<{ success: boolean; message: string }> {
-  const genericResponse = {
-    success: true,
-    message:
-      "If an account exists with this email address, password reset instructions have been sent.",
-  };
-
+): Promise<{ success: boolean; message: string; notFound?: boolean }> {
   const user = await findUserByEmail(email);
   if (!user) {
-    return genericResponse;
+    return {
+      success: false,
+      notFound: true,
+      message: "No account found with this email address.",
+    };
   }
 
   const resetCode = crypto.randomInt(100000, 1000000).toString();
@@ -445,7 +443,10 @@ export async function requestPasswordReset(
     ipAddress: metadata.ipAddress || null,
   });
 
-  return genericResponse;
+  return {
+    success: true,
+    message: "Password reset code and instructions have been sent to your email address.",
+  };
 }
 
 /**

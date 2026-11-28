@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -22,6 +22,34 @@ function NavbarContent({
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const [signOutError, setSignOutError] = useState<string | null>(null);
 	const [signingOut, setSigningOut] = useState(false);
+
+	const actionType = primaryAction ?? authAction;
+	const [isAuthenticated, setIsAuthenticated] = useState(
+		actionType === "signOut"
+	);
+	const [isAdmin, setIsAdmin] = useState(false);
+	const effectiveAction = isAuthenticated ? "signOut" : actionType;
+
+	useEffect(() => {
+		let isMounted = true;
+		authService
+			.getCurrentUser()
+			.then((user) => {
+				if (isMounted) {
+					setIsAuthenticated(Boolean(user));
+					setIsAdmin(user?.role === "admin");
+				}
+			})
+			.catch(() => {
+				if (isMounted) {
+					setIsAuthenticated(false);
+					setIsAdmin(false);
+				}
+			});
+		return () => {
+			isMounted = false;
+		};
+	}, [pathname]);
 
 	const handleSignOut = async () => {
 		setSignOutError(null);
@@ -46,8 +74,6 @@ function NavbarContent({
 	const isAgreementActive = pathname?.startsWith("/agreement");
 	const isCommunityActive = pathname?.startsWith("/community");
 	const isProfileActive = pathname?.startsWith("/profile");
-
-	const actionType = primaryAction ?? authAction;
 
 	return (
 		<motion.header
@@ -107,19 +133,33 @@ function NavbarContent({
 					>
 						Community
 					</Link>
-					<Link
-						href="/profile"
-						className={`transition-colors ${
-							isProfileActive
-								? "font-semibold text-[#0e6b57]"
-								: "hover:text-[#0e6b57]"
-						}`}
-					>
-						Profile
-					</Link>
+					{isAuthenticated && (
+						<Link
+							href="/profile"
+							className={`transition-colors ${
+								isProfileActive
+									? "font-semibold text-[#0e6b57]"
+									: "hover:text-[#0e6b57]"
+							}`}
+						>
+							Profile
+						</Link>
+					)}
+					{isAdmin && (
+						<Link
+							href="/admin/verifications"
+							className={`transition-colors ${
+								pathname?.startsWith("/admin")
+									? "font-semibold text-[#0e6b57]"
+									: "hover:text-[#0e6b57]"
+							}`}
+						>
+							Admin
+						</Link>
+					)}
 
-					{actionType === "getStarted" ? (
-						<Link href="/listings">
+					{effectiveAction === "getStarted" ? (
+						<Link href="/login">
 							<Button
 								variant="dark"
 								size="default"
@@ -128,7 +168,7 @@ function NavbarContent({
 								Get started
 							</Button>
 						</Link>
-					) : actionType === "signOut" ? (
+					) : effectiveAction === "signOut" ? (
 						<Button
 							type="button"
 							onClick={handleSignOut}
@@ -235,22 +275,37 @@ function NavbarContent({
 						>
 							Community
 						</Link>
-						<Link
-							href="/profile"
-							onClick={() => setMobileMenuOpen(false)}
-							className={`py-1.5 ${
-								isProfileActive
-									? "font-semibold text-[#0e6b57]"
-									: "text-[#14231f]"
-							}`}
-						>
-							Profile
-						</Link>
+						{isAuthenticated && (
+							<Link
+								href="/profile"
+								onClick={() => setMobileMenuOpen(false)}
+								className={`py-1.5 ${
+									isProfileActive
+										? "font-semibold text-[#0e6b57]"
+										: "text-[#14231f]"
+								}`}
+							>
+								Profile
+							</Link>
+						)}
+						{isAdmin && (
+							<Link
+								href="/admin/verifications"
+								onClick={() => setMobileMenuOpen(false)}
+								className={`py-1.5 ${
+									pathname?.startsWith("/admin")
+										? "font-semibold text-[#0e6b57]"
+										: "text-[#14231f]"
+								}`}
+							>
+								Admin
+							</Link>
+						)}
 
 						<div className="pt-2 border-t border-[#e8e3d6]/60">
-							{actionType === "getStarted" ? (
+							{effectiveAction === "getStarted" ? (
 								<Link
-									href="/listings"
+									href="/login"
 									onClick={() => setMobileMenuOpen(false)}
 									className="block w-full"
 								>
@@ -262,7 +317,7 @@ function NavbarContent({
 										Get started
 									</Button>
 								</Link>
-							) : actionType === "signOut" ? (
+							) : effectiveAction === "signOut" ? (
 								<Button
 									type="button"
 									onClick={handleSignOut}
@@ -325,12 +380,14 @@ function NavbarFallback({
 					<Link href="/community" className="hover:text-[#0e6b57] transition-colors">
 						Community
 					</Link>
-					<Link href="/profile" className="hover:text-[#0e6b57] transition-colors">
-						Profile
-					</Link>
+					{actionType === "signOut" && (
+						<Link href="/profile" className="hover:text-[#0e6b57] transition-colors">
+							Profile
+						</Link>
+					)}
 
 					{actionType === "getStarted" ? (
-						<Link href="/listings">
+						<Link href="/login">
 							<Button
 								variant="dark"
 								size="default"

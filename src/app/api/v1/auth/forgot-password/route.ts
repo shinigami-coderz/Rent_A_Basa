@@ -13,6 +13,7 @@ import { forgotPasswordSchema } from "@/server/validators/validators.auth";
 import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
+  apiNotFound,
   apiValidationError,
   apiInternalError,
 } from "@/server/lib/lib.response";
@@ -52,6 +53,10 @@ export async function POST(req: NextRequest) {
     const ipAddress = extractClientIp(req);
 
     const result = await requestPasswordReset(validation.data.email, { ipAddress });
+
+    if (!result.success) {
+      return apiNotFound(result.message);
+    }
 
     return NextResponse.json(
       {
