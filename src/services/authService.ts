@@ -66,4 +66,71 @@ export const authService = {
       throw error;
     }
   },
+
+  async verifyEmailWithCode(email: string, code: string): Promise<void> {
+    await apiRequest("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase(), code }),
+    });
+  },
+
+  async verifyEmailWithToken(token: string): Promise<void> {
+    await apiRequest("/api/v1/auth/verify-email", {
+      method: "POST",
+      body: JSON.stringify({ token }),
+    });
+  },
+
+  async resendVerification(email: string): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/resend-verification", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  async getVerificationStatus(): Promise<{
+    emailVerified: boolean;
+    nidVerified: boolean;
+  } | null> {
+    try {
+      return await apiRequest<{
+        emailVerified: boolean;
+        nidVerified: boolean;
+      }>("/api/v1/auth/verification-status");
+    } catch {
+      return null;
+    }
+  },
+
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email: email.trim().toLowerCase() }),
+    });
+  },
+
+  async resetPasswordWithCode(
+    email: string,
+    code: string,
+    newPassword: string
+  ): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
+        code,
+        newPassword,
+      }),
+    });
+  },
+
+  async resetPasswordWithToken(
+    token: string,
+    newPassword: string
+  ): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>("/api/v1/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, newPassword }),
+    });
+  },
 };

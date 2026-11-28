@@ -27,6 +27,7 @@ function NavbarContent({
 	const [isAuthenticated, setIsAuthenticated] = useState(
 		actionType === "signOut"
 	);
+	const effectiveAction = isAuthenticated ? "signOut" : actionType;
 
 	useEffect(() => {
 		let isMounted = true;
@@ -138,7 +139,7 @@ function NavbarContent({
 						</Link>
 					)}
 
-					{actionType === "getStarted" ? (
+					{effectiveAction === "getStarted" ? (
 						<Link href="/login">
 							<Button
 								variant="dark"
@@ -148,7 +149,7 @@ function NavbarContent({
 								Get started
 							</Button>
 						</Link>
-					) : actionType === "signOut" ? (
+					) : effectiveAction === "signOut" ? (
 						<Button
 							type="button"
 							onClick={handleSignOut}
@@ -270,7 +271,7 @@ function NavbarContent({
 						)}
 
 						<div className="pt-2 border-t border-[#e8e3d6]/60">
-							{actionType === "getStarted" ? (
+							{effectiveAction === "getStarted" ? (
 								<Link
 									href="/login"
 									onClick={() => setMobileMenuOpen(false)}
@@ -284,7 +285,7 @@ function NavbarContent({
 										Get started
 									</Button>
 								</Link>
-							) : actionType === "signOut" ? (
+							) : effectiveAction === "signOut" ? (
 								<Button
 									type="button"
 									onClick={handleSignOut}

@@ -30,9 +30,9 @@ export function ProfileSidebar({ profile, onEditProfile }: ProfileSidebarProps) 
         <div className="flex items-center gap-2 justify-center mt-2.5">
           <Badge
             variant="verified"
-            className="text-xs font-semibold bg-[#dcebe4] text-[#0b5a49] border-none px-3 py-1"
+            className="text-xs font-semibold bg-[#dcebe4] text-[#0b5a49] border-none px-3 py-1 capitalize"
           >
-            Tenant
+            {profile.role === "landlord" ? "Landlord" : "Tenant"}
           </Badge>
           {profile.isVerified && (
             <Badge

@@ -71,7 +71,10 @@ export function SignupForm() {
         typeof window !== "undefined"
           ? new URLSearchParams(window.location.search).get("next")
           : null;
-      router.push(resolveSafeNextPath(nextParam));
+      const safeNext = resolveSafeNextPath(nextParam, "");
+      const verifyParams = new URLSearchParams({ email: email.trim().toLowerCase() });
+      if (safeNext) verifyParams.set("next", safeNext);
+      router.push(`/verify-email?${verifyParams.toString()}`);
     } catch (error) {
       if (error instanceof ApiError) {
         setErrorMessage(error.message);
