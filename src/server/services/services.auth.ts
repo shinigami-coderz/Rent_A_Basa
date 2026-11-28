@@ -13,6 +13,7 @@
  */
 
 import crypto from "crypto";
+import { ethers } from "ethers";
 import {
   createUser,
   findUserByEmail,
@@ -82,12 +83,18 @@ function hashOneTimeSecret(secret: string): string {
 }
 
 /**
- * Generates a deterministic mock EVM wallet address from user email for initial testing.
- * In production/Phase BC, this will integrate with KMS / Web3 key generation.
+ * Generates a deterministic mock EVM wallet address from user email for legacy test checks.
  */
 function generateInitialWalletAddress(email: string): string {
   const hash = crypto.createHash("sha256").update(email.toLowerCase()).digest("hex");
   return `0x${hash.slice(0, 40)}`;
+}
+
+/**
+ * Generates a cryptographically random EVM wallet address when the client does not supply one.
+ */
+function generateRandomWalletAddress(): string {
+  return ethers.Wallet.createRandom().address.toLowerCase();
 }
 
 /**
@@ -122,8 +129,8 @@ export async function registerUser(
   // 3. Hash password using bcrypt (12 rounds)
   const passwordHash = await hashPassword(input.password);
 
-  // 4. Generate wallet address
-  const walletAddress = generateInitialWalletAddress(input.email);
+  // 4. Use client-supplied EVM wallet address or generate a random address
+  const walletAddress = (input.walletAddress?.trim() || generateRandomWalletAddress()).toLowerCase();
 
   // 5. Persist user record in PostgreSQL
   const newUser = await createUser({

@@ -25,6 +25,7 @@ import {
   disputePayment,
 } from "../db/repositories/repositories.payment";
 import { findAgreementById } from "../db/repositories/repositories.agreement";
+import { agreementTermsSchema } from "../validators/validators.agreement";
 import { recordAuditLog } from "../db/repositories/repositories.user";
 import { generateRentSchedule } from "../lib/lib.rent-schedule";
 import {
@@ -50,8 +51,9 @@ export async function initializeRentScheduleForAgreement(
     throw new Error(`Agreement with ID '${agreementId}' not found`);
   }
 
-  // Generate schedule using deterministic money maths
-  const scheduleItems = generateRentSchedule(agreementId, agreement.terms_json);
+  // Generate schedule using deterministic money maths after validating stored terms schema defaults
+  const parsedTerms = agreementTermsSchema.parse(agreement.terms_json);
+  const scheduleItems = generateRentSchedule(agreementId, parsedTerms);
 
   // Seed payments table
   const seeded = await seedAgreementRentSchedule(agreementId, scheduleItems);

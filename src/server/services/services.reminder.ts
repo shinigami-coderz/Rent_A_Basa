@@ -118,7 +118,7 @@ export async function scanAgreementSignatureReminders(
       tenant_signed_at,
       created_at
     FROM agreements
-    WHERE status = 'pending_signatures'
+    WHERE status = 'confirmed'
       AND created_at <= ($1::timestamptz - INTERVAL '24 hours');
   `;
 

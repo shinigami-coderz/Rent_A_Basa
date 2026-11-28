@@ -14,6 +14,7 @@ import { isValidUuid } from "@/server/validators/validators.common";
 import { confirmAgreement } from "@/server/services/services.agreement";
 import {
   apiBadRequest,
+  apiError,
   apiForbidden,
   apiInternalError,
   apiNotFound,
@@ -54,6 +55,14 @@ export async function POST(
 
     if (error.message?.includes("not found")) {
       return apiNotFound(error.message);
+    }
+
+    if (error.message?.includes("already been recorded")) {
+      return apiError(error.message, 409, "CONFLICT");
+    }
+
+    if (error.message?.includes("Cannot confirm agreement")) {
+      return apiBadRequest(error.message);
     }
 
     console.error("[POST /api/v1/agreements/[id]/confirm] Error:", error);

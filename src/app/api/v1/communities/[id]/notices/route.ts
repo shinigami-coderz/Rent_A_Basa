@@ -37,9 +37,6 @@ export async function GET(
 ) {
   try {
     const authUser = await authenticateRequest(req);
-    if (!authUser) {
-      return apiUnauthorized("Authentication required to view notices");
-    }
 
     const { id: communityId } = await params;
     if (!communityId || !isValidUuid(communityId)) {
@@ -51,7 +48,7 @@ export async function GET(
     const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 100) : 20;
 
     const notices = await getCommunityNotices(
-      authUser.userId,
+      authUser?.userId ?? null,
       communityId,
       limit
     );

@@ -85,9 +85,12 @@ export async function POST(req: NextRequest) {
       return apiUnauthorized("Authentication required to publish a property listing");
     }
 
-    // 2. Enforce NID verification requirement for listing creation
+    // 2. Enforce landlord role and NID verification requirement for listing creation
     const user = await findUserById(authUser.userId);
-    if (!user?.nid_verified) {
+    if (!user || user.role !== "landlord") {
+      return apiForbidden("Only landlords can create property listings.");
+    }
+    if (!user.nid_verified) {
       return apiForbidden(
         "National ID (NID) verification is required to create property listings. Please submit your NID for verification first."
       );

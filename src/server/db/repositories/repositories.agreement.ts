@@ -168,6 +168,8 @@ export async function updateAgreementTerms(
       terms_json = $7,
       agreement_hash = $8,
       status = 'draft',
+      landlord_confirmed_at = NULL,
+      tenant_confirmed_at = NULL,
       landlord_signed_at = NULL,
       landlord_signature = NULL,
       tenant_signed_at = NULL,
@@ -227,9 +229,68 @@ export async function updateAgreementStatus(
 }
 
 /**
+ * Records a draft confirmation from landlord or tenant inside an atomic transaction
+ * (`SELECT ... FOR UPDATE`). First confirmation advances 'draft' -> 'pending_confirmation';
+ * second confirmation advances 'pending_confirmation' -> 'confirmed'.
+ */
+export async function recordConfirmation(
+  id: string,
+  role: "landlord" | "tenant"
+): Promise<DbAgreement | null> {
+  return withTransaction(async (client) => {
+    const currentRes = await client.query<DbAgreement>(
+      `SELECT * FROM agreements WHERE id = $1 FOR UPDATE`,
+      [id]
+    );
+    const current = currentRes.rows[0];
+    if (!current || (current.status !== "draft" && current.status !== "pending_confirmation")) {
+      return null;
+    }
+
+    if (role === "landlord" && current.landlord_confirmed_at) {
+      throw new Error("Landlord confirmation has already been recorded for this agreement");
+    }
+    if (role === "tenant" && current.tenant_confirmed_at) {
+      throw new Error("Tenant confirmation has already been recorded for this agreement");
+    }
+
+    const bothConfirmed =
+      role === "landlord"
+        ? Boolean(current.tenant_confirmed_at)
+        : Boolean(current.landlord_confirmed_at);
+    const nextStatus: AgreementStatus = bothConfirmed ? "confirmed" : "pending_confirmation";
+
+    const sql =
+      role === "landlord"
+        ? `
+          UPDATE agreements
+          SET
+            landlord_confirmed_at = NOW(),
+            status = $1,
+            updated_at = NOW()
+          WHERE id = $2
+          RETURNING *;
+        `
+        : `
+          UPDATE agreements
+          SET
+            tenant_confirmed_at = NOW(),
+            status = $1,
+            updated_at = NOW()
+          WHERE id = $2
+          RETURNING *;
+        `;
+
+    const result = await client.query<DbAgreement>(sql, [nextStatus, id]);
+    return result.rows[0] || null;
+  });
+}
+
+/**
  * Records an online digital cryptographic signature (EIP-712) for either landlord or tenant
  * inside an atomic row-locked transaction (`SELECT ... FOR UPDATE`).
- * If both signatures are now recorded, transitions the agreement to 'locked'.
+ * Requires status = 'confirmed' (both parties confirmed). When both signatures are recorded,
+ * transitions the agreement to 'locked'.
  *
  * @param id - Agreement UUID
  * @param role - Signer role ('landlord' or 'tenant')
@@ -247,7 +308,7 @@ export async function recordSignature(
       [id]
     );
     const current = currentRes.rows[0];
-    if (!current || (current.status !== "confirmed" && current.status !== "pending_confirmation")) {
+    if (!current || current.status !== "confirmed") {
       return null;
     }
 

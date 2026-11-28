@@ -231,7 +231,7 @@ export async function deleteChannelMessage(
 
 /**
  * Publishes an official building notice broadcast.
- * Restricted to community admins and landlords.
+ * Restricted strictly to platform administrators.
  *
  * @param userId - Caller UUID
  * @param communityId - Community UUID
@@ -252,9 +252,9 @@ export async function publishNotice(
     throw new Error(`Community with ID '${communityId}' not found`);
   }
 
-  const member = await findCommunityMember(communityId, userId);
-  if (!member || (member.role !== "admin" && member.role !== "landlord")) {
-    throw new Error("Unauthorized: Only community admins and landlords can publish official notices");
+  const user = await findUserById(userId);
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Only administrators can publish official notices");
   }
 
   const notice = await createNotice(communityId, userId, validated);
@@ -277,26 +277,21 @@ export async function publishNotice(
 }
 
 /**
- * Retrieves official notices for a community.
+ * Retrieves official notices for a community. Visible to anyone.
  *
- * @param userId - Caller UUID
+ * @param _userId - Optional caller UUID (unused; notices are publicly readable)
  * @param communityId - Community UUID
  * @param limit - Page size
  * @returns Array of CommunityNoticeWithAuthor
  */
 export async function getCommunityNotices(
-  userId: string,
+  _userId: string | null,
   communityId: string,
   limit = 20
 ): Promise<CommunityNoticeWithAuthor[]> {
   const community = await findCommunityById(communityId);
   if (!community) {
     throw new Error(`Community with ID '${communityId}' not found`);
-  }
-
-  const member = await findCommunityMember(communityId, userId);
-  if (!member) {
-    throw new Error("Unauthorized: You must be a registered member of this community to view notices");
   }
 
   return findNoticesForCommunity(communityId, limit);

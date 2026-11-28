@@ -24,7 +24,7 @@ import {
   findAgreementById,
   findAgreementsForUser,
   updateAgreementTerms,
-  updateAgreementStatus,
+  recordConfirmation,
   recordSignature,
 } from "../db/repositories/repositories.agreement";
 import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
@@ -200,7 +200,8 @@ export async function modifyAgreementTerms(
 }
 
 /**
- * Advances agreement draft to 'confirmed' status (parties have mutually aligned on terms).
+ * Records a participant's confirmation of draft agreement terms.
+ * Both landlord and tenant must confirm before status advances to 'confirmed'.
  *
  * @param userId - Requesting user UUID
  * @param agreementId - Agreement UUID
@@ -216,7 +217,12 @@ export async function confirmAgreement(
     throw new Error(`Agreement with ID '${agreementId}' not found`);
   }
 
-  if (userId !== existing.landlord_id && userId !== existing.tenant_id) {
+  let role: "landlord" | "tenant";
+  if (userId === existing.landlord_id) {
+    role = "landlord";
+  } else if (userId === existing.tenant_id) {
+    role = "tenant";
+  } else {
     throw new Error("Unauthorized: Only contract participants can confirm terms");
   }
 
@@ -224,12 +230,9 @@ export async function confirmAgreement(
     throw new Error(`Cannot confirm agreement in status: ${existing.status}`);
   }
 
-  const updated = await updateAgreementStatus(agreementId, "confirmed", [
-    "draft",
-    "pending_confirmation",
-  ]);
+  const updated = await recordConfirmation(agreementId, role);
   if (!updated) {
-    throw new Error("Failed to advance agreement to confirmed status");
+    throw new Error("Failed to record agreement confirmation");
   }
 
   await recordAuditLog({
@@ -238,8 +241,10 @@ export async function confirmAgreement(
     entityType: "agreement",
     entityId: agreementId,
     payload: {
+      role,
       previousStatus: existing.status,
       newStatus: updated.status,
+      bothConfirmed: updated.status === "confirmed",
       agreementHash: existing.agreement_hash,
     },
     ipAddress: auditContext?.ipAddress,
@@ -273,8 +278,10 @@ export async function signAgreementOnline(
     throw new Error("Agreement is already locked and fully executed");
   }
 
-  if (existing.status !== "confirmed" && existing.status !== "pending_confirmation") {
-    throw new Error(`Agreement must be confirmed before cryptographic signing (current status: ${existing.status})`);
+  if (existing.status !== "confirmed") {
+    throw new Error(
+      `Agreement must be confirmed by both parties before cryptographic signing (current status: ${existing.status})`
+    );
   }
 
   let role: "landlord" | "tenant";

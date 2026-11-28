@@ -25,6 +25,17 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Changed
+
+- `src/server/validators/validators.auth.ts`, `src/server/services/services.auth.ts`: Assigned cryptographically random EVM wallet addresses at signup (with optional client-supplied `walletAddress`) instead of email-derived placeholder hashes (`OQ-03`).
+- `src/app/api/v1/listings/route.ts`, `src/server/services/services.listing.ts`: Restricted property listing creation strictly to NID-verified landlords (`OQ-05`).
+- `src/server/migrations/migrations.014_mutual_agreement_confirmation.sql`, `src/server/types/types.agreement.ts`, `src/server/db/repositories/repositories.agreement.ts`, `src/server/services/services.agreement.ts`, `src/app/api/v1/agreements/[id]/confirm/route.ts`: Enforced mutual landlord + tenant confirmation tracking (`landlord_confirmed_at`, `tenant_confirmed_at`) before advancing agreements from `draft` -> `pending_confirmation` -> `confirmed` and allowing ECDSA signatures (`OQ-06`).
+- `src/server/services/services.community.ts`, `src/app/api/v1/communities/[id]/notices/route.ts`: Restricted publishing official community notices to platform admins while making notice reads open to anyone (`OQ-11`).
+
+### Fixed
+
+- `src/app/api/v1/payments/[id]/route.ts`, `src/server/services/services.payment.ts`, `src/server/services/services.reminder.ts`: Added UUID validation on `GET /api/v1/payments/[id]`, validated stored `terms_json` via `agreementTermsSchema` before rent-schedule generation, and updated signature reminder query from `pending_signatures` to `confirmed` (`OQ-07`, `OQ-13`).
+
 ### Security
 
 - `src/server/blockchain/services.relayer.ts`, `src/server/config/config.env.ts`, `src/server/db/db.client.ts`, `contracts/hardhat.config.ts`: Fixed infinite recursion in `getValidatedRelayer()`, enforced startup mainnet `CHAIN_ID` refusal per Hard Rule 3, prevented non-production config fallback from wiping secrets, enforced PostgreSQL TLS certificate verification whenever SSL is active, and removed the compromised fallback Sepolia account in Hardhat config (`F-01`, `F-08`, `F-09`, `F-14`).

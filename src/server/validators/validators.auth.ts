@@ -49,6 +49,12 @@ export const signupSchema = z.object({
     message: "Role must be either 'tenant' or 'landlord'",
   }),
 
+  walletAddress: z
+    .string()
+    .trim()
+    .regex(/^0x[a-fA-F0-9]{40}$/, "Invalid EVM wallet address format")
+    .optional(),
+
   /**
    * Mandatory legal disclaimer acceptance check.
    * Registration is rejected if false per docs/11-SECURITY-PRIVACY-COMPLIANCE.md §1.
