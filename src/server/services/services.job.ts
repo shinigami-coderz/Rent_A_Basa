@@ -13,6 +13,7 @@
 import * as jobRepo from "../db/repositories/repositories.job";
 import * as reminderService from "./services.reminder";
 import * as notificationService from "./services.notification";
+import * as authService from "./services.auth";
 import { DbJob, JobType } from "../types/types.notification";
 
 /**
@@ -45,14 +46,21 @@ export async function executeJob(job: DbJob): Promise<void> {
 
     case "payments.status_check": {
       // Periodic check to mark overdue payments in the database
-      // payments with status 'pending' and due_date < TODAY
+      // payments with status 'upcoming' and due_date < TODAY
       const sql = `
         UPDATE payments
         SET status = 'overdue', updated_at = NOW()
-        WHERE status = 'pending' AND due_date < CURRENT_DATE;
+        WHERE status = 'upcoming' AND due_date < CURRENT_DATE;
       `;
       const { query } = await import("../db/db.client");
       await query(sql);
+      break;
+    }
+
+    case "users.cleanup_unverified": {
+      const retentionHours =
+        typeof payload?.retentionHours === "number" ? payload.retentionHours : undefined;
+      await authService.purgeUnverifiedAccounts(retentionHours);
       break;
     }
 

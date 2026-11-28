@@ -15,6 +15,7 @@
  */
 
 import { z } from "zod";
+import { trustedMediaUrl } from "./validators.common";
 
 /**
  * Validation schema for a single deduction claim proposed by landlord
@@ -36,7 +37,7 @@ export const createDeductionItemSchema = z.object({
     .number()
     .positive("Deduction amount must be strictly greater than 0"),
   evidenceUrls: z
-    .array(z.string().url("Evidence URL must be a valid HTTP/HTTPS link"))
+    .array(trustedMediaUrl("Evidence URL must be a valid HTTPS ImageKit link"))
     .min(1, "At least one evidence photo URL is required for deduction claims"),
 });
 
@@ -73,7 +74,7 @@ export const respondDeductionItemSchema = z
       .optional()
       .nullable(),
     evidenceUrls: z
-      .array(z.string().url("Evidence URL must be a valid link"))
+      .array(trustedMediaUrl("Evidence URL must be a valid HTTPS ImageKit link"))
       .optional()
       .default([]),
   })

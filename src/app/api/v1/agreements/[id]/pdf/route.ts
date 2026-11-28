@@ -16,9 +16,11 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import * as agreementRepo from "@/server/db/repositories/repositories.agreement";
 import { generateAgreementPdf } from "@/server/lib/lib.pdf";
 import {
+  apiBadRequest,
   apiForbidden,
   apiInternalError,
   apiNotFound,
@@ -36,6 +38,9 @@ export async function GET(
     }
 
     const { id } = await params;
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
+    }
     const agreement = await agreementRepo.findAgreementById(id);
 
     if (!agreement) {

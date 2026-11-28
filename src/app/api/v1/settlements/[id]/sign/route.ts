@@ -11,6 +11,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { signSettlementStatement } from "@/server/services/services.settlement";
 import {
   apiBadRequest,
@@ -35,14 +37,11 @@ export async function POST(
     }
 
     const { id: settlementId } = await params;
-    if (!settlementId) {
-      return apiBadRequest("Settlement ID parameter is required");
+    if (!settlementId || !isValidUuid(settlementId)) {
+      return apiBadRequest("Valid Settlement UUID parameter is required");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const signedSettlement = await signSettlementStatement(
       authUser.userId,

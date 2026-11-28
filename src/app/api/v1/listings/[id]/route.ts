@@ -9,6 +9,8 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { getListingDetails } from "@/server/services/services.listing";
 import {
   apiBadRequest,
@@ -23,18 +25,37 @@ export async function GET(
   try {
     const { id } = await params;
 
-    if (!id) {
-      return apiBadRequest("Listing ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Listing UUID is required");
     }
 
+    const authUser = await authenticateRequest(req);
     const listing = await getListingDetails(id);
+
+    // Hide non-active listings from public visitors and non-owners
+    if (
+      listing.status !== "active" &&
+      authUser?.role !== "admin" &&
+      authUser?.userId !== listing.author_id
+    ) {
+      return apiNotFound("Listing not found");
+    }
+
+    // Protect author contact PII from unauthenticated scrapers
+    const safeListing =
+      authUser && authUser.emailVerified
+        ? listing
+        : {
+            ...listing,
+            author_phone: undefined,
+          };
 
     return NextResponse.json(
       {
         success: true,
         message: "Listing details retrieved successfully",
         data: {
-          listing,
+          listing: safeListing,
         },
       },
       { status: 200 }

@@ -286,6 +286,8 @@ describe("Rent_A_Basa End-to-End Backend Verification (Phase BE-11)", () => {
       chain_status: "verified",
       chain_tx_hash: "0xabcdef1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
       contract_address: "0x5FbDB2315678afecb367f032d93F642f64180aa3",
+      landlord_confirmed_at: new Date(),
+      tenant_confirmed_at: new Date(),
       landlord_signed_at: new Date(),
       landlord_signature: "0x...",
       tenant_signed_at: new Date(),

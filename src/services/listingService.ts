@@ -217,33 +217,63 @@ class ListingService {
     const found = mockListings.find((item) => item.id === id);
     if (!found) return null;
 
-    return {
-      ...found,
-      description:
-        found.description ||
-        `Bright, spacious, and well-ventilated ${found.beds}-bedroom ${found.propertyType.toLowerCase()} situated in a calm residential lane in ${found.area}, Dhaka. Includes wide south-facing balconies, generous open drawing-dining area, and clean tiled interior throughout. Close to top schools, supermarkets, clinics, and transit links.`,
-      floor: found.floor || "4th Floor (Unit 4B)",
-      totalFloors: found.totalFloors || 7,
-      facing: found.facing || "South-East",
-      balconies: found.balconies || (found.beds >= 3 ? 2 : 1),
-      securityDeposit: found.securityDeposit || found.rent * 2,
-      serviceCharge: found.serviceCharge || 3500,
-      landlordName: found.landlordName || "Mr. Karim Chowdhury",
-      landlordPhone: found.landlordPhone || "+880 1711-XXXXXX",
-      landlordEmail: found.landlordEmail || "landlord@rentabasa.com",
-      landlordVerified: found.landlordVerified ?? true,
-      amenities: {
-        lift: true,
-        parking: true,
-        generator: true,
-        gasSupply: true,
-        furnished: false,
-        cctv: true,
-        securityGuard: true,
-        intercom: true,
-        ...found.amenities,
-      },
-    };
+      return {
+        ...found,
+        description:
+          found.description ||
+          `Bright, spacious, and well-ventilated ${found.beds}-bedroom ${found.propertyType.toLowerCase()} situated in a calm residential lane in ${found.area}, Dhaka. Includes wide south-facing balconies, generous open drawing-dining area, and clean tiled interior throughout. Close to top schools, supermarkets, clinics, and transit links.`,
+        floor: found.floor || "4th Floor (Unit 4B)",
+        totalFloors: found.totalFloors || 7,
+        facing: found.facing || "South-East",
+        balconies: found.balconies || (found.beds >= 3 ? 2 : 1),
+        securityDeposit: found.securityDeposit || found.rent * 2,
+        serviceCharge: found.serviceCharge || 3500,
+        landlordName: found.landlordName || "Mr. Karim Chowdhury",
+        landlordPhone: found.landlordPhone || "+880 1711-XXXXXX",
+        landlordEmail: found.landlordEmail || "landlord@rentabasa.com",
+        landlordVerified: found.landlordVerified ?? true,
+        amenities: {
+          lift: true,
+          parking: true,
+          generator: true,
+          gasSupply: true,
+          furnished: false,
+          cctv: true,
+          securityGuard: true,
+          intercom: true,
+          ...found.amenities,
+        },
+      };
+    }
+
+  async createListing(payload: {
+    title: string;
+    description: string;
+    propertyType: "flat" | "room" | "sublet" | "duplex" | "commercial";
+    area: string;
+    address: string;
+    monthlyRentBdt: number;
+    depositBdt: number;
+    bedrooms: number;
+    bathrooms: number;
+    sqft?: number | null;
+    amenities: string[];
+    availableFrom: string;
+    photos: Array<{
+      imagekitFileId: string;
+      url: string;
+      thumbnailUrl?: string;
+      sortOrder?: number;
+    }>;
+  }): Promise<Listing> {
+    const res = await apiRequest<{ listing: ListingWithPhotos }>(
+      "/api/v1/listings",
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+    return mapServerListingToFrontend(res.listing);
   }
 }
 

@@ -25,6 +25,7 @@ import {
   disputePayment,
 } from "../db/repositories/repositories.payment";
 import { findAgreementById } from "../db/repositories/repositories.agreement";
+import { agreementTermsSchema } from "../validators/validators.agreement";
 import { recordAuditLog } from "../db/repositories/repositories.user";
 import { generateRentSchedule } from "../lib/lib.rent-schedule";
 import {
@@ -50,8 +51,9 @@ export async function initializeRentScheduleForAgreement(
     throw new Error(`Agreement with ID '${agreementId}' not found`);
   }
 
-  // Generate schedule using deterministic money maths
-  const scheduleItems = generateRentSchedule(agreementId, agreement.terms_json);
+  // Generate schedule using deterministic money maths after validating stored terms schema defaults
+  const parsedTerms = agreementTermsSchema.parse(agreement.terms_json);
+  const scheduleItems = generateRentSchedule(agreementId, parsedTerms);
 
   // Seed payments table
   const seeded = await seedAgreementRentSchedule(agreementId, scheduleItems);
@@ -126,13 +128,17 @@ export async function recordOffChainPayment(
   userId: string,
   paymentId: string,
   input: RecordPaymentInput,
-  auditContext?: { ipAddress?: string; userAgent?: string }
+  auditContext?: { ipAddress?: string; userAgent?: string; agreementId?: string }
 ): Promise<DbPayment> {
   const validated = recordPaymentInputSchema.parse(input);
 
   const payment = await findPaymentById(paymentId);
   if (!payment) {
     throw new Error(`Payment record with ID '${paymentId}' not found`);
+  }
+
+  if (auditContext?.agreementId && payment.agreement_id !== auditContext.agreementId) {
+    throw new Error("Payment record does not belong to the specified agreement");
   }
 
   // Enforce tenant authorization
@@ -142,6 +148,10 @@ export async function recordOffChainPayment(
 
   if (payment.status === "confirmed") {
     throw new Error("Payment is already confirmed by the landlord");
+  }
+
+  if (payment.status === "pending_confirmation") {
+    throw new Error("Payment is already pending confirmation from the landlord");
   }
 
   const updated = await recordPaymentSubmission(paymentId, userId, validated);

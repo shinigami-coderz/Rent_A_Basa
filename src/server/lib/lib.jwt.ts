@@ -44,6 +44,7 @@ export async function signAccessToken(payload: AuthTokenPayload): Promise<string
 export async function verifyAccessToken(token: string): Promise<AuthTokenPayload | null> {
   try {
     const { payload } = await jwtVerify(token, accessSecretKey, {
+      algorithms: ["HS256"],
       issuer: "rent-a-basa",
       audience: "rent-a-basa-app",
     });
@@ -53,6 +54,12 @@ export async function verifyAccessToken(token: string): Promise<AuthTokenPayload
       email: payload.email as string,
       role: payload.role as AuthTokenPayload["role"],
       walletAddress: payload.walletAddress as string,
+      emailVerified:
+        typeof payload.emailVerified === "boolean" ? payload.emailVerified : undefined,
+      nidVerified:
+        typeof payload.nidVerified === "boolean" ? payload.nidVerified : undefined,
+      tokenVersion:
+        typeof payload.tokenVersion === "number" ? payload.tokenVersion : undefined,
     };
   } catch {
     return null;

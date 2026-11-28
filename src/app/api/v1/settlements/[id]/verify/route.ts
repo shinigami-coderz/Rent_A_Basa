@@ -10,25 +10,48 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
+import { findSettlementById } from "@/server/db/repositories/repositories.settlement";
 import { verifySettlementIntegrity } from "@/server/services/services.settlement";
 import {
   apiBadRequest,
+  apiForbidden,
   apiInternalError,
   apiNotFound,
+  apiUnauthorized,
 } from "@/server/lib/lib.response";
 
 /**
  * Handles GET /api/v1/settlements/[id]/verify
- * Public verification endpoint.
+ * Restricted to settlement participants or admins.
  */
 export async function GET(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to verify settlement integrity");
+    }
+
     const { id: settlementId } = await params;
-    if (!settlementId) {
-      return apiBadRequest("Settlement ID parameter is required");
+    if (!settlementId || !isValidUuid(settlementId)) {
+      return apiBadRequest("Valid Settlement UUID parameter is required");
+    }
+
+    const existing = await findSettlementById(settlementId);
+    if (!existing) {
+      return apiNotFound(`Settlement with ID '${settlementId}' not found`);
+    }
+
+    if (
+      authUser.role !== "admin" &&
+      authUser.userId !== existing.landlord_id &&
+      authUser.userId !== existing.tenant_id
+    ) {
+      return apiForbidden("Forbidden: Only agreement participants or admins can verify this settlement");
     }
 
     const verification = await verifySettlementIntegrity(settlementId);

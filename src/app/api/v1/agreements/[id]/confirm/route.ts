@@ -9,9 +9,12 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { confirmAgreement } from "@/server/services/services.agreement";
 import {
   apiBadRequest,
+  apiError,
   apiForbidden,
   apiInternalError,
   apiNotFound,
@@ -29,11 +32,12 @@ export async function POST(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Agreement ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
-    const confirmed = await confirmAgreement(authUser.userId, id);
+    const ipAddress = extractClientIp(req).slice(0, 45);
+    const confirmed = await confirmAgreement(authUser.userId, id, { ipAddress });
 
     return NextResponse.json(
       {
@@ -51,6 +55,14 @@ export async function POST(
 
     if (error.message?.includes("not found")) {
       return apiNotFound(error.message);
+    }
+
+    if (error.message?.includes("already been recorded")) {
+      return apiError(error.message, 409, "CONFLICT");
+    }
+
+    if (error.message?.includes("Cannot confirm agreement")) {
+      return apiBadRequest(error.message);
     }
 
     console.error("[POST /api/v1/agreements/[id]/confirm] Error:", error);

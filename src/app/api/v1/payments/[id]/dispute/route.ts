@@ -16,6 +16,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { disputeOffChainPayment } from "@/server/services/services.payment";
 import { disputePaymentInputSchema } from "@/server/validators/validators.payment";
 import {
@@ -41,8 +43,8 @@ export async function POST(
     }
 
     const { id: paymentId } = await params;
-    if (!paymentId) {
-      return apiBadRequest("Payment ID parameter is required");
+    if (!paymentId || !isValidUuid(paymentId)) {
+      return apiBadRequest("Valid Payment UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -55,10 +57,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid dispute payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const disputedPayment = await disputeOffChainPayment(
       authUser.userId,

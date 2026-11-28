@@ -11,6 +11,7 @@
  */
 
 import { z } from "zod";
+import { isoDateString, trustedMediaUrl } from "./validators.common";
 
 /**
  * Validates user registration input.
@@ -47,6 +48,12 @@ export const signupSchema = z.object({
   role: z.enum(["tenant", "landlord"], {
     message: "Role must be either 'tenant' or 'landlord'",
   }),
+
+  walletAddress: z
+    .string()
+    .trim()
+    .regex(/^0x[a-fA-F0-9]{40}$/, "Invalid EVM wallet address format")
+    .optional(),
 
   /**
    * Mandatory legal disclaimer acceptance check.
@@ -86,11 +93,23 @@ export const refreshTokenSchema = z.object({
 export type RefreshTokenInput = z.infer<typeof refreshTokenSchema>;
 
 /**
- * Validates email verification submission token.
+ * Validates email verification submission token or 6-digit code.
  */
-export const verifyEmailSchema = z.object({
-  token: z.string().trim().min(1, "Verification token is required"),
-});
+export const verifyEmailSchema = z.union([
+  z.object({
+    token: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{12,128}$/, "Invalid verification token format"),
+  }),
+  z.object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Verification code must be a 6-digit number"),
+    email: z.string().trim().toLowerCase().email("Invalid email address format"),
+  }),
+]);
 
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
 
@@ -106,6 +125,54 @@ export const resendVerificationSchema = z.object({
 });
 
 export type ResendVerificationInput = z.infer<typeof resendVerificationSchema>;
+
+/**
+ * Validates forgot-password request payload.
+ */
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email("Invalid email address format"),
+});
+
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+
+/**
+ * Strong password policy shared between signup and password reset.
+ */
+const strongPasswordRule = z
+  .string()
+  .min(8, "Password must be at least 8 characters long")
+  .max(72, "Password cannot exceed 72 characters (bcrypt limitation)")
+  .regex(/[A-Z]/, "Password must contain at least one uppercase letter")
+  .regex(/[0-9]/, "Password must contain at least one number");
+
+/**
+ * Validates password reset submission using either:
+ *   - 6-digit code (+ optional email) + newPassword
+ *   - 1-click hex link token + newPassword
+ */
+export const resetPasswordSchema = z.union([
+  z.object({
+    token: z
+      .string()
+      .trim()
+      .regex(/^[a-fA-F0-9]{12,128}$/, "Invalid reset token format"),
+    newPassword: strongPasswordRule,
+  }),
+  z.object({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, "Reset verification code must be a 6-digit number"),
+    email: z.string().trim().toLowerCase().email("Invalid email address format"),
+    newPassword: strongPasswordRule,
+  }),
+]);
+
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 /**
  * Validates National Identity (NID) document submission.
@@ -125,19 +192,15 @@ export const verifyNidSchema = z.object({
     .min(2, "Full legal name must be at least 2 characters long")
     .max(100, "Full legal name cannot exceed 100 characters"),
 
-  dateOfBirth: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Date of birth must be in YYYY-MM-DD format"),
+  dateOfBirth: isoDateString("Date of birth must be a valid YYYY-MM-DD calendar date"),
 
-  nidFrontPhotoUrl: z
-    .string()
-    .url("A valid secure URL for the front of the NID document is required")
-    .trim(),
+  nidFrontPhotoUrl: trustedMediaUrl(
+    "A valid HTTPS ImageKit URL for the front of the NID document is required"
+  ),
 
-  nidBackPhotoUrl: z
-    .string()
-    .url("A valid secure URL for the back of the NID document is required")
-    .trim(),
+  nidBackPhotoUrl: trustedMediaUrl(
+    "A valid HTTPS ImageKit URL for the back of the NID document is required"
+  ),
 });
 
 export type VerifyNidInput = z.infer<typeof verifyNidSchema>;

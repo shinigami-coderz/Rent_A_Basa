@@ -13,6 +13,7 @@ import {
   ReceiptDialog,
   EditProfileDialog,
   ConditionLogDialog,
+  SettlementDialog,
 } from "@/components/profile";
 import type {
   PaymentMonthRecord,
@@ -20,6 +21,10 @@ import type {
   UserProfile,
 } from "@/data/mockProfile";
 import { emptyTenancyDetails, profileService } from "@/services/profileService";
+import {
+  notificationService,
+  type AppNotification,
+} from "@/services/notificationService";
 import ProfileLoading from "./loading";
 
 export default function ProfilePage() {
@@ -42,6 +47,9 @@ export default function ProfilePage() {
     useState<PaymentMonthRecord | null>(null);
   const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
   const [isConditionLogOpen, setIsConditionLogOpen] = useState(false);
+  const [isSettlementOpen, setIsSettlementOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [actionBanner, setActionBanner] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -58,6 +66,12 @@ export default function ProfilePage() {
         setAgreementId(result.agreementId);
         setTenancy(result.tenancy);
         setPaymentRecords(result.payments);
+        notificationService
+          .listNotifications()
+          .then((list) => {
+            if (isMounted) setNotifications(list);
+          })
+          .catch(() => undefined);
       } catch (err) {
         if (isMounted) {
           setLoadError(
@@ -117,6 +131,38 @@ export default function ProfilePage() {
     setProfile((prev) => (prev ? { ...prev, ...updated } : prev));
   };
 
+  const handleConfirmPayment = async (record: PaymentMonthRecord) => {
+    setActionBanner(null);
+    try {
+      await profileService.confirmPayment(record.id);
+      setActionBanner(`Confirmed payment receipt for ${record.month}.`);
+    } catch (err) {
+      setActionBanner(
+        err instanceof Error ? err.message : "Failed to confirm payment."
+      );
+    }
+  };
+
+  const handleDisputePayment = async (record: PaymentMonthRecord) => {
+    setActionBanner(null);
+    try {
+      await profileService.disputePayment(
+        record.id,
+        "Transaction reference needs verification"
+      );
+      setPaymentRecords((prev) =>
+        prev.map((r) => (r.id === record.id ? { ...r, status: "upcoming" } : r))
+      );
+      setActionBanner(`Disputed payment for ${record.month}; reopened for re-submission.`);
+    } catch (err) {
+      setActionBanner(
+        err instanceof Error ? err.message : "Failed to dispute payment."
+      );
+    }
+  };
+
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
   if (loadError) {
     return (
       <div className="min-h-screen flex flex-col bg-[#f6f3ec] text-[#14231f]">
@@ -156,17 +202,62 @@ export default function ProfilePage() {
         />
 
         <div className="flex-1 w-full min-w-0 flex flex-col gap-7">
+          {actionBanner && (
+            <div className="rounded-2xl bg-[#dcebe4] text-[#0b5a49] px-4 py-3 text-xs font-medium flex items-center justify-between">
+              <span>{actionBanner}</span>
+              <button
+                type="button"
+                onClick={() => setActionBanner(null)}
+                className="font-semibold underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {unreadCount > 0 && (
+            <div className="rounded-2xl bg-white border border-[#e8e3d6] px-5 py-3.5 flex items-center justify-between gap-3">
+              <span className="text-xs font-medium text-[#14231f]">
+                You have <strong>{unreadCount}</strong> unread notification
+                {unreadCount > 1 ? "s" : ""}: {notifications.find((n) => !n.is_read)?.title}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  notificationService
+                    .markAllAsRead()
+                    .then(() =>
+                      setNotifications((prev) =>
+                        prev.map((n) => ({ ...n, is_read: true }))
+                      )
+                    )
+                    .catch(() => undefined);
+                }}
+                className="text-xs font-semibold text-[#0e6b57] hover:underline cursor-pointer shrink-0"
+              >
+                Mark all read
+              </button>
+            </div>
+          )}
+
           <ProfileStatsCards />
 
           <ProfilePaymentHistory
             paymentRecords={paymentRecords}
             onOpenRecordPayment={handleOpenRecordPayment}
             onViewReceipt={handleOpenReceipt}
+            onConfirmPayment={
+              profile.role === "landlord" ? handleConfirmPayment : undefined
+            }
+            onDisputePayment={
+              profile.role === "landlord" ? handleDisputePayment : undefined
+            }
           />
 
           <ProfileCurrentTenancy
             tenancy={tenancy}
             onOpenConditionLog={() => setIsConditionLogOpen(true)}
+            onOpenSettlement={() => setIsSettlementOpen(true)}
           />
         </div>
       </main>
@@ -197,6 +288,12 @@ export default function ProfilePage() {
         isOpen={isConditionLogOpen}
         agreementId={agreementId}
         onClose={() => setIsConditionLogOpen(false)}
+      />
+
+      <SettlementDialog
+        isOpen={isSettlementOpen}
+        agreementId={agreementId}
+        onClose={() => setIsSettlementOpen(false)}
       />
 
       <Footer />

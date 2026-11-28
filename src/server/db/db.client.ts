@@ -27,12 +27,11 @@ declare global {
 function createPool(): Pool {
   // If connecting to remote DBs (like Neon or AWS), enable SSL with production certificate validation (SEC-05)
   const isSsl = env.DATABASE_URL.includes("sslmode=require") || env.NODE_ENV === "production";
-  const isProduction = env.NODE_ENV === "production";
   const allowInsecureTls = process.env.DB_SSL_ALLOW_INSECURE === "true";
 
   const sslOption = isSsl
     ? {
-        rejectUnauthorized: isProduction ? !allowInsecureTls : false,
+        rejectUnauthorized: !allowInsecureTls,
         ca: process.env.DB_CA_CERT,
       }
     : undefined;

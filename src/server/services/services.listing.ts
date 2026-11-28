@@ -16,7 +16,7 @@ import {
   findListings,
   updateListingStatus,
 } from "../db/repositories/repositories.listing";
-import { recordAuditLog } from "../db/repositories/repositories.user";
+import { findUserById, recordAuditLog } from "../db/repositories/repositories.user";
 import {
   CreateListingInput,
   createListingSchema,
@@ -38,6 +38,14 @@ export async function publishListing(
   input: CreateListingInput,
   auditContext?: { ipAddress?: string; userAgent?: string }
 ): Promise<ListingWithPhotos> {
+  const author = await findUserById(userId);
+  if (!author || author.role !== "landlord") {
+    throw new Error("Unauthorized: Only landlords can create property listings");
+  }
+  if (!author.nid_verified) {
+    throw new Error("Unauthorized: National ID (NID) verification is required to create property listings");
+  }
+
   // Validate input schema
   const validated = createListingSchema.parse(input);
 

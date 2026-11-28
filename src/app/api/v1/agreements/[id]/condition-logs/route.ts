@@ -11,6 +11,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   submitConditionLog,
   getConditionLogsForAgreement,
@@ -40,8 +42,8 @@ export async function GET(
     }
 
     const { id: agreementId } = await params;
-    if (!agreementId) {
-      return apiBadRequest("Agreement ID is required");
+    if (!agreementId || !isValidUuid(agreementId)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
     const logs = await getConditionLogsForAgreement(authUser.userId, agreementId);
@@ -83,8 +85,8 @@ export async function POST(
     }
 
     const { id: agreementId } = await params;
-    if (!agreementId) {
-      return apiBadRequest("Agreement ID is required");
+    if (!agreementId || !isValidUuid(agreementId)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -97,8 +99,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid condition log data");
     }
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req).slice(0, 45);
     const userAgent = req.headers.get("user-agent") || "unknown";
 
     const createdLog = await submitConditionLog(

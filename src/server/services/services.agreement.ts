@@ -24,11 +24,15 @@ import {
   findAgreementById,
   findAgreementsForUser,
   updateAgreementTerms,
-  updateAgreementStatus,
+  recordConfirmation,
   recordSignature,
 } from "../db/repositories/repositories.agreement";
 import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
+import { findListingById } from "../db/repositories/repositories.listing";
+import { isPlaceholderWalletAddress } from "./services.auth";
 import { hashAgreementTerms } from "../lib/lib.hasher";
+import { getDeploymentManifest } from "../blockchain/client";
+import { getAgreementSigningDigest } from "../blockchain/signatures";
 import { ethers } from "ethers";
 import {
   CreateAgreementDraftInput,
@@ -54,9 +58,22 @@ export async function initiateAgreementDraft(
 ): Promise<DbAgreement> {
   const validated = createAgreementDraftSchema.parse(input);
 
-  // Validate initiating user is one of the designated contract parties
+  // Validate initiating user is one of the designated contract parties and parties are distinct
+  if (validated.landlordId === validated.tenantId) {
+    throw new Error("Landlord and tenant must be distinct user accounts");
+  }
+
   if (userId !== validated.landlordId && userId !== validated.tenantId) {
     throw new Error("Unauthorized: Initiator must be either the landlord or tenant");
+  }
+
+  if (validated.propertyId) {
+    const listing = await findListingById(validated.propertyId);
+    if (!listing || listing.author_id !== validated.landlordId) {
+      throw new Error(
+        "Unauthorized: Specified property listing does not exist or does not belong to the designated landlord"
+      );
+    }
   }
 
   // Compute canonical RFC 8785 hash
@@ -150,7 +167,11 @@ export async function modifyAgreementTerms(
     throw new Error("Unauthorized: Only participants can modify terms");
   }
 
-  if (existing.status === "locked") {
+  if (
+    existing.status === "locked" ||
+    existing.status === "completed" ||
+    existing.status === "terminated"
+  ) {
     throw new Error("Hard Rule 6 Violation: Locked agreements are immutable and cannot be edited");
   }
 
@@ -179,7 +200,8 @@ export async function modifyAgreementTerms(
 }
 
 /**
- * Advances agreement draft to 'confirmed' status (parties have mutually aligned on terms).
+ * Records a participant's confirmation of draft agreement terms.
+ * Both landlord and tenant must confirm before status advances to 'confirmed'.
  *
  * @param userId - Requesting user UUID
  * @param agreementId - Agreement UUID
@@ -187,14 +209,20 @@ export async function modifyAgreementTerms(
  */
 export async function confirmAgreement(
   userId: string,
-  agreementId: string
+  agreementId: string,
+  auditContext?: { ipAddress?: string }
 ): Promise<DbAgreement> {
   const existing = await findAgreementById(agreementId);
   if (!existing) {
     throw new Error(`Agreement with ID '${agreementId}' not found`);
   }
 
-  if (userId !== existing.landlord_id && userId !== existing.tenant_id) {
+  let role: "landlord" | "tenant";
+  if (userId === existing.landlord_id) {
+    role = "landlord";
+  } else if (userId === existing.tenant_id) {
+    role = "tenant";
+  } else {
     throw new Error("Unauthorized: Only contract participants can confirm terms");
   }
 
@@ -202,10 +230,25 @@ export async function confirmAgreement(
     throw new Error(`Cannot confirm agreement in status: ${existing.status}`);
   }
 
-  const updated = await updateAgreementStatus(agreementId, "confirmed");
+  const updated = await recordConfirmation(agreementId, role);
   if (!updated) {
-    throw new Error("Failed to advance agreement to confirmed status");
+    throw new Error("Failed to record agreement confirmation");
   }
+
+  await recordAuditLog({
+    userId,
+    action: "AGREEMENT_CONFIRMED",
+    entityType: "agreement",
+    entityId: agreementId,
+    payload: {
+      role,
+      previousStatus: existing.status,
+      newStatus: updated.status,
+      bothConfirmed: updated.status === "confirmed",
+      agreementHash: existing.agreement_hash,
+    },
+    ipAddress: auditContext?.ipAddress,
+  });
 
   return updated;
 }
@@ -231,69 +274,85 @@ export async function signAgreementOnline(
     throw new Error(`Agreement with ID '${agreementId}' not found`);
   }
 
-  if (existing.status === "locked") {
+  if (existing.status === "locked" || existing.status === "completed" || existing.status === "terminated") {
     throw new Error("Agreement is already locked and fully executed");
   }
 
+  if (existing.status !== "confirmed") {
+    throw new Error(
+      `Agreement must be confirmed by both parties before cryptographic signing (current status: ${existing.status})`
+    );
+  }
+
   let role: "landlord" | "tenant";
-  let isNowLocked = false;
 
   if (userId === existing.landlord_id) {
-    role = "landlord";
-    // If tenant already signed, this signature locks the contract
-    if (existing.tenant_signed_at) {
-      isNowLocked = true;
-    }
-  } else if (userId === existing.tenant_id) {
-    role = "tenant";
-    // If landlord already signed, this signature locks the contract
     if (existing.landlord_signed_at) {
-      isNowLocked = true;
+      throw new Error("Landlord signature has already been recorded for this agreement");
     }
+    role = "landlord";
+  } else if (userId === existing.tenant_id) {
+    if (existing.tenant_signed_at) {
+      throw new Error("Tenant signature has already been recorded for this agreement");
+    }
+    role = "tenant";
   } else {
     throw new Error("Unauthorized: Signer is not a recognized party to this contract");
   }
 
-  // SEC-04 Cryptographic signature pre-validation:
-  // If the signer has a bound wallet address and the payload looks like an ECDSA hex signature,
-  // cryptographically verify that it recovers to the authorized signer's wallet before locking in DB
+  // Mandatory ECDSA signature verification (fail-closed)
   const signerUser = await findUserById(userId);
-  if (signerUser?.wallet_address && signature.startsWith("0x") && signature.length >= 130) {
-    try {
-      const hexAgreementId = existing.id.startsWith("0x")
-        ? existing.id
-        : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
-
-      const boundDigest = ethers.solidityPackedKeccak256(
-        ["bytes32", "bytes32", "string"],
-        [hexAgreementId, existing.agreement_hash, "SIGN_AGREEMENT"]
-      );
-
-      let recovered = ethers.recoverAddress(
-        ethers.hashMessage(ethers.getBytes(boundDigest)),
-        signature
-      );
-
-      if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
-        const termsDigest = ethers.hashMessage(ethers.getBytes(existing.agreement_hash));
-        recovered = ethers.recoverAddress(termsDigest, signature);
-      }
-
-      if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
-        throw new Error("Invalid cryptographic signature: recovered wallet does not match authorized signer");
-      }
-    } catch (sigErr: any) {
-      if (sigErr.message?.includes("Invalid cryptographic signature")) {
-        throw sigErr;
-      }
-      console.warn(`[signAgreementOnline] Signature verification note: ${sigErr.message}`);
-    }
+  if (!signerUser?.wallet_address) {
+    throw new Error("Signer wallet address is required before cryptographic signing");
+  }
+  if (isPlaceholderWalletAddress(signerUser.email, signerUser.wallet_address)) {
+    throw new Error(
+      "A connected external wallet address is required before cryptographic agreement signing"
+    );
   }
 
-  const updated = await recordSignature(agreementId, role, signature, isNowLocked);
+  if (!/^0x[a-fA-F0-9]{130,132}$/.test(signature.trim())) {
+    throw new Error("Invalid cryptographic signature format");
+  }
+
+  try {
+    const hexAgreementId = existing.id.startsWith("0x")
+      ? existing.id
+      : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
+
+    const manifest = getDeploymentManifest();
+    const boundDigest = getAgreementSigningDigest(
+      manifest.chainId,
+      manifest.contracts.AgreementRecord,
+      hexAgreementId,
+      existing.agreement_hash
+    );
+
+    const recovered = ethers.recoverAddress(
+      ethers.hashMessage(ethers.getBytes(boundDigest)),
+      signature.trim()
+    );
+
+    if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
+      throw new Error(
+        "Invalid cryptographic signature: recovered wallet does not match authorized signer"
+      );
+    }
+  } catch (sigErr: any) {
+    if (
+      sigErr.message?.includes("Invalid cryptographic signature") ||
+      sigErr.message?.includes("Contracts manifest not found")
+    ) {
+      throw sigErr;
+    }
+    throw new Error("Invalid cryptographic signature: failed ECDSA verification");
+  }
+
+  const updated = await recordSignature(agreementId, role, signature);
   if (!updated) {
     throw new Error("Failed to record agreement signature");
   }
+  const isNowLocked = updated.status === "locked";
 
   // Audit log signature
   await recordAuditLog({

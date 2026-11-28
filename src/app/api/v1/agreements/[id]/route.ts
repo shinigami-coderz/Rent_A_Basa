@@ -9,6 +9,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   getAgreementDetails,
   modifyAgreementTerms,
@@ -38,8 +40,8 @@ export async function GET(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Agreement ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
     const agreement = await getAgreementDetails(id, authUser.userId);
@@ -82,8 +84,8 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Agreement ID is required");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Agreement UUID is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -96,8 +98,7 @@ export async function PATCH(
       return apiValidationError(validationResult.error, "Invalid terms parameters");
     }
 
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const updated = await modifyAgreementTerms(
       authUser.userId,
@@ -116,8 +117,16 @@ export async function PATCH(
       { status: 200 }
     );
   } catch (error: any) {
-    if (error.message?.includes("Hard Rule 6 Violation") || error.message?.includes("Locked")) {
-      return apiError(error.message, 409, "CONFLICT");
+    if (
+      error.message?.includes("Hard Rule 6 Violation") ||
+      error.message?.includes("Locked") ||
+      error.message?.includes("Failed to update agreement terms")
+    ) {
+      return apiError(
+        "Agreement terms cannot be edited once confirmed or locked",
+        409,
+        "CONFLICT"
+      );
     }
 
     if (error.message?.includes("Unauthorized")) {

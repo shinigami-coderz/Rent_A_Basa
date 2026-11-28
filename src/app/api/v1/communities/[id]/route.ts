@@ -9,11 +9,14 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { authenticateRequest } from "@/server/lib/lib.auth";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { getCommunityOverview } from "@/server/services/services.community";
 import {
   apiBadRequest,
   apiInternalError,
   apiNotFound,
+  apiUnauthorized,
 } from "@/server/lib/lib.response";
 
 /**
@@ -24,9 +27,14 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to view community details");
+    }
+
     const { id: communityId } = await params;
-    if (!communityId) {
-      return apiBadRequest("Community ID parameter is required");
+    if (!communityId || !isValidUuid(communityId)) {
+      return apiBadRequest("Valid Community UUID parameter is required");
     }
 
     const overview = await getCommunityOverview(communityId);

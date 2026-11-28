@@ -35,6 +35,10 @@ CREATE TABLE users (
     email_verification_token VARCHAR(255),
     email_verification_expires_at TIMESTAMPTZ,
 
+    -- Password Reset (Single-Use SHA-256 Hash)
+    password_reset_token VARCHAR(255),
+    password_reset_expires_at TIMESTAMPTZ,
+
     -- National Identity (NID) Verification (Mandatory Marketplace Gate)
     nid_number_encrypted BYTEA,
     nid_front_photo_url TEXT,

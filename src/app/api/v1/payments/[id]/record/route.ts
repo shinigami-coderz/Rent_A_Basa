@@ -15,6 +15,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { recordOffChainPayment } from "@/server/services/services.payment";
 import { recordPaymentInputSchema } from "@/server/validators/validators.payment";
 import {
@@ -41,8 +43,8 @@ export async function POST(
     }
 
     const { id: paymentId } = await params;
-    if (!paymentId) {
-      return apiBadRequest("Payment ID parameter is required");
+    if (!paymentId || !isValidUuid(paymentId)) {
+      return apiBadRequest("Valid Payment UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -55,10 +57,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid payment submission payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
     const userAgent = req.headers.get("user-agent") || undefined;
 
     const updatedPayment = await recordOffChainPayment(
@@ -90,7 +89,10 @@ export async function POST(
       return apiNotFound(error.message);
     }
 
-    if (error.message?.includes("already confirmed")) {
+    if (
+      error.message?.includes("already confirmed") ||
+      error.message?.includes("already pending confirmation")
+    ) {
       return apiError(error.message, 409, "CONFLICT");
     }
 

@@ -12,12 +12,16 @@ interface ProfilePaymentHistoryProps {
   paymentRecords: PaymentMonthRecord[];
   onOpenRecordPayment: (record: PaymentMonthRecord) => void;
   onViewReceipt: (record: PaymentMonthRecord) => void;
+  onConfirmPayment?: (record: PaymentMonthRecord) => void;
+  onDisputePayment?: (record: PaymentMonthRecord) => void;
 }
 
 export function ProfilePaymentHistory({
   paymentRecords,
   onOpenRecordPayment,
   onViewReceipt,
+  onConfirmPayment,
+  onDisputePayment,
 }: ProfilePaymentHistoryProps) {
   const [showFullHistory, setShowFullHistory] = useState(false);
 
@@ -154,14 +158,34 @@ export function ProfilePaymentHistory({
                     Record payment
                   </motion.button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => onViewReceipt(record)}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#0e6b57] hover:text-[#0b5a49] hover:underline cursor-pointer transition-colors"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Receipt
-                  </button>
+                  <div className="inline-flex items-center gap-2 flex-wrap justify-end">
+                    <button
+                      type="button"
+                      onClick={() => onViewReceipt(record)}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#0e6b57] hover:text-[#0b5a49] hover:underline cursor-pointer transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Receipt
+                    </button>
+                    {onConfirmPayment && (
+                      <button
+                        type="button"
+                        onClick={() => onConfirmPayment(record)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#dcebe4] text-[#0b5a49] hover:bg-[#c8e0d4] cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                    )}
+                    {onDisputePayment && (
+                      <button
+                        type="button"
+                        onClick={() => onDisputePayment(record)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#fbe3da] text-[#9b3a1e] hover:bg-[#f7d2c4] cursor-pointer"
+                      >
+                        Dispute
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

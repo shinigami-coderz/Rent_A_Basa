@@ -17,6 +17,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import {
   proposeDeductions,
   getSettlementForAgreement,
@@ -48,8 +50,8 @@ export async function GET(
     }
 
     const { id: agreementId } = await params;
-    if (!agreementId) {
-      return apiBadRequest("Agreement ID parameter is required");
+    if (!agreementId || !isValidUuid(agreementId)) {
+      return apiBadRequest("Valid Agreement UUID parameter is required");
     }
 
     const proposal = await getProposalForAgreement(
@@ -101,8 +103,8 @@ export async function POST(
     }
 
     const { id: agreementId } = await params;
-    if (!agreementId) {
-      return apiBadRequest("Agreement ID parameter is required");
+    if (!agreementId || !isValidUuid(agreementId)) {
+      return apiBadRequest("Valid Agreement UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -115,10 +117,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid deduction proposal payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
     const userAgent = req.headers.get("user-agent") || undefined;
 
     const createdProposal = await proposeDeductions(
@@ -148,6 +147,10 @@ export async function POST(
 
     if (error.message?.includes("cannot exceed the security deposit")) {
       return apiError(error.message, 400, "DEPOSIT_EXCEEDED");
+    }
+
+    if (error.message?.includes("must be locked") || error.message?.includes("already settled")) {
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     if (error.message?.includes("not found")) {

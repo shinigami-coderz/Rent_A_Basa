@@ -11,10 +11,13 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { respondToDeductions } from "@/server/services/services.settlement";
 import { respondDeductionProposalSchema } from "@/server/validators/validators.settlement";
 import {
   apiBadRequest,
+  apiError,
   apiForbidden,
   apiInternalError,
   apiNotFound,
@@ -36,8 +39,8 @@ export async function POST(
     }
 
     const { id: proposalId } = await params;
-    if (!proposalId) {
-      return apiBadRequest("Proposal ID parameter is required");
+    if (!proposalId || !isValidUuid(proposalId)) {
+      return apiBadRequest("Valid Proposal UUID parameter is required");
     }
 
     const body = await req.json().catch(() => null);
@@ -50,10 +53,7 @@ export async function POST(
       return apiValidationError(validationResult.error, "Invalid response payload");
     }
 
-    const ipAddress =
-      req.headers.get("x-forwarded-for") ||
-      req.headers.get("x-real-ip") ||
-      undefined;
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     const updatedProposal = await respondToDeductions(
       authUser.userId,
@@ -82,6 +82,13 @@ export async function POST(
 
     if (error.message?.includes("not found")) {
       return apiNotFound(error.message);
+    }
+
+    if (
+      error.message?.includes("already settled") ||
+      error.message?.includes("Cannot modify deduction responses")
+    ) {
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     console.error(

@@ -54,6 +54,8 @@ export interface DbAgreement {
   rent_due_day: number;
   terms_json: AgreementTerms;
   agreement_hash: string;   // 0x-prefixed 66-character bytes32 Keccak/SHA-256 hash
+  landlord_confirmed_at: Date | null;
+  tenant_confirmed_at: Date | null;
   landlord_signed_at: Date | null;
   landlord_signature: string | null;
   tenant_signed_at: Date | null;

@@ -209,17 +209,11 @@ contract AgreementRecord is Ownable, IAgreementRecord {
             revert Errors.AgreementNotInDraft(agreementId);
         }
 
-        // Cryptographic verification: verify signature against domain-bound digest or terms hash
+        // Cryptographic verification: strictly require domain-separated digest (chainid + contract + agreementId + agreementHash)
         bytes32 boundDigest = keccak256(
-            abi.encodePacked(agreementId, ag.agreementHash, "SIGN_AGREEMENT")
+            abi.encodePacked(block.chainid, address(this), agreementId, ag.agreementHash, "SIGN_AGREEMENT")
         ).toEthSignedMessageHash();
         address recoveredSigner = boundDigest.recover(signature);
-
-        // Allow fallback to direct terms hash
-        if (recoveredSigner != ag.landlordWallet && recoveredSigner != ag.tenantWallet) {
-            bytes32 ethSignedHash = ag.agreementHash.toEthSignedMessageHash();
-            recoveredSigner = ethSignedHash.recover(signature);
-        }
 
         if (recoveredSigner == ag.landlordWallet) {
             if (ag.landlordSigned) {
@@ -303,7 +297,9 @@ contract AgreementRecord is Ownable, IAgreementRecord {
             revert Errors.InvalidState(uint8(ag.status), uint8(Types.AgreementState.Active));
         }
 
-        bytes32 terminationDigest = keccak256(abi.encodePacked(agreementId, "TERMINATE_AGREEMENT")).toEthSignedMessageHash();
+        bytes32 terminationDigest = keccak256(
+            abi.encodePacked(block.chainid, address(this), agreementId, "TERMINATE_AGREEMENT")
+        ).toEthSignedMessageHash();
         address recoveredLandlord = terminationDigest.recover(landlordSig);
         address recoveredTenant = terminationDigest.recover(tenantSig);
 
@@ -356,7 +352,9 @@ contract AgreementRecord is Ownable, IAgreementRecord {
             revert Errors.InvalidState(uint8(ag.status), uint8(Types.AgreementState.Disputed));
         }
 
-        bytes32 resolveDigest = keccak256(abi.encodePacked(agreementId, "RESOLVE_DISPUTE")).toEthSignedMessageHash();
+        bytes32 resolveDigest = keccak256(
+            abi.encodePacked(block.chainid, address(this), agreementId, "RESOLVE_DISPUTE")
+        ).toEthSignedMessageHash();
         address recoveredLandlord = resolveDigest.recover(landlordSig);
         address recoveredTenant = resolveDigest.recover(tenantSig);
 

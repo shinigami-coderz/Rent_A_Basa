@@ -115,7 +115,7 @@ contract TenancyReview is Ownable, ITenancyReview {
         bytes calldata signature
     ) external override returns (bool) {
         bytes32 digest = keccak256(
-            abi.encodePacked(reviewId, agreementId, rating, reviewContentHash, "SUBMIT_REVIEW")
+            abi.encodePacked(block.chainid, address(this), reviewId, agreementId, rating, reviewContentHash, "SUBMIT_REVIEW")
         ).toEthSignedMessageHash();
 
         address recoveredReviewer = digest.recover(signature);

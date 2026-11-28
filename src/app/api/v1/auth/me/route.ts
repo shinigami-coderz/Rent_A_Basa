@@ -11,38 +11,19 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAccessToken } from "@/server/lib/lib.jwt";
+import { authenticateRequest } from "@/server/lib/lib.auth";
 import { findUserById, toSafeUser } from "@/server/db/repositories/repositories.user";
-import { ACCESS_TOKEN_COOKIE_NAME } from "@/server/lib/lib.cookies";
 import { apiUnauthorized, apiInternalError } from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
-    let token: string | null = null;
-
-    // Check Authorization header first
-    const authHeader = req.headers.get("authorization");
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-      token = authHeader.substring(7);
-    }
-
-    // Fall back to HttpOnly cookie
-    if (!token) {
-      token = req.cookies.get(ACCESS_TOKEN_COOKIE_NAME)?.value || null;
-    }
-
-    if (!token) {
-      return apiUnauthorized("Authentication required: Missing access token");
-    }
-
-    // Verify token cryptographically
-    const payload = await verifyAccessToken(token);
-    if (!payload) {
-      return apiUnauthorized("Authentication failed: Invalid or expired access token");
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required or session revoked");
     }
 
     // Retrieve fresh user record from database
-    const user = await findUserById(payload.userId);
+    const user = await findUserById(authUser.userId);
     if (!user) {
       return apiUnauthorized("Authentication failed: User account no longer exists");
     }

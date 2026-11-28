@@ -152,7 +152,7 @@ export async function addCommunityMember(
     INSERT INTO community_members (community_id, user_id, role, unit_label)
     VALUES ($1, $2, $3, $4)
     ON CONFLICT (community_id, user_id) DO UPDATE
-    SET role = EXCLUDED.role, unit_label = EXCLUDED.unit_label
+    SET unit_label = COALESCE(EXCLUDED.unit_label, community_members.unit_label)
     RETURNING *;
   `;
   const result = await query<DbCommunityMember>(sql, [

@@ -145,17 +145,32 @@ Clears authentication cookies. Returns `200 OK`.
 
 ### 4.2. Email & National ID (NID) Verification
 
-#### `POST /api/v1/auth/verify-email`
-Verifies user email token sent during signup or resend.
-- **Request Body**: `{ "token": "abc123-uuid-token" }`
+#### `GET / POST /api/v1/auth/verify-email`
+Verifies user email via either the 6-digit code (`POST`) or the 1-click link sent to the inbox (`GET ?token=...`).
+- **Request Body (`POST`)**: `{ "email": "tanvir@example.com", "code": "481923" }` or `{ "token": "a4f89c02..." }`
 - **Responses**:
-  - `200 OK`: `{ "message": "Email verified successfully." }`
-  - `400 Bad Request`: Token expired or invalid.
+  - `200 OK`: `{ "success": true, "message": "Email address verified successfully." }`
+  - `400 Bad Request`: Code/token expired or invalid.
 
 #### `POST /api/v1/auth/resend-verification`
-Dispatches a new email verification token.
+Dispatches a fresh 6-digit code and 1-click verification link via SMTP email (rate-limited).
 - **Request Body**: `{ "email": "tanvir@example.com" }`
-- **Response `200 OK`**: `{ "message": "Verification token sent." }`
+- **Response `200 OK`**: `{ "success": true, "message": "A new 6-digit verification code and verification link have been sent to your email inbox." }`
+
+#### `POST /api/v1/auth/forgot-password`
+Initiates password reset by emailing a 6-digit reset code and a 1-click reset link (15-minute expiration, rate-limited, anti-enumeration).
+- **Request Body**: `{ "email": "tanvir@example.com" }`
+- **Response `200 OK`**: `{ "success": true, "message": "If an account exists with this email address, password reset instructions have been sent." }`
+
+#### `GET / POST /api/v1/auth/reset-password`
+Completes password reset. Clicking the email link (`GET ?token=...`) opens a ready-to-use browser reset form; API/frontend clients `POST` the code/token and new password. Invalidates all active sessions upon success.
+- **Request Body (`POST`)**: `{ "email": "tanvir@example.com", "code": "481923", "newPassword": "NewSecurePassword123!" }` or `{ "token": "<linkToken>", "newPassword": "NewSecurePassword123!" }`
+- **Responses**:
+  - `200 OK`: `{ "success": true, "message": "Password has been reset successfully. You may now log in with your new password." }`
+  - `400 Bad Request`: `INVALID_RESET_TOKEN`
+
+#### `POST /api/v1/jobs/cleanup-unverified`
+Deletes unverified email accounts older than `UNVERIFIED_ACCOUNT_RETENTION_HOURS` (default `24`). Runs automatically once per day via the background scheduler (`users.cleanup_unverified` job) and can also be triggered manually with `Authorization: Bearer <CRON_SECRET>` or Admin JWT.
 
 #### `POST /api/v1/auth/verify-nid`
 Submits National ID details and photos for review. Requires authenticated session.

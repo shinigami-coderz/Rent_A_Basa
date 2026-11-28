@@ -23,6 +23,7 @@ import {
 } from "@/server/validators/validators.notification";
 import * as notificationService from "@/server/services/services.notification";
 import {
+  apiForbidden,
   apiInternalError,
   apiUnauthorized,
   apiValidationError,
@@ -72,6 +73,10 @@ export async function POST(req: NextRequest) {
 
     if (!parseResult.success) {
       return apiValidationError(parseResult.error, "Validation failed", 400);
+    }
+
+    if (auth.role !== "admin" && parseResult.data.userId !== auth.userId) {
+      return apiForbidden("Forbidden: Only administrators can dispatch notifications to other users");
     }
 
     const notification = await notificationService.sendNotification(

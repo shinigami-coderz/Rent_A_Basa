@@ -1,0 +1,322 @@
+"use client";
+
+import React, { useState } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { X, Upload, CheckCircle2 } from "lucide-react";
+import { listingService } from "@/services/listingService";
+import { uploadService } from "@/services/uploadService";
+import type { Listing } from "@/types";
+
+interface CreateListingDialogProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreated: (listing: Listing) => void;
+}
+
+export function CreateListingDialog({
+  isOpen,
+  onClose,
+  onCreated,
+}: CreateListingDialogProps) {
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [propertyType, setPropertyType] = useState<
+    "flat" | "room" | "sublet" | "duplex"
+  >("flat");
+  const [area, setArea] = useState("Dhanmondi");
+  const [address, setAddress] = useState("");
+  const [monthlyRent, setMonthlyRent] = useState("25000");
+  const [deposit, setDeposit] = useState("50000");
+  const [bedrooms, setBedrooms] = useState("2");
+  const [bathrooms, setBathrooms] = useState("2");
+  const [availableFrom, setAvailableFrom] = useState("2026-12-01");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const photos: Array<{
+        imagekitFileId: string;
+        url: string;
+        thumbnailUrl?: string;
+        sortOrder: number;
+      }> = [];
+
+      if (photoFile) {
+        const uploaded = await uploadService.uploadFileDirect(
+          photoFile,
+          "/rent_a_basa/listings"
+        );
+        photos.push({
+          imagekitFileId: uploaded.fileId,
+          url: uploaded.url,
+          thumbnailUrl: uploaded.thumbnailUrl,
+          sortOrder: 0,
+        });
+      }
+
+      const created = await listingService.createListing({
+        title: title.trim(),
+        description: description.trim(),
+        propertyType,
+        area: area.trim(),
+        address: address.trim(),
+        monthlyRentBdt: Number(monthlyRent),
+        depositBdt: Number(deposit),
+        bedrooms: Number(bedrooms),
+        bathrooms: Number(bathrooms),
+        amenities: ["lift", "generator", "cctv"],
+        availableFrom,
+        photos,
+      });
+
+      onCreated(created);
+      onClose();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to publish listing."
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={onClose}
+          className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+        />
+
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 15 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 15 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-xl bg-white rounded-[28px] border border-[#e8e3d6] p-6 sm:p-8 shadow-xl z-10 text-left max-h-[90vh] overflow-y-auto"
+        >
+          <div className="flex items-start justify-between pb-4 border-b border-[#efeadd] mb-5">
+            <div>
+              <h3 className="font-serif font-semibold text-xl text-[#14231f]">
+                List a property
+              </h3>
+              <p className="text-xs text-[#52625c] mt-0.5">
+                Requires authenticated landlord account. Photos upload directly to ImageKit.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 text-[#52625c] hover:text-[#14231f] rounded-full hover:bg-[#f6f3ec] transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                Listing Title
+              </label>
+              <input
+                type="text"
+                required
+                minLength={5}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Sunlit 3-Bed Flat in Dhanmondi"
+                className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Property Type
+                </label>
+                <select
+                  value={propertyType}
+                  onChange={(e) =>
+                    setPropertyType(
+                      e.target.value as "flat" | "room" | "sublet" | "duplex"
+                    )
+                  }
+                  className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                >
+                  <option value="flat">Flat</option>
+                  <option value="room">Room</option>
+                  <option value="sublet">Sublet</option>
+                  <option value="duplex">Duplex</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Area
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={area}
+                  onChange={(e) => setArea(e.target.value)}
+                  className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                Full Address
+              </label>
+              <input
+                type="text"
+                required
+                minLength={5}
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+                placeholder="House 12, Road 5, Dhanmondi, Dhaka"
+                className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Rent (BDT)
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1000}
+                  value={monthlyRent}
+                  onChange={(e) => setMonthlyRent(e.target.value)}
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Deposit
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={deposit}
+                  onChange={(e) => setDeposit(e.target.value)}
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Beds
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={bedrooms}
+                  onChange={(e) => setBedrooms(e.target.value)}
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Baths
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={bathrooms}
+                  onChange={(e) => setBathrooms(e.target.value)}
+                  className="w-full text-sm px-3 py-2 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Available From
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={availableFrom}
+                  onChange={(e) => setAvailableFrom(e.target.value)}
+                  className="w-full text-sm px-4 py-2 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                  Property Photo (ImageKit)
+                </label>
+                <label className="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-[#0e6b57] bg-[#f6f3ec] text-xs font-medium text-[#0e6b57] cursor-pointer">
+                  <Upload className="w-4 h-4 shrink-0" />
+                  <span className="truncate">
+                    {photoFile ? photoFile.name : "Choose image file..."}
+                  </span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+                  />
+                </label>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
+                Description (min 20 chars)
+              </label>
+              <textarea
+                required
+                minLength={20}
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe natural light, floor, security, gas, and nearby amenities..."
+                className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec]"
+              />
+            </div>
+
+            {error && (
+              <div className="text-xs text-[#9b3a1e] bg-[#fbe3da] p-3 rounded-xl">
+                {error}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3 pt-3 border-t border-[#efeadd]">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={onClose}
+                className="px-5 py-2.5 rounded-full text-sm font-semibold text-[#52625c] hover:bg-[#f6f3ec] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold cursor-pointer disabled:opacity-60"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                {submitting ? "Publishing..." : "Publish listing"}
+              </button>
+            </div>
+          </form>
+        </motion.div>
+      </div>
+    </AnimatePresence>
+  );
+}

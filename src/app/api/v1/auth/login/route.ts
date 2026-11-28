@@ -14,9 +14,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { loginSchema } from "@/server/validators/validators.auth";
 import { authenticateUser } from "@/server/services/services.auth";
 import { setAuthCookies } from "@/server/lib/lib.cookies";
-import { checkRateLimit } from "@/server/lib/lib.rate-limiter";
+import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
+  apiError,
   apiValidationError,
   apiUnauthorized,
   apiInternalError,
@@ -24,14 +25,14 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
-    // Enforce rate limiting (SEC-06: max 5 login attempts per minute per IP)
-    const rateLimitResponse = checkRateLimit(req, {
-      maxRequests: 5,
+    // Enforce IP rate limiting first to limit unauthenticated flood traffic
+    const ipRateLimitResponse = checkRateLimit(req, {
+      maxRequests: 10,
       windowSeconds: 60,
       keyPrefix: "auth-login",
     });
-    if (rateLimitResponse) {
-      return rateLimitResponse;
+    if (ipRateLimitResponse) {
+      return ipRateLimitResponse;
     }
 
     const body = await req.json().catch(() => null);
@@ -50,9 +51,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Extract client IP and User-Agent for audit log tracking
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    // Account-scoped brute-force limiter (defeats proxy-IP rotation)
+    const accountRateLimitResponse = checkRateLimit(req, {
+      maxRequests: 5,
+      windowSeconds: 60,
+      keyPrefix: "auth-login-account",
+      identifier: validationResult.data.email,
+      identifierOnly: true,
+    });
+    if (accountRateLimitResponse) {
+      return accountRateLimitResponse;
+    }
+
+    const ipAddress = extractClientIp(req);
     const userAgent = req.headers.get("user-agent") || "unknown";
 
     // Authenticate credentials via domain service
@@ -85,6 +96,10 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error: any) {
+    if (error.message?.includes("verify your email")) {
+      return apiError(error.message, 403, "EMAIL_VERIFICATION_REQUIRED");
+    }
+
     if (
       error.message?.includes("Invalid email or password") ||
       error.message?.includes("deactivated")

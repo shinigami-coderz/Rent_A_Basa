@@ -14,7 +14,8 @@ node_modules/
 !.yarn/plugins
 !.yarn/releases
 !.yarn/versions
-.agents/skills/security-audit
+.agents/*
+/qa/*
 
 
 # ------------------------------------------------------------------------------
@@ -86,3 +87,8 @@ desktop.ini
 .workspaces/
 */.workspaces/
 
+
+# QA agent
+qa/runs/*/.secrets/
+qa/runs/*/*.raw
+__pycache__/

@@ -10,6 +10,7 @@
  */
 
 import { z } from "zod";
+import { isoDateString, trustedMediaUrl } from "./validators.common";
 
 /**
  * Permitted property types enum schema
@@ -27,8 +28,10 @@ export const propertyTypeSchema = z.enum([
  */
 export const listingPhotoInputSchema = z.object({
   imagekitFileId: z.string().min(1, "ImageKit file ID is required"),
-  url: z.string().url("Valid photo URL is required"),
-  thumbnailUrl: z.string().url().optional().nullable(),
+  url: trustedMediaUrl("Valid HTTPS ImageKit photo URL is required"),
+  thumbnailUrl: trustedMediaUrl("Valid HTTPS ImageKit thumbnail URL is required")
+    .optional()
+    .nullable(),
   sortOrder: z.number().int().default(0),
 });
 
@@ -39,25 +42,25 @@ export const createListingSchema = z.object({
   kind: z.enum(["vacancy", "tenant_request"]).default("vacancy"),
   title: z
     .string()
+    .trim()
     .min(5, "Title must be at least 5 characters long")
-    .max(200, "Title cannot exceed 200 characters")
-    .trim(),
+    .max(200, "Title cannot exceed 200 characters"),
   description: z
     .string()
+    .trim()
     .min(20, "Description must be at least 20 characters long")
-    .max(5000, "Description cannot exceed 5000 characters")
-    .trim(),
+    .max(5000, "Description cannot exceed 5000 characters"),
   propertyType: propertyTypeSchema,
   area: z
     .string()
+    .trim()
     .min(2, "Area is required (e.g. Dhanmondi, Mirpur)")
-    .max(100, "Area cannot exceed 100 characters")
-    .trim(),
+    .max(100, "Area cannot exceed 100 characters"),
   address: z
     .string()
+    .trim()
     .min(5, "Address must be at least 5 characters")
-    .max(500, "Address cannot exceed 500 characters")
-    .trim(),
+    .max(500, "Address cannot exceed 500 characters"),
   monthlyRentBdt: z
     .number()
     .positive("Monthly rent must be a positive number in BDT")
@@ -65,12 +68,13 @@ export const createListingSchema = z.object({
   depositBdt: z
     .number()
     .nonnegative("Deposit cannot be negative")
+    .max(50000000, "Deposit exceeds limit")
     .default(0),
   bedrooms: z.number().int().min(0, "Bedrooms cannot be negative").default(1),
   bathrooms: z.number().int().min(0, "Bathrooms cannot be negative").default(1),
   sqft: z.number().int().positive("Square footage must be positive").optional().nullable(),
   amenities: z.array(z.string()).default([]),
-  availableFrom: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Available date must be YYYY-MM-DD"),
+  availableFrom: isoDateString("Available date must be a valid YYYY-MM-DD calendar date"),
   photos: z.array(listingPhotoInputSchema).optional().default([]),
 });
 

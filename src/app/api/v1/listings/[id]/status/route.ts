@@ -10,6 +10,8 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
+import { isValidUuid } from "@/server/validators/validators.common";
 import { changeListingStatus } from "@/server/services/services.listing";
 import { z } from "zod";
 import {
@@ -37,8 +39,8 @@ export async function PATCH(
     }
 
     const { id } = await params;
-    if (!id) {
-      return apiBadRequest("Listing ID is required in URL parameters");
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Listing UUID is required in URL parameters");
     }
 
     // 2. Validate request body
@@ -57,8 +59,7 @@ export async function PATCH(
     }
 
     // 3. Extract IP for audit trail
-    const forwardedFor = req.headers.get("x-forwarded-for");
-    const ipAddress = forwardedFor ? forwardedFor.split(",")[0].trim() : "127.0.0.1";
+    const ipAddress = extractClientIp(req).slice(0, 45);
 
     // 4. Perform update via domain service
     const updated = await changeListingStatus(

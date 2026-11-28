@@ -13,6 +13,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { refreshSession } from "@/server/services/services.auth";
 import { setAuthCookies, REFRESH_TOKEN_COOKIE_NAME } from "@/server/lib/lib.cookies";
+import { checkRateLimit, extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   apiBadRequest,
   apiUnauthorized,
@@ -21,6 +22,15 @@ import {
 
 export async function POST(req: NextRequest) {
   try {
+    const rateLimitResponse = checkRateLimit(req, {
+      maxRequests: 20,
+      windowSeconds: 60,
+      keyPrefix: "auth-refresh",
+    });
+    if (rateLimitResponse) {
+      return rateLimitResponse;
+    }
+
     let refreshToken: string | null = null;
 
     // Check JSON body first
@@ -39,7 +49,10 @@ export async function POST(req: NextRequest) {
     }
 
     // Refresh session via domain service
-    const tokens = await refreshSession(refreshToken);
+    const tokens = await refreshSession(refreshToken, {
+      ipAddress: extractClientIp(req),
+      userAgent: req.headers.get("user-agent") || "unknown",
+    });
 
     const response = NextResponse.json(
       {

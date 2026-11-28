@@ -87,20 +87,7 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
 
   describe("Deployment Script Execution (deploy-local.ts)", () => {
     it("should execute deployment script and produce synchronized manifest files", async () => {
-      const manifest = await deployContracts();
-
-      expect(manifest.chainId).to.equal(31337);
-      expect(manifest.contracts.AgreementRecord).to.properAddress;
-      expect(manifest.contracts.PaymentRecord).to.properAddress;
-      expect(manifest.contracts.TenancyReview).to.properAddress;
-
-      // Check contracts/deployed-addresses.json exists and is valid
       const contractsManifestPath = path.join(__dirname, "..", "deployed-addresses.json");
-      expect(fs.existsSync(contractsManifestPath)).to.be.true;
-      const contractsFileContent = JSON.parse(fs.readFileSync(contractsManifestPath, "utf-8"));
-      expect(contractsFileContent.contracts.AgreementRecord).to.equal(manifest.contracts.AgreementRecord);
-
-      // Check src/server/blockchain/contracts.json exists and is synchronized
       const backendManifestPath = path.join(
         __dirname,
         "..",
@@ -110,9 +97,39 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
         "blockchain",
         "contracts.json"
       );
-      expect(fs.existsSync(backendManifestPath)).to.be.true;
-      const backendFileContent = JSON.parse(fs.readFileSync(backendManifestPath, "utf-8"));
-      expect(backendFileContent.contracts.TenancyReview).to.equal(manifest.contracts.TenancyReview);
+      const prevContractsManifest = fs.existsSync(contractsManifestPath)
+        ? fs.readFileSync(contractsManifestPath, "utf-8")
+        : null;
+      const prevBackendManifest = fs.existsSync(backendManifestPath)
+        ? fs.readFileSync(backendManifestPath, "utf-8")
+        : null;
+
+      try {
+        const manifest = await deployContracts();
+
+        expect(manifest.chainId).to.equal(31337);
+        expect(manifest.contracts.AgreementRecord).to.properAddress;
+        expect(manifest.contracts.PaymentRecord).to.properAddress;
+        expect(manifest.contracts.TenancyReview).to.properAddress;
+
+        // Check contracts/deployed-addresses.json exists and is valid
+        expect(fs.existsSync(contractsManifestPath)).to.be.true;
+        const contractsFileContent = JSON.parse(fs.readFileSync(contractsManifestPath, "utf-8"));
+        expect(contractsFileContent.contracts.AgreementRecord).to.equal(manifest.contracts.AgreementRecord);
+
+        // Check src/server/blockchain/contracts.json exists and is synchronized
+        expect(fs.existsSync(backendManifestPath)).to.be.true;
+        const backendFileContent = JSON.parse(fs.readFileSync(backendManifestPath, "utf-8"));
+        expect(backendFileContent.contracts.TenancyReview).to.equal(manifest.contracts.TenancyReview);
+      } finally {
+        // Restore pre-existing deployment manifests (e.g. live Sepolia) after local deploy test
+        if (prevContractsManifest !== null) {
+          fs.writeFileSync(contractsManifestPath, prevContractsManifest, "utf-8");
+        }
+        if (prevBackendManifest !== null) {
+          fs.writeFileSync(backendManifestPath, prevBackendManifest, "utf-8");
+        }
+      }
     });
   });
 
@@ -120,9 +137,16 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
     const sampleId1 = ethers.keccak256(ethers.toUtf8Bytes("sample-record-1"));
     const sampleId2 = ethers.keccak256(ethers.toUtf8Bytes("sample-record-2"));
     const sampleHash = ethers.keccak256(ethers.toUtf8Bytes("sample-hash-val"));
+    const sampleChainId = 31337n;
+    const sampleContractAddress = "0x5FbDB2315678afecb367f032d93F642f64180aa3";
 
     it("should generate deterministic agreement signing digest and verify with ECDSA", async () => {
-      const digest = getAgreementSigningDigest(sampleId1);
+      const digest = getAgreementSigningDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1,
+        sampleHash
+      );
       const signature = await signDigest(user, digest);
 
       // Recover using off-chain utility
@@ -131,35 +155,51 @@ describe("Hardhat Ignition Deployment Pipeline (Phase BC-5)", () => {
     });
 
     it("should generate deterministic agreement termination digest", async () => {
-      const digest = getAgreementTerminationDigest(sampleId1);
+      const digest = getAgreementTerminationDigest(sampleChainId, sampleContractAddress, sampleId1);
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic dispute resolution digest", async () => {
-      const digest = getAgreementDisputeResolutionDigest(sampleId1);
+      const digest = getAgreementDisputeResolutionDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1
+      );
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic payment confirmation digest", async () => {
-      const digest = getPaymentConfirmationDigest(sampleId1);
+      const digest = getPaymentConfirmationDigest(sampleChainId, sampleContractAddress, sampleId1);
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic payment dispute digest with reasonHash", async () => {
-      const digest = getPaymentDisputeDigest(sampleId1, sampleHash);
+      const digest = getPaymentDisputeDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1,
+        sampleHash
+      );
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
     });
 
     it("should generate deterministic review submission digest", async () => {
-      const digest = getReviewSubmissionDigest(sampleId1, sampleId2, 5, sampleHash);
+      const digest = getReviewSubmissionDigest(
+        sampleChainId,
+        sampleContractAddress,
+        sampleId1,
+        sampleId2,
+        5,
+        sampleHash
+      );
       const signature = await signDigest(user, digest);
       const recovered = recoverSignerAddress(digest, signature);
       expect(recovered).to.equal(user.address);
