@@ -12,6 +12,7 @@ import {
 } from '@/components/listings';
 
 import { listingService } from '@/services/listingService';
+import { authService } from '@/services/authService';
 import { mockListings } from '@/data/mockData';
 import { Listing, PropertyType } from '@/types';
 
@@ -21,6 +22,7 @@ export default function ListingsPage() {
   const [loading, setLoading] = useState(false);
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
+  const [isLandlord, setIsLandlord] = useState(false);
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -46,7 +48,7 @@ export default function ListingsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isPageChanging, setIsPageChanging] = useState(false);
 
-  // Fetch initial listing data from service
+  // Fetch initial listing data and current user role
   useEffect(() => {
     let isMounted = true;
     listingService.getListings().then((data) => {
@@ -55,6 +57,14 @@ export default function ListingsPage() {
         setLoading(false);
       }
     });
+    authService
+      .getCurrentUser()
+      .then((user) => {
+        if (isMounted && user?.role === 'landlord') {
+          setIsLandlord(true);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       isMounted = false;
     };
@@ -245,7 +255,9 @@ export default function ListingsPage() {
       <main className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
         {/* Modular Hero Header */}
         <ListingsHeroHeader
-          onOpenCreateListing={() => setIsCreateListingOpen(true)}
+          onOpenCreateListing={
+            isLandlord ? () => setIsCreateListingOpen(true) : undefined
+          }
         />
 
         {/* Modular Top Filter Panel (Above search box) */}
@@ -321,11 +333,13 @@ export default function ListingsPage() {
         />
       </main>
 
-      <CreateListingDialog
-        isOpen={isCreateListingOpen}
-        onClose={() => setIsCreateListingOpen(false)}
-        onCreated={(created) => setListings((prev) => [created, ...prev])}
-      />
+      {isLandlord && (
+        <CreateListingDialog
+          isOpen={isCreateListingOpen}
+          onClose={() => setIsCreateListingOpen(false)}
+          onCreated={(created) => setListings((prev) => [created, ...prev])}
+        />
+      )}
 
       <Footer />
     </div>
