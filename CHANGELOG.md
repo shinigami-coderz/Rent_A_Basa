@@ -32,6 +32,7 @@ in `Asia/Dhaka`.
 - `src/server/migrations/migrations.014_mutual_agreement_confirmation.sql`, `src/server/types/types.agreement.ts`, `src/server/db/repositories/repositories.agreement.ts`, `src/server/services/services.agreement.ts`, `src/app/api/v1/agreements/[id]/confirm/route.ts`: Enforced mutual landlord + tenant confirmation tracking (`landlord_confirmed_at`, `tenant_confirmed_at`) before advancing agreements from `draft` -> `pending_confirmation` -> `confirmed` and allowing ECDSA signatures (`OQ-06`).
 - `src/server/blockchain/contracts.json`, `contracts/deployed-addresses.json`, `src/server/blockchain/artifacts/*.json`: Exported updated Hardhat ABIs and redeployed `AgreementRecord` (`0x4F9909EE6e921cd45723735f48DE82A804F46Df6`), `PaymentRecord` (`0x26A69F1D1d60c7A32774d29f1f15027882888cC1`), and `TenancyReview` (`0x3a8b3114067F9E5871A5F4A1154587e9F3c4Ac2D`) to Sepolia (`chainId: 11155111`) so deployed on-chain domain-bound signature verification matches commit `a952577` (`OQ-08`).
 - `src/server/services/services.community.ts`, `src/app/api/v1/communities/[id]/notices/route.ts`: Restricted publishing official community notices to platform admins while making notice reads open to anyone (`OQ-11`).
+- `.env.example`, `contracts/hardhat.config.ts`: Consolidated environment configuration into a single root `.env` (`contracts/.env` removed), added `ETHERSCAN_API_KEY`, `REPORT_GAS`, and `TRUST_PROXY` to `.env.example`, and pointed Hardhat's `dotenv.config()` at `../.env`.
 
 ### Fixed
 
