@@ -73,9 +73,19 @@ export function mapServerMessage(
   };
 }
 
+export interface UserCommunitySummary {
+  id: string;
+  name: string;
+  area?: string;
+  address?: string;
+  listing_id?: string | null;
+  member_count?: number;
+}
+
 export const communityService = {
-  async loadCommunityOverview(): Promise<{
+  async loadCommunityOverview(selectedCommunityId?: string): Promise<{
     user: AuthUser | null;
+    communities: UserCommunitySummary[];
     communityId: string | null;
     buildingName: string;
     location: string;
@@ -87,6 +97,7 @@ export const communityService = {
     if (!user) {
       return {
         user: null,
+        communities: [],
         communityId: null,
         buildingName: "No Community Joined",
         location: "Dhaka, Bangladesh",
@@ -97,19 +108,19 @@ export const communityService = {
     }
 
     const listRes = await apiRequest<{
-      communities: Array<{
-        id: string;
-        name: string;
-        area?: string;
-        address?: string;
-        member_count?: number;
-      }>;
-    }>("/api/v1/communities");
+      communities: UserCommunitySummary[];
+    }>("/api/v1/communities?mine=true");
 
-    const first = listRes.communities?.[0];
-    if (!first) {
+    const communities = listRes.communities || [];
+    const active =
+      (selectedCommunityId
+        ? communities.find((c) => c.id === selectedCommunityId)
+        : undefined) ?? communities[0];
+
+    if (!active) {
       return {
         user,
+        communities: [],
         communityId: null,
         buildingName: "No Community Joined",
         location: "Dhaka, Bangladesh",
@@ -131,9 +142,9 @@ export const communityService = {
           name: string;
           description?: string;
         }>;
-      }>(`/api/v1/communities/${encodeURIComponent(first.id)}`),
+      }>(`/api/v1/communities/${encodeURIComponent(active.id)}`),
       apiRequest<{ notices: ServerNoticeRow[] }>(
-        `/api/v1/communities/${encodeURIComponent(first.id)}/notices`
+        `/api/v1/communities/${encodeURIComponent(active.id)}/notices`
       ).catch((err) => {
         if (err instanceof ApiError && err.status === 403) {
           return { notices: [] as ServerNoticeRow[] };
@@ -144,12 +155,13 @@ export const communityService = {
 
     return {
       user,
-      communityId: first.id,
-      buildingName: detail.community?.name || first.name,
+      communities,
+      communityId: active.id,
+      buildingName: detail.community?.name || active.name,
       location:
-        detail.community?.area || first.area || first.address || "Dhaka, Bangladesh",
+        detail.community?.area || active.area || active.address || "Dhaka, Bangladesh",
       neighborCount: Number(
-        detail.community?.member_count ?? first.member_count ?? 1
+        detail.community?.member_count ?? active.member_count ?? 1
       ),
       channels: (detail.channels || []).map((c) => ({
         id: c.id,

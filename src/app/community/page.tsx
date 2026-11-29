@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Building2, ArrowRight } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import {
@@ -15,6 +17,7 @@ import type { AuthUser } from "@/services/authService";
 import {
   communityService,
   type CommunityChannelItem,
+  type UserCommunitySummary,
 } from "@/services/communityService";
 import { ApiError } from "@/lib/apiClient";
 import CommunityLoading from "./loading";
@@ -23,6 +26,8 @@ export default function CommunityPage() {
   const router = useRouter();
   const [authChecking, setAuthChecking] = useState(true);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [communities, setCommunities] = useState<UserCommunitySummary[]>([]);
+  const [selectedCommunityId, setSelectedCommunityId] = useState<string | undefined>(undefined);
   const [communityId, setCommunityId] = useState<string | null>(null);
   const [buildingName, setBuildingName] = useState("No Community Joined");
   const [location, setLocation] = useState("Dhaka, Bangladesh");
@@ -41,20 +46,24 @@ export default function CommunityPage() {
       setLoadError(null);
       setErrorBanner(null);
       try {
-        const overview = await communityService.loadCommunityOverview();
+        const overview = await communityService.loadCommunityOverview(selectedCommunityId);
         if (!isMounted) return;
         if (!overview.user) {
           router.replace("/login?next=/community");
           return;
         }
         setCurrentUser(overview.user);
+        setCommunities(overview.communities);
         setCommunityId(overview.communityId);
         setBuildingName(overview.buildingName);
         setLocation(overview.location);
         setNeighborCount(overview.neighborCount);
         setChannels(overview.channels);
+        setMessages([]);
         if (overview.channels.length > 0) {
           setActiveChannelId(overview.channels[0].id);
+        } else {
+          setActiveChannelId("");
         }
         setNotices(overview.notices);
       } catch (err) {
@@ -73,7 +82,7 @@ export default function CommunityPage() {
     return () => {
       isMounted = false;
     };
-  }, [router, retryTick]);
+  }, [router, retryTick, selectedCommunityId]);
 
   useEffect(() => {
     if (!activeChannelId) return;
@@ -155,6 +164,10 @@ export default function CommunityPage() {
   const handleAddNotice = async (
     noticeData: Omit<CommunityNotice, "id" | "createdAt">
   ): Promise<boolean> => {
+    if (currentUser?.role !== "landlord") {
+      setErrorBanner("Only landlords can post official building notices.");
+      return false;
+    }
     if (!communityId) {
       setErrorBanner("Join or select a community before posting a notice.");
       return false;
@@ -212,38 +225,92 @@ export default function CommunityPage() {
       <Navbar authAction="signOut" />
 
       <main className="flex-1 pb-20">
-        <CommunityHeader
-          buildingName={buildingName}
-          location={location}
-          neighborCount={neighborCount}
-        />
-
-        {errorBanner && (
-          <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5">
-            <div className="rounded-2xl bg-[#fbe3da] text-[#9b3a1e] px-4 py-3 text-xs font-medium">
-              {errorBanner}
+        {!communityId ? (
+          <div className="max-w-[760px] mx-auto px-6 sm:px-10 pt-14">
+            <div className="bg-white border border-[#e8e3d6] rounded-[32px] p-8 sm:p-12 text-center shadow-[0_20px_50px_rgba(20,35,31,0.05)]">
+              <div className="w-14 h-14 rounded-full bg-[#dcebe4] text-[#0e6b57] flex items-center justify-center mx-auto mb-5">
+                <Building2 className="w-7 h-7" />
+              </div>
+              <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#14231f] mb-3">
+                No Apartment Community Yet
+              </h1>
+              <p className="text-sm sm:text-base text-[#52625c] leading-relaxed max-w-lg mx-auto mb-7">
+                {currentUser.role === "landlord"
+                  ? "Publish a property listing or finalize a tenancy agreement to automatically create your apartment's community and post notices for your residents."
+                  : "You will automatically join your apartment's dedicated community once you rent an apartment and finalize your rental agreement."}
+              </p>
+              <Link
+                href="/listings"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold transition-colors"
+              >
+                <span>
+                  {currentUser.role === "landlord"
+                    ? "Go to Listings"
+                    : "Browse Apartments"}
+                </span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
           </div>
+        ) : (
+          <>
+            <CommunityHeader
+              buildingName={buildingName}
+              location={location}
+              neighborCount={neighborCount}
+            />
+
+            {communities.length > 1 && (
+              <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5 flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#52625c] mr-1">
+                  Apartment:
+                </span>
+                {communities.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setSelectedCommunityId(c.id)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                      c.id === communityId
+                        ? "bg-[#14231f] text-[#f6f3ec]"
+                        : "bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {errorBanner && (
+              <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5">
+                <div className="rounded-2xl bg-[#fbe3da] text-[#9b3a1e] px-4 py-3 text-xs font-medium">
+                  {errorBanner}
+                </div>
+              </div>
+            )}
+
+            <div className="max-w-[1240px] mx-auto px-6 sm:px-10 flex flex-col lg:flex-row gap-7 items-start">
+              <CommunityChannelsSidebar
+                channels={channels}
+                activeChannelId={activeChannelId}
+                onSelectChannel={handleSelectChannel}
+              />
+
+              <CommunityChatView
+                channel={activeChannel}
+                messages={messages}
+                onSendMessage={handleSendMessage}
+              />
+
+              <CommunityNoticeBoard
+                notices={notices}
+                canPostNotice={currentUser.role === "landlord"}
+                onAddNotice={handleAddNotice}
+              />
+            </div>
+          </>
         )}
-
-        <div className="max-w-[1240px] mx-auto px-6 sm:px-10 flex flex-col lg:flex-row gap-7 items-start">
-          <CommunityChannelsSidebar
-            channels={channels}
-            activeChannelId={activeChannelId}
-            onSelectChannel={handleSelectChannel}
-          />
-
-          <CommunityChatView
-            channel={activeChannel}
-            messages={messages}
-            onSendMessage={handleSendMessage}
-          />
-
-          <CommunityNoticeBoard
-            notices={notices}
-            onAddNotice={handleAddNotice}
-          />
-        </div>
       </main>
 
       <Footer />
