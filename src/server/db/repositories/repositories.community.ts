@@ -95,6 +95,106 @@ export async function findCommunityById(
 }
 
 /**
+ * Finds a residential community linked to a specific property listing.
+ */
+export async function findCommunityByListingId(
+  listingId: string
+): Promise<DbCommunity | null> {
+  const sql = `SELECT * FROM communities WHERE listing_id = $1 LIMIT 1;`;
+  const result = await query<DbCommunity>(sql, [listingId]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Lists only communities where the given user is a member (landlord or rented tenant).
+ */
+export async function findCommunitiesForUser(
+  userId: string
+): Promise<(DbCommunity & { member_count: number })[]> {
+  const sql = `
+    SELECT
+      c.*,
+      (SELECT COUNT(*)::int FROM community_members m2 WHERE m2.community_id = c.id) AS member_count
+    FROM communities c
+    INNER JOIN community_members cm ON c.id = cm.community_id
+    WHERE cm.user_id = $1
+    ORDER BY c.created_at DESC;
+  `;
+  const result = await query<DbCommunity & { member_count: number }>(sql, [userId]);
+  return result.rows;
+}
+
+/**
+ * Ensures a dedicated residential community exists for a property listing and
+ * enrolls the landlord (and optionally the tenant once an agreement is finalized).
+ */
+export async function ensureCommunityForListing(params: {
+  listingId: string;
+  name: string;
+  address: string;
+  area: string;
+  landlordId: string;
+  tenantId?: string;
+  unitLabel?: string;
+}): Promise<DbCommunity> {
+  return withTransaction(async (client) => {
+    const existingRes = await client.query<DbCommunity>(
+      `SELECT * FROM communities WHERE listing_id = $1 LIMIT 1;`,
+      [params.listingId]
+    );
+
+    let community = existingRes.rows[0];
+    if (!community) {
+      const commRes = await client.query<DbCommunity>(
+        `
+        INSERT INTO communities (name, address, area, admin_id, listing_id)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING *;
+        `,
+        [params.name, params.address, params.area, params.landlordId, params.listingId]
+      );
+      community = commRes.rows[0];
+
+      const channels = [
+        { name: "General Discussion", key: "general", desc: "Open chat for apartment residents" },
+        { name: "Official Notices", key: "notices", desc: "Landlord announcements" },
+        { name: "Maintenance & Repairs", key: "maintenance", desc: "Shared utilities, elevator, generator discussions" },
+        { name: "Events & Gatherings", key: "events", desc: "Meetings and community events" },
+      ];
+      for (const ch of channels) {
+        await client.query(
+          `INSERT INTO community_channels (community_id, name, key, description) VALUES ($1, $2, $3, $4);`,
+          [community.id, ch.name, ch.key, ch.desc]
+        );
+      }
+    }
+
+    await client.query(
+      `
+      INSERT INTO community_members (community_id, user_id, role, unit_label)
+      VALUES ($1, $2, 'admin', 'Landlord')
+      ON CONFLICT (community_id, user_id) DO NOTHING;
+      `,
+      [community.id, params.landlordId]
+    );
+
+    if (params.tenantId) {
+      await client.query(
+        `
+        INSERT INTO community_members (community_id, user_id, role, unit_label)
+        VALUES ($1, $2, 'resident', $3)
+        ON CONFLICT (community_id, user_id) DO UPDATE
+        SET unit_label = COALESCE(EXCLUDED.unit_label, community_members.unit_label);
+        `,
+        [community.id, params.tenantId, params.unitLabel || "Resident"]
+      );
+    }
+
+    return community;
+  });
+}
+
+/**
  * Lists communities with optional area filtering.
  *
  * @param area - Optional area filter

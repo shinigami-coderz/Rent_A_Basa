@@ -4,32 +4,32 @@ import { listingService } from '@/services/listingService';
 import { apiRequest } from '@/lib/apiClient';
 
 export const initialAgreementState: RentalAgreementState = {
-  landlordName: 'Mr. Karim',
-  landlordPhone: '+880 1XXX-XXXXXX',
-  landlordEmail: 'karim@example.com',
-  tenantName: 'Rafiq Hasan',
-  tenantPhone: '+880 1XXX-XXXXXX',
-  tenantEmail: 'rafiq@example.com',
+  landlordName: '',
+  landlordPhone: '',
+  landlordEmail: '',
+  tenantName: '',
+  tenantPhone: '',
+  tenantEmail: '',
 
-  propertyAddress: 'Flat 4B, House 12, Road 5, Dhanmondi, Dhaka',
-  floorUnit: '4B',
+  propertyAddress: '',
+  floorUnit: '',
   propertyType: 'Flat',
-  bedrooms: '3',
+  bedrooms: '1',
 
-  startDate: '2026-11-01',
-  durationMonths: 24,
-  monthlyRent: 28000,
-  securityDeposit: 56000,
+  startDate: new Date().toISOString().slice(0, 10),
+  durationMonths: 12,
+  monthlyRent: 0,
+  securityDeposit: 0,
   rentDueDay: 5,
   paymentMethod: 'Bank transfer',
   lateFeePerDay: 100,
   noticePeriodDays: 60,
 
   incrementType: 'fixed',
-  increaseAmount: 1500,
-  increasePercentage: 5,
+  increaseAmount: 0,
+  increasePercentage: 0,
   repeatEveryMonths: 12,
-  firstIncreaseDate: '2027-11-01',
+  firstIncreaseDate: '',
   rentCap: null,
 
   utilities: {
@@ -112,12 +112,12 @@ function createAgreementForListing(listing: Listing): RentalAgreementState {
   const isHighValue = listing.rent >= 35000;
 
   return {
-    landlordName: listing.landlordName || 'Mr. Karim Chowdhury',
-    landlordPhone: listing.landlordPhone || '+880 1711-XXXXXX',
-    landlordEmail: listing.landlordEmail || 'landlord@rentabasa.com',
-    tenantName: 'Rafiq Hasan',
-    tenantPhone: '+880 1912-XXXXXX',
-    tenantEmail: 'rafiq@example.com',
+    landlordName: listing.landlordName || '',
+    landlordPhone: listing.landlordPhone || '',
+    landlordEmail: listing.landlordEmail || '',
+    tenantName: '',
+    tenantPhone: '',
+    tenantEmail: '',
 
     propertyAddress: `${listing.title}, ${listing.location}`,
     floorUnit: listing.floor || '4B',
@@ -217,90 +217,144 @@ function createAgreementForListing(listing: Listing): RentalAgreementState {
  * Service to handle Rental Agreement lifecycle per property.
  * Maintains isolated, unique agreements for every house in memory and localStorage.
  */
+interface ServerAgreementRow {
+  id: string;
+  listing_id: string;
+  status?: string;
+  blockchain_tx_hash?: string | null;
+  landlord_signed_at?: string | null;
+  tenant_signed_at?: string | null;
+  terms_json?: {
+    propertyAddress?: string;
+    floorUnit?: string;
+    propertyType?: string;
+    bedrooms?: string | number;
+    startDate?: string;
+    durationMonths?: number;
+    monthlyRentBdt?: number;
+    depositBdt?: number;
+    rentDueDay?: number;
+    paymentMethod?: string;
+    lateFeePerDay?: number;
+    noticePeriodDays?: number;
+    incrementType?: 'never' | 'fixed' | 'percentage';
+    increaseAmount?: number;
+    increasePercentage?: number;
+    repeatEveryMonths?: number;
+    firstIncreaseDate?: string;
+    rentCap?: number | null;
+    landlordName?: string;
+    landlordPhone?: string;
+    landlordEmail?: string;
+    tenantName?: string;
+    tenantPhone?: string;
+    tenantEmail?: string;
+  };
+}
+
+function hydrateFromServerAgreement(
+  base: RentalAgreementState,
+  matched: ServerAgreementRow
+): RentalAgreementState {
+  const t = matched.terms_json || {};
+  const isLocked = matched.status === 'locked' || matched.status === 'active';
+  return {
+    ...base,
+    agreementId: matched.id,
+    landlordName: t.landlordName || base.landlordName,
+    landlordPhone: t.landlordPhone || base.landlordPhone,
+    landlordEmail: t.landlordEmail || base.landlordEmail,
+    tenantName: t.tenantName || base.tenantName,
+    tenantPhone: t.tenantPhone || base.tenantPhone,
+    tenantEmail: t.tenantEmail || base.tenantEmail,
+    propertyAddress: t.propertyAddress || base.propertyAddress,
+    floorUnit: t.floorUnit || base.floorUnit,
+    propertyType: t.propertyType || base.propertyType,
+    bedrooms: t.bedrooms ? String(t.bedrooms) : base.bedrooms,
+    startDate: t.startDate || base.startDate,
+    durationMonths: t.durationMonths ?? base.durationMonths,
+    monthlyRent: t.monthlyRentBdt ?? base.monthlyRent,
+    securityDeposit: t.depositBdt ?? base.securityDeposit,
+    rentDueDay: t.rentDueDay ?? base.rentDueDay,
+    paymentMethod: t.paymentMethod || base.paymentMethod,
+    lateFeePerDay: t.lateFeePerDay ?? base.lateFeePerDay,
+    noticePeriodDays: t.noticePeriodDays ?? base.noticePeriodDays,
+    incrementType: t.incrementType || base.incrementType,
+    increaseAmount: t.increaseAmount ?? base.increaseAmount,
+    increasePercentage: t.increasePercentage ?? base.increasePercentage,
+    repeatEveryMonths: t.repeatEveryMonths ?? base.repeatEveryMonths,
+    firstIncreaseDate: t.firstIncreaseDate || base.firstIncreaseDate,
+    rentCap: t.rentCap ?? base.rentCap,
+    isLocked,
+    landlordSigned: Boolean(matched.landlord_signed_at) || isLocked,
+    tenantSigned: Boolean(matched.tenant_signed_at) || isLocked,
+    blockchainTxHash: matched.blockchain_tx_hash ?? base.blockchainTxHash,
+  };
+}
+
 class AgreementService {
   private agreements: Map<string, RentalAgreementState> = new Map();
 
-  constructor() {
-    // Pre-populate with initial agreement for default prop-1
-    this.agreements.set('prop-1', { ...initialAgreementState });
-  }
-
   private getStorageKey(propertyId: string): string {
-    return `rent_a_basa_agreement_${propertyId}`;
+    return `rent_a_basa_agreement_${propertyId || 'default'}`;
   }
 
-  async getAgreement(propertyId: string = 'prop-1'): Promise<RentalAgreementState> {
-    await new Promise((resolve) => setTimeout(resolve, 60));
+  async getAgreement(propertyId: string = ''): Promise<RentalAgreementState> {
+    const cacheKey = propertyId || 'default';
 
-    // 1. Try browser localStorage if available
-    if (typeof window !== 'undefined') {
-      try {
-        const cached = localStorage.getItem(this.getStorageKey(propertyId));
-        if (cached) {
-          const parsed = JSON.parse(cached) as RentalAgreementState;
-          this.agreements.set(propertyId, parsed);
-          return { ...parsed };
-        }
-      } catch {
-        // Fallback to memory
-      }
-    }
-
-    // 2. Check memory map
-    if (this.agreements.has(propertyId)) {
-      return { ...this.agreements.get(propertyId)! };
-    }
-
-    // 3. Generate unique tailored agreement from listing metadata (DB or mock)
-    const listing =
-      mockListings.find((l) => l.id === propertyId) ??
-      (await listingService.getListingById(propertyId));
-    const newAgreement = listing
-      ? { ...createAgreementForListing(listing), agreementId: undefined as string | undefined }
-      : { ...initialAgreementState };
-
-    const uuidRegex =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (uuidRegex.test(propertyId)) {
-      try {
-        const listRes = await apiRequest<{
-          agreements: Array<{
-            id: string;
-            listing_id: string;
-            status?: string;
-            blockchain_tx_hash?: string | null;
-          }>;
-        }>('/api/v1/agreements');
-        const matched = listRes.agreements?.find(
+    // 1. Check backend agreements first (real user agreements)
+    let matchedServerAgreement: ServerAgreementRow | undefined;
+    try {
+      const listRes = await apiRequest<{
+        agreements: ServerAgreementRow[];
+      }>('/api/v1/agreements');
+      if (propertyId) {
+        matchedServerAgreement = listRes.agreements?.find(
           (a) => a.id === propertyId || a.listing_id === propertyId
         );
-        if (matched) {
-          newAgreement.agreementId = matched.id;
-          if (matched.status === 'locked' || matched.status === 'active') {
-            newAgreement.isLocked = true;
-            newAgreement.tenantSigned = true;
-          }
-          if (matched.blockchain_tx_hash) {
-            newAgreement.blockchainTxHash = matched.blockchain_tx_hash;
-          }
-        }
-      } catch {
-        // Keep generated draft if user has no matching agreement yet
+      } else if (listRes.agreements?.length) {
+        matchedServerAgreement = listRes.agreements[0];
       }
+    } catch {
+      // Unauthenticated or no agreements yet
     }
 
-    this.agreements.set(propertyId, newAgreement);
+    // 2. Resolve listing metadata from live API first (fallback to mock only if unavailable)
+    const targetListingId = matchedServerAgreement?.listing_id || propertyId;
+    let listing: Listing | null = null;
+    if (targetListingId) {
+      listing =
+        (await listingService.getListingById(targetListingId)) ??
+        mockListings.find((l) => l.id === targetListingId) ??
+        null;
+    } else {
+      const allListings = await listingService.getListings();
+      listing = allListings[0] ?? null;
+    }
 
-    // Save to storage
-    if (typeof window !== 'undefined') {
+    let resolved: RentalAgreementState = listing
+      ? { ...createAgreementForListing(listing), agreementId: undefined }
+      : { ...initialAgreementState };
+
+    if (matchedServerAgreement) {
+      resolved = hydrateFromServerAgreement(resolved, matchedServerAgreement);
+    }
+
+    // 3. Apply saved local draft only if not locked on server
+    if (!resolved.isLocked && typeof window !== 'undefined') {
       try {
-        localStorage.setItem(this.getStorageKey(propertyId), JSON.stringify(newAgreement));
+        const cached = localStorage.getItem(this.getStorageKey(cacheKey));
+        if (cached) {
+          const parsed = JSON.parse(cached) as RentalAgreementState;
+          resolved = { ...resolved, ...parsed, agreementId: resolved.agreementId };
+        }
       } catch {
         // Ignore storage errors
       }
     }
 
-    return { ...newAgreement };
+    this.agreements.set(cacheKey, resolved);
+    return { ...resolved };
   }
 
   async saveDraft(

@@ -46,10 +46,13 @@ function mapServerListingToFrontend(item: ListingWithPhotos): Listing {
     propertyType: PROPERTY_TYPE_LABEL_MAP[item.property_type] || "Flat",
     verified: item.status === "active",
     description: item.description,
-    availableFrom:
-      typeof item.available_from === "string"
-        ? item.available_from
-        : new Date(item.available_from).toISOString().split("T")[0],
+    availableFrom: (() => {
+      const d = new Date(item.available_from);
+      if (Number.isNaN(d.getTime())) {
+        return String(item.available_from).slice(0, 10);
+      }
+      return d.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+    })(),
     landlordName: item.author_name || "Verified Landlord",
     landlordPhone: item.author_phone || "",
     landlordVerified: true,

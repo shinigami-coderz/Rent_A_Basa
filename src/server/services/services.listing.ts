@@ -17,6 +17,7 @@ import {
   updateListingStatus,
 } from "../db/repositories/repositories.listing";
 import { findUserById, recordAuditLog } from "../db/repositories/repositories.user";
+import { ensureCommunityForListing } from "../db/repositories/repositories.community";
 import {
   CreateListingInput,
   createListingSchema,
@@ -74,6 +75,15 @@ export async function publishListing(
       photoCount: photos.length,
     },
     ipAddress: auditContext?.ipAddress,
+  });
+
+  // Ensure a dedicated apartment community exists for this listing with the landlord enrolled
+  await ensureCommunityForListing({
+    listingId: created.id,
+    name: created.title,
+    address: created.address,
+    area: created.area,
+    landlordId: userId,
   });
 
   return created;

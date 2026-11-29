@@ -223,6 +223,10 @@ export default function ProfilePage() {
           nidRejectionReason={nidRejectionReason}
           onEditProfile={() => setIsEditProfileOpen(true)}
           onOpenNidVerification={() => setIsNidDialogOpen(true)}
+          onAvatarUpdated={(avatarUrl) => {
+            setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
+            setActionBanner("Profile photo updated successfully.");
+          }}
         />
 
         <div className="flex-1 w-full min-w-0 flex flex-col gap-7">

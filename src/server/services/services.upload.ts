@@ -11,7 +11,10 @@
  * Follows naming convention: foldername.filename.extension
  */
 
-import { getImageKit, ImageKitAuthParameters } from "../config/config.imagekit";
+import {
+  createImageKitAuthParameters,
+  ImageKitAuthParameters,
+} from "../config/config.imagekit";
 
 /**
  * Permitted file kinds for upload validation
@@ -58,12 +61,7 @@ export function generateImageKitAuth(
   token?: string,
   expire?: number
 ): ImageKitAuthParameters {
-  const authParams = getImageKit().getAuthenticationParameters(token, expire);
-  return {
-    signature: authParams.signature,
-    token: authParams.token,
-    expire: authParams.expire,
-  };
+  return createImageKitAuthParameters(token, expire);
 }
 
 /**

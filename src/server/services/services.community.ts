@@ -12,6 +12,7 @@
 import {
   createCommunity,
   findCommunityById,
+  findCommunitiesForUser,
   listCommunities,
   findCommunityMember,
   addCommunityMember,
@@ -253,8 +254,12 @@ export async function publishNotice(
   }
 
   const user = await findUserById(userId);
-  if (!user || user.role !== "admin") {
-    throw new Error("Unauthorized: Only administrators can publish official notices");
+  const member = await findCommunityMember(communityId, userId);
+  const isLandlordForCommunity =
+    user?.role === "landlord" &&
+    (community.admin_id === userId || Boolean(member));
+  if (!user || (!isLandlordForCommunity && user.role !== "admin")) {
+    throw new Error("Unauthorized: Only landlords can publish official notices");
   }
 
   const notice = await createNotice(communityId, userId, validated);
@@ -332,4 +337,13 @@ export async function discoverCommunities(
   area?: string
 ): Promise<DbCommunity[]> {
   return listCommunities(area);
+}
+
+/**
+ * Lists only the apartment communities the user belongs to (as landlord or rented tenant).
+ */
+export async function getUserCommunities(
+  userId: string
+): Promise<(DbCommunity & { member_count: number })[]> {
+  return findCommunitiesForUser(userId);
 }

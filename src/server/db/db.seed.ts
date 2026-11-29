@@ -17,9 +17,34 @@ async function seedDatabase(): Promise<void> {
 
   const landlordPasswordHash = await hashPassword("LandlordPass123!");
   const tenantPasswordHash = await hashPassword("TenantPass123!");
+  const adminPasswordHash = await hashPassword("AdminPass123!");
 
   await withTransaction(async (client) => {
-    // 1. Seed synthetic Landlord & Tenant users
+    // 1. Seed synthetic Landlord, Tenant & Admin users
+    await client.query(
+      `
+      INSERT INTO users (
+        name, email, phone, password_hash, role, wallet_address,
+        is_verified, email_verified, email_verified_at,
+        nid_verified, nid_verified_at, nid_verification_status,
+        disclaimer_accepted_at
+      )
+      VALUES ($1, $2, $3, $4, 'admin', $5, TRUE, TRUE, NOW(), TRUE, NOW(), 'verified', NOW())
+      ON CONFLICT (email) DO UPDATE SET
+        role = 'admin',
+        is_verified = TRUE,
+        email_verified = TRUE,
+        nid_verified = TRUE,
+        nid_verification_status = 'verified';
+      `,
+      [
+        "Platform Admin",
+        "admin@example.com",
+        "+8801710000000",
+        adminPasswordHash,
+        "0x3333333333333333333333333333333333333333",
+      ]
+    );
     const landlordRes = await client.query<{ id: string }>(
       `
       INSERT INTO users (name, email, phone, password_hash, role, wallet_address, is_verified, disclaimer_accepted_at)
@@ -232,6 +257,7 @@ async function seedDatabase(): Promise<void> {
   });
 
   console.log("[Seed] Done! Sample login accounts:");
+  console.log("  Admin:    admin@example.com / AdminPass123!");
   console.log("  Landlord: karim@example.com / LandlordPass123!");
   console.log("  Tenant:   rafiq@example.com / TenantPass123!");
 }

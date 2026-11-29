@@ -29,6 +29,7 @@ import {
 } from "../db/repositories/repositories.agreement";
 import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
 import { findListingById } from "../db/repositories/repositories.listing";
+import { ensureCommunityForListing } from "../db/repositories/repositories.community";
 import { isPlaceholderWalletAddress } from "./services.auth";
 import { hashAgreementTerms } from "../lib/lib.hasher";
 import { getDeploymentManifest } from "../blockchain/client";
@@ -353,6 +354,18 @@ export async function signAgreementOnline(
     throw new Error("Failed to record agreement signature");
   }
   const isNowLocked = updated.status === "locked";
+
+  if (isNowLocked && existing.property_id) {
+    const listing = await findListingById(existing.property_id);
+    await ensureCommunityForListing({
+      listingId: existing.property_id,
+      name: listing?.title || "Apartment Community",
+      address: listing?.address || "",
+      area: listing?.area || "Dhaka",
+      landlordId: existing.landlord_id,
+      tenantId: existing.tenant_id,
+    });
+  }
 
   // Audit log signature
   await recordAuditLog({

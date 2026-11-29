@@ -48,6 +48,9 @@ export interface DbUser {
   /** Pseudonymous EVM public wallet address for cryptographic signatures */
   wallet_address: string;
 
+  /** Optional ImageKit HTTPS URL for user's profile avatar */
+  avatar_url?: string | null;
+
   /** Legacy verification flag */
   is_verified: boolean;
 

@@ -7,6 +7,7 @@ import { CommunityNotice } from "@/data/mockCommunity";
 
 interface CommunityNoticeBoardProps {
   notices: CommunityNotice[];
+  canPostNotice?: boolean;
   onAddNotice: (
     notice: Omit<CommunityNotice, "id" | "createdAt">
   ) => Promise<boolean> | void;
@@ -14,6 +15,7 @@ interface CommunityNoticeBoardProps {
 
 export function CommunityNoticeBoard({
   notices,
+  canPostNotice = false,
   onAddNotice,
 }: CommunityNoticeBoardProps) {
   const [title, setTitle] = useState("");
@@ -118,14 +120,15 @@ export function CommunityNoticeBoard({
         })}
       </div>
 
-      {/* Post a Notice Form Card (Admin only) */}
+      {/* Post a Notice Form Card (Landlord only) */}
+      {canPostNotice && (
       <div className="bg-[#14231f] text-[#f6f3ec] rounded-[24px] p-6 flex flex-col gap-4 shadow-sm text-left">
         <div className="flex items-center justify-between">
           <h3 className="font-serif text-lg font-semibold text-[#f6f3ec]">
             Post a notice
           </h3>
           <span className="text-[11px] font-semibold bg-[#e0a030] text-[#14231f] px-2.5 py-0.5 rounded-full">
-            Admin only
+            Landlord only
           </span>
         </div>
 
@@ -191,6 +194,7 @@ export function CommunityNoticeBoard({
           )}
         </AnimatePresence>
       </div>
+      )}
     </aside>
   );
 }
