@@ -16,6 +16,7 @@ import {
   RentIncrementCard,
   UtilitiesRulesCard,
   ConditionsCard,
+  LandlordTermsSummaryCard,
   AgreementSummaryCard,
   AddConditionDialog,
   ValidationAlertDialog,
@@ -30,13 +31,14 @@ import AgreementLoading from './loading';
 function AgreementContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const propertyId = searchParams.get('propertyId') || 'prop-1';
+  const propertyId = searchParams.get('propertyId') || '';
 
   // Service-driven agreement state (unique per propertyId)
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
   const [loading, setLoading] = useState(true);
   const [authChecking, setAuthChecking] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [userRole, setUserRole] = useState<'tenant' | 'landlord' | 'admin'>('tenant');
   const [nidVerified, setNidVerified] = useState(true);
   const [nidStatus, setNidStatus] = useState<NidVerificationStatus>('unverified');
   const [retryTick, setRetryTick] = useState(0);
@@ -72,6 +74,7 @@ function AgreementContent() {
           router.replace(`/login?next=${encodeURIComponent(nextUrl)}`);
           return;
         }
+        setUserRole(user.role);
         setAuthChecking(false);
 
         const [verStatus, data] = await Promise.all([
@@ -130,27 +133,37 @@ function AgreementContent() {
     };
   }, [propertyId, router, retryTick]);
 
-  // Helper to update specific fields in agreement state
+  const tenantOnlyFields = new Set<keyof RentalAgreementState>([
+    'tenantName',
+    'tenantPhone',
+    'tenantEmail',
+  ]);
+  const isTenant = userRole === 'tenant';
+  const isLandlord = userRole === 'landlord';
+
+  // Helper to update specific fields in agreement state (role-scoped)
   const updateField = <K extends keyof RentalAgreementState>(
     field: K,
     value: RentalAgreementState[K]
   ) => {
     if (isLocked) return;
+    if (isTenant && !tenantOnlyFields.has(field)) return;
+    if (isLandlord && tenantOnlyFields.has(field)) return;
     setAgreement((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Helper for utility toggles
+  // Helper for utility toggles (landlord/admin only)
   const toggleUtility = (key: keyof RentalAgreementState['utilities']) => {
-    if (isLocked) return;
+    if (isLocked || isTenant) return;
     setAgreement((prev) => ({
       ...prev,
       utilities: { ...prev.utilities, [key]: !prev.utilities[key] },
     }));
   };
 
-  // Helper for house rules toggles
+  // Helper for house rules toggles (landlord/admin only)
   const toggleRule = (key: keyof RentalAgreementState['houseRules']) => {
-    if (isLocked) return;
+    if (isLocked || isTenant) return;
     setAgreement((prev) => ({
       ...prev,
       houseRules: { ...prev.houseRules, [key]: !prev.houseRules[key] },
@@ -206,6 +219,14 @@ function AgreementContent() {
     }
   };
 
+  const allRequiredConditionsAccepted = useMemo(
+    () =>
+      agreement.conditions
+        .filter((c) => c.required)
+        .every((c) => c.accepted),
+    [agreement.conditions]
+  );
+
   // Handle Blockchain Finalization via Service Layer (persisted per property)
   const handleFinalize = async () => {
     if (!nidVerified) {
@@ -213,6 +234,13 @@ function AgreementContent() {
         nidStatus === 'pending'
           ? 'Your NID verification is currently under admin review (within 3 days). You cannot enter or sign a rental agreement until your NID is verified.'
           : 'National ID (NID) verification is required for both tenants and landlords before entering a rental agreement. Please verify your NID in Profile.'
+      );
+      setIsValidationAlertOpen(true);
+      return;
+    }
+    if (!allRequiredConditionsAccepted) {
+      setValidationAlertMessage(
+        'Please accept all required conditions before proceeding to finalize the agreement.'
       );
       setIsValidationAlertOpen(true);
       return;
@@ -249,13 +277,14 @@ function AgreementContent() {
     }
   };
 
-  // Handle Add Condition via Dialog UI (no native prompt)
+  // Handle Add Condition via Dialog UI (landlords/admins only; tenants cannot add conditions)
   const handleAddConditionSubmit = (newCondData: {
     title: string;
     description: string;
     stage: 'before_move_in' | 'during_tenancy';
     required: boolean;
   }) => {
+    if (userRole === 'tenant') return;
     const newCond = {
       id: `c-${Date.now()}`,
       ...newCondData,
@@ -307,6 +336,7 @@ function AgreementContent() {
 
   return (
     <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+      <div className={isPdfPreviewOpen ? 'print:hidden flex flex-col flex-1' : 'flex flex-col flex-1'}>
       <Navbar authAction="signOut" />
 
       {/* Header matching Agreement.dc.html */}
@@ -360,69 +390,86 @@ function AgreementContent() {
 
       {/* Main Content Layout: Form Left, Sticky Summary Right */}
       <div className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pb-28 flex flex-col lg:flex-row gap-8 items-start flex-1">
-        {/* Left Form Column (Numbered Cards 1 to 6) */}
+        {/* Left Column: Formatted Landlord Summary for Tenants, or Editable Form Cards for Landlords */}
         <div className="flex-1 w-full min-w-0 flex flex-col gap-7">
-          <PartiesCard
-            isLocked={isLocked}
-            landlordName={agreement.landlordName}
-            landlordPhone={agreement.landlordPhone}
-            landlordEmail={agreement.landlordEmail}
-            tenantName={agreement.tenantName}
-            tenantPhone={agreement.tenantPhone}
-            tenantEmail={agreement.tenantEmail}
-            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
-          />
+          {isTenant ? (
+            <LandlordTermsSummaryCard
+              agreement={agreement}
+              incrementExplanation={incrementExplanation}
+              isLocked={isLocked}
+              onChangeTenantField={(field, val) => updateField(field, val)}
+            />
+          ) : (
+            <>
+              <PartiesCard
+                isLocked={isLocked}
+                userRole={userRole}
+                landlordName={agreement.landlordName}
+                landlordPhone={agreement.landlordPhone}
+                landlordEmail={agreement.landlordEmail}
+                tenantName={agreement.tenantName}
+                tenantPhone={agreement.tenantPhone}
+                tenantEmail={agreement.tenantEmail}
+                onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+              />
 
-          <PropertyCard
-            isLocked={isLocked}
-            propertyAddress={agreement.propertyAddress}
-            floorUnit={agreement.floorUnit}
-            propertyType={agreement.propertyType}
-            bedrooms={agreement.bedrooms}
-            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
-          />
+              <PropertyCard
+                isLocked={isLocked}
+                propertyAddress={agreement.propertyAddress}
+                floorUnit={agreement.floorUnit}
+                propertyType={agreement.propertyType}
+                bedrooms={agreement.bedrooms}
+                onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+              />
 
-          <TermRentCard
-            isLocked={isLocked}
-            startDate={agreement.startDate}
-            durationMonths={agreement.durationMonths}
-            monthlyRent={agreement.monthlyRent}
-            securityDeposit={agreement.securityDeposit}
-            rentDueDay={agreement.rentDueDay}
-            paymentMethod={agreement.paymentMethod}
-            lateFeePerDay={agreement.lateFeePerDay}
-            noticePeriodDays={agreement.noticePeriodDays}
-            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
-          />
+              <TermRentCard
+                isLocked={isLocked}
+                startDate={agreement.startDate}
+                durationMonths={agreement.durationMonths}
+                monthlyRent={agreement.monthlyRent}
+                securityDeposit={agreement.securityDeposit}
+                rentDueDay={agreement.rentDueDay}
+                paymentMethod={agreement.paymentMethod}
+                lateFeePerDay={agreement.lateFeePerDay}
+                noticePeriodDays={agreement.noticePeriodDays}
+                onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+              />
 
-          <RentIncrementCard
-            isLocked={isLocked}
-            incrementType={agreement.incrementType}
-            increaseAmount={agreement.increaseAmount}
-            increasePercentage={agreement.increasePercentage}
-            repeatEveryMonths={agreement.repeatEveryMonths}
-            firstIncreaseDate={agreement.firstIncreaseDate}
-            rentCap={agreement.rentCap}
-            incrementExplanation={incrementExplanation}
-            onChangeIncrementType={(type) => updateField('incrementType', type)}
-            onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
-          />
+              <RentIncrementCard
+                isLocked={isLocked}
+                incrementType={agreement.incrementType}
+                increaseAmount={agreement.increaseAmount}
+                increasePercentage={agreement.increasePercentage}
+                repeatEveryMonths={agreement.repeatEveryMonths}
+                firstIncreaseDate={agreement.firstIncreaseDate}
+                rentCap={agreement.rentCap}
+                incrementExplanation={incrementExplanation}
+                onChangeIncrementType={(type) => updateField('incrementType', type)}
+                onChangeField={(field, val) => updateField(field as keyof RentalAgreementState, val)}
+              />
 
-          <UtilitiesRulesCard
-            isLocked={isLocked}
-            utilities={agreement.utilities}
-            houseRules={agreement.houseRules}
-            additionalNotes={agreement.additionalNotes}
-            onToggleUtility={toggleUtility}
-            onToggleRule={toggleRule}
-            onChangeNotes={(notes) => updateField('additionalNotes', notes)}
-          />
+              <UtilitiesRulesCard
+                isLocked={isLocked}
+                utilities={agreement.utilities}
+                houseRules={agreement.houseRules}
+                additionalNotes={agreement.additionalNotes}
+                onToggleUtility={toggleUtility}
+                onToggleRule={toggleRule}
+                onChangeNotes={(notes) => updateField('additionalNotes', notes)}
+              />
+            </>
+          )}
 
           <ConditionsCard
             isLocked={isLocked}
+            canAddCondition={userRole !== 'tenant'}
             conditions={agreement.conditions}
             onToggleCondition={toggleCondition}
-            onAddCondition={() => setIsAddConditionOpen(true)}
+            onAddCondition={() => {
+              if (userRole !== 'tenant') {
+                setIsAddConditionOpen(true);
+              }
+            }}
           />
         </div>
 
@@ -432,14 +479,17 @@ function AgreementContent() {
           isLocked={isLocked}
           tenantSigned={tenantSigned}
           isAcknowledged={isAcknowledged}
+          allRequiredConditionsAccepted={allRequiredConditionsAccepted}
           onToggleAcknowledged={setIsAcknowledged}
           isFinalizing={isFinalizing}
           onFinalize={handleFinalize}
           onSaveDraft={handleSaveDraft}
+          onPreviewPdf={() => setIsPdfPreviewOpen(true)}
           saveStatusMessage={saveStatusMessage}
         />
       </div>
 
+      </div>
       {/* Modal Dialog UI Components (Zero Native JS Popups) */}
       <AddConditionDialog
         isOpen={isAddConditionOpen}

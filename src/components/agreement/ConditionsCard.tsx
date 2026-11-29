@@ -7,6 +7,7 @@ import { RentalAgreementState } from '@/types';
 
 export interface ConditionsCardProps {
   isLocked: boolean;
+  canAddCondition?: boolean;
   conditions: RentalAgreementState['conditions'];
   onToggleCondition: (id: string) => void;
   onAddCondition: () => void;
@@ -18,6 +19,7 @@ export interface ConditionsCardProps {
  */
 export function ConditionsCard({
   isLocked,
+  canAddCondition = true,
   conditions,
   onToggleCondition,
   onAddCondition,
@@ -115,8 +117,8 @@ export function ConditionsCard({
           ))}
         </div>
 
-        {/* Add Condition Action */}
-        {!isLocked && (
+        {/* Add Condition Action (Landlord / Admin only) */}
+        {!isLocked && canAddCondition && (
           <button
             type="button"
             onClick={onAddCondition}
