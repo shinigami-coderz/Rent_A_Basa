@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, Printer, Download, X, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -27,6 +27,15 @@ export function PdfPreviewDialog({
   blockchainHash,
   pdfDownloadUrl,
 }: PdfPreviewDialogProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handlePrint = () => {
@@ -35,14 +44,14 @@ export function PdfPreviewDialog({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto print:static print:inset-auto print:block print:p-0 print:overflow-visible">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs print:hidden"
         />
 
         {/* Modal Dialog Card */}
@@ -51,10 +60,10 @@ export function PdfPreviewDialog({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-3xl bg-white rounded-[32px] border border-[#e8e3d6] shadow-2xl z-10 my-8 overflow-hidden flex flex-col max-h-[90vh]"
+          className="relative w-full max-w-3xl bg-white rounded-[32px] border border-[#e8e3d6] shadow-2xl z-10 my-8 overflow-hidden flex flex-col max-h-[90vh] print:static print:max-w-none print:max-h-none print:overflow-visible print:shadow-none print:border-0 print:my-0 print:rounded-none"
         >
           {/* Header Bar */}
-          <div className="flex items-center justify-between px-6 py-4 bg-[#f6f3ec] border-b border-[#efeadd] shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 bg-[#f6f3ec] border-b border-[#efeadd] shrink-0 print:hidden">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[#0e6b57] text-white flex items-center justify-center">
                 <FileText className="w-5 h-5" />
@@ -101,7 +110,7 @@ export function PdfPreviewDialog({
           </div>
 
           {/* Document Content Scroll Body */}
-          <div className="p-6 sm:p-10 overflow-y-auto space-y-6 text-[#14231f] font-sans">
+          <div className="p-6 sm:p-10 overflow-y-auto space-y-6 text-[#14231f] font-sans print:overflow-visible print:p-4">
             {/* Document Header */}
             <div className="text-center pb-6 border-b border-[#efeadd]">
               <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14231f] mb-1">

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Lock, CheckCircle2, Clock, Check } from 'lucide-react';
+import { Lock, CheckCircle2, Clock, Check, Printer, AlertCircle } from 'lucide-react';
 import { RentalAgreementState } from '@/types';
 
 export interface AgreementSummaryCardProps {
@@ -10,10 +10,12 @@ export interface AgreementSummaryCardProps {
   isLocked: boolean;
   tenantSigned: boolean;
   isAcknowledged: boolean;
+  allRequiredConditionsAccepted?: boolean;
   onToggleAcknowledged: (checked: boolean) => void;
   isFinalizing: boolean;
   onFinalize: () => void;
   onSaveDraft: () => void;
+  onPreviewPdf?: () => void;
   saveStatusMessage: string | null;
 }
 
@@ -28,10 +30,12 @@ export function AgreementSummaryCard({
   isLocked,
   tenantSigned,
   isAcknowledged,
+  allRequiredConditionsAccepted = true,
   onToggleAcknowledged,
   isFinalizing,
   onFinalize,
   onSaveDraft,
+  onPreviewPdf,
   saveStatusMessage,
 }: AgreementSummaryCardProps) {
   return (
@@ -148,19 +152,32 @@ export function AgreementSummaryCard({
           </div>
         </div>
 
+        {/* Conditions Gate Notice */}
+        {!isLocked && !allRequiredConditionsAccepted && (
+          <div className="mb-4 rounded-2xl bg-[#f1e4c8]/65 border border-[#e5d2a7] px-3.5 py-2.5 text-xs text-[#7a4e00] flex items-start gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>
+              Check all required conditions first to unlock signing and finalization.
+            </span>
+          </div>
+        )}
+
         {/* Acknowledgement Checkbox */}
         {!isLocked && (
           <div className="mb-5">
             <label
               htmlFor="ack-checkbox"
-              className="flex items-start gap-3 text-[15px] text-[#14231f] cursor-pointer select-none leading-snug"
+              className={`flex items-start gap-3 text-[15px] text-[#14231f] select-none leading-snug ${
+                allRequiredConditionsAccepted ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'
+              }`}
             >
               <input
                 id="ack-checkbox"
                 type="checkbox"
+                disabled={!allRequiredConditionsAccepted}
                 checked={isAcknowledged}
                 onChange={(e) => onToggleAcknowledged(e.target.checked)}
-                className="w-[18px] h-[18px] accent-[#0e6b57] mt-0.5 shrink-0 cursor-pointer rounded"
+                className="w-[18px] h-[18px] accent-[#0e6b57] mt-0.5 shrink-0 cursor-pointer rounded disabled:cursor-not-allowed"
               />
               <span>I have read every term and understand it is final</span>
             </label>
@@ -171,9 +188,9 @@ export function AgreementSummaryCard({
         {!isLocked ? (
           <button
             type="button"
-            disabled={isFinalizing}
+            disabled={isFinalizing || !allRequiredConditionsAccepted}
             onClick={onFinalize}
-            className="w-full text-center font-semibold text-[16px] bg-[#0e6b57] hover:bg-[#0b5a49] active:scale-98 text-white border-0 rounded-full py-4 px-6 cursor-pointer transition-all shadow-xs"
+            className="w-full text-center font-semibold text-[16px] bg-[#0e6b57] hover:bg-[#0b5a49] active:scale-98 text-white border-0 rounded-full py-4 px-6 cursor-pointer transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isFinalizing ? (
               <span className="flex items-center justify-center gap-2">
@@ -191,6 +208,18 @@ export function AgreementSummaryCard({
             className="w-full text-center font-semibold text-[16px] bg-[#14231f] text-white/90 border-0 rounded-full py-4 px-6 cursor-not-allowed opacity-90"
           >
             Locked & Immutable
+          </button>
+        )}
+
+        {/* Print / PDF Preview Action */}
+        {onPreviewPdf && (
+          <button
+            type="button"
+            onClick={onPreviewPdf}
+            className="w-full text-center font-semibold text-[14px] text-[#14231f] hover:bg-[#f6f3ec] mt-3 py-3 px-4 rounded-full border border-[#e1dbc9] cursor-pointer transition-colors inline-flex items-center justify-center gap-2"
+          >
+            <Printer className="w-4 h-4 text-[#0e6b57]" />
+            Print / PDF View
           </button>
         )}
 

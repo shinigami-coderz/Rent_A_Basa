@@ -6,6 +6,7 @@ export interface AuthUser {
   email: string;
   phone: string;
   role: "tenant" | "landlord" | "admin";
+  avatar_url?: string | null;
   disclaimer_accepted?: boolean;
   is_active?: boolean;
   created_at?: string;
@@ -105,6 +106,18 @@ export const authService = {
       }
       throw error;
     }
+  },
+
+  async updateProfile(payload: {
+    name?: string;
+    phone?: string;
+    avatarUrl?: string | null;
+  }): Promise<AuthUser> {
+    const res = await apiRequest<{ user: AuthUser }>("/api/v1/auth/me", {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    });
+    return res.user;
   },
 
   async verifyEmailWithCode(email: string, code: string): Promise<void> {

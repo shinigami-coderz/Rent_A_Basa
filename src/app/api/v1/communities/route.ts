@@ -16,6 +16,7 @@ import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import {
   createResidentialCommunity,
   discoverCommunities,
+  getUserCommunities,
 } from "@/server/services/services.community";
 import { createCommunitySchema } from "@/server/validators/validators.community";
 import {
@@ -37,8 +38,11 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url);
     const area = searchParams.get("area") || undefined;
+    const mineOnly = searchParams.get("mine") === "true";
 
-    const communities = await discoverCommunities(area);
+    const communities = mineOnly
+      ? await getUserCommunities(authUser.userId)
+      : await discoverCommunities(area);
 
     return NextResponse.json(
       {

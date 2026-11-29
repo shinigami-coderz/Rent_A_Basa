@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 
 export interface PartiesCardProps {
   isLocked: boolean;
+  userRole?: 'tenant' | 'landlord' | 'admin';
   landlordName: string;
   landlordPhone: string;
   landlordEmail: string;
@@ -22,6 +23,7 @@ export interface PartiesCardProps {
  */
 export function PartiesCard({
   isLocked,
+  userRole = 'tenant',
   landlordName,
   landlordPhone,
   landlordEmail,
@@ -30,6 +32,8 @@ export function PartiesCard({
   tenantEmail,
   onChangeField,
 }: PartiesCardProps) {
+  const landlordDisabled = isLocked || userRole === 'tenant';
+  const tenantDisabled = isLocked || userRole === 'landlord';
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -47,7 +51,7 @@ export function PartiesCard({
               Parties
             </h2>
             <div className="text-[14px] text-[#52625c]">
-              Who is signing this agreement
+              Who is signing this agreement (you can only edit your own details)
             </div>
           </div>
         </div>
@@ -63,7 +67,7 @@ export function PartiesCard({
             </label>
             <Input
               id="l1"
-              disabled={isLocked}
+              disabled={landlordDisabled}
               value={landlordName}
               placeholder="e.g. Mr. Karim"
               onChange={(e) => onChangeField('landlordName', e.target.value)}
@@ -79,7 +83,7 @@ export function PartiesCard({
             </label>
             <Input
               id="l2"
-              disabled={isLocked}
+              disabled={landlordDisabled}
               value={landlordPhone}
               placeholder="+880 1XXX-XXXXXX"
               onChange={(e) => onChangeField('landlordPhone', e.target.value)}
@@ -95,7 +99,7 @@ export function PartiesCard({
             </label>
             <Input
               id="t1"
-              disabled={isLocked}
+              disabled={tenantDisabled}
               value={tenantName}
               placeholder="e.g. Rafiq Hasan"
               onChange={(e) => onChangeField('tenantName', e.target.value)}
@@ -111,7 +115,7 @@ export function PartiesCard({
             </label>
             <Input
               id="t2"
-              disabled={isLocked}
+              disabled={tenantDisabled}
               value={tenantPhone}
               placeholder="+880 1XXX-XXXXXX"
               onChange={(e) => onChangeField('tenantPhone', e.target.value)}
@@ -128,7 +132,7 @@ export function PartiesCard({
             <Input
               id="l3"
               type="email"
-              disabled={isLocked}
+              disabled={landlordDisabled}
               value={landlordEmail}
               placeholder="karim@example.com"
               onChange={(e) => onChangeField('landlordEmail', e.target.value)}
@@ -145,7 +149,7 @@ export function PartiesCard({
             <Input
               id="t3"
               type="email"
-              disabled={isLocked}
+              disabled={tenantDisabled}
               value={tenantEmail}
               placeholder="rafiq@example.com"
               onChange={(e) => onChangeField('tenantEmail', e.target.value)}
