@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
@@ -13,10 +13,16 @@ import {
   Building,
   User,
   Edit3,
+  Camera,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UserProfile } from "@/data/mockProfile";
-import type { NidVerificationStatus } from "@/services/authService";
+import {
+  authService,
+  type NidVerificationStatus,
+} from "@/services/authService";
+import { uploadService } from "@/services/uploadService";
+import { ApiError } from "@/lib/apiClient";
 
 interface ProfileSidebarProps {
   profile: UserProfile;
@@ -24,6 +30,7 @@ interface ProfileSidebarProps {
   nidRejectionReason?: string | null;
   onEditProfile: () => void;
   onOpenNidVerification?: () => void;
+  onAvatarUpdated?: (avatarUrl: string) => void;
 }
 
 export function ProfileSidebar({
@@ -32,7 +39,39 @@ export function ProfileSidebar({
   nidRejectionReason,
   onEditProfile,
   onOpenNidVerification,
+  onAvatarUpdated,
 }: ProfileSidebarProps) {
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+
+  const handleAvatarChange = async (file: File | null) => {
+    if (!file) return;
+    setAvatarError(null);
+    if (file.size > 2 * 1024 * 1024) {
+      setAvatarError("Profile image must be 2 MB or smaller.");
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const uploaded = await uploadService.uploadFileDirect(
+        file,
+        "/rent_a_basa/avatars"
+      );
+      const updatedUser = await authService.updateProfile({
+        avatarUrl: uploaded.url,
+      });
+      onAvatarUpdated?.(updatedUser.avatar_url ?? uploaded.url);
+    } catch (err) {
+      setAvatarError(
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Failed to upload profile image."
+      );
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
   const roleLabel =
     profile.role === "admin"
       ? "Admin"
@@ -49,9 +88,57 @@ export function ProfileSidebar({
     >
       {/* Avatar & Header */}
       <div className="text-center mb-7">
-        <div className="w-[104px] h-[104px] rounded-full bg-[#c9d9d1] text-[#0b5a49] font-serif text-[38px] font-semibold flex items-center justify-center mx-auto mb-4 border-4 border-white shadow-sm">
-          {profile.initials}
+        <div className="relative w-[104px] h-[104px] mx-auto mb-3">
+          <div className="w-[104px] h-[104px] rounded-full bg-[#c9d9d1] text-[#0b5a49] font-serif text-[38px] font-semibold flex items-center justify-center border-4 border-white shadow-sm overflow-hidden">
+            {profile.avatarUrl ? (
+              <img
+                src={profile.avatarUrl}
+                alt={profile.name}
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              profile.initials
+            )}
+          </div>
+          <label
+            title="Upload profile photo"
+            className="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white flex items-center justify-center border-2 border-white shadow-sm cursor-pointer transition-colors"
+          >
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={uploadingAvatar}
+              className="hidden"
+              onChange={(e) =>
+                handleAvatarChange(e.target.files?.[0] ?? null)
+              }
+            />
+            {uploadingAvatar ? (
+              <span className="inline-block w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <Camera className="w-3.5 h-3.5" />
+            )}
+          </label>
         </div>
+        <label className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0e6b57] hover:underline cursor-pointer mb-2">
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={uploadingAvatar}
+            className="hidden"
+            onChange={(e) =>
+              handleAvatarChange(e.target.files?.[0] ?? null)
+            }
+          />
+          {uploadingAvatar
+            ? "Uploading photo..."
+            : profile.avatarUrl
+              ? "Change photo"
+              : "Upload photo"}
+        </label>
+        {avatarError && (
+          <p className="text-[11px] text-[#9b3a1e] mb-2">{avatarError}</p>
+        )}
         <h2 className="font-serif font-semibold text-2xl text-[#14231f] mb-1">
           {profile.name}
         </h2>

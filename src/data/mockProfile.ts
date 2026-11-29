@@ -1,6 +1,7 @@
 export interface UserProfile {
   name: string;
   initials: string;
+  avatarUrl?: string | null;
   role: "tenant" | "landlord" | "admin";
   isVerified: boolean;
   phone: string;

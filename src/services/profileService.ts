@@ -114,7 +114,8 @@ export function buildUserProfile(user: AuthUser): UserProfile {
   return {
     name: user.name,
     initials: initials || "U",
-    role: user.role === "landlord" ? "landlord" : "tenant",
+    avatarUrl: user.avatar_url ?? null,
+    role: user.role,
     isVerified: Boolean(user.is_active ?? true),
     phone: user.phone,
     email: user.email,

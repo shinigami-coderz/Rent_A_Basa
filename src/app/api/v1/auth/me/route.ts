@@ -11,9 +11,21 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { authenticateRequest } from "@/server/lib/lib.auth";
-import { findUserById, toSafeUser } from "@/server/db/repositories/repositories.user";
-import { apiUnauthorized, apiInternalError } from "@/server/lib/lib.response";
+import {
+  findUserById,
+  toSafeUser,
+  updateUserProfile,
+} from "@/server/db/repositories/repositories.user";
+import { recordAuditLog } from "@/server/db/repositories/repositories.audit";
+import { trustedMediaUrl } from "@/server/validators/validators.common";
+import {
+  apiBadRequest,
+  apiUnauthorized,
+  apiValidationError,
+  apiInternalError,
+} from "@/server/lib/lib.response";
 
 export async function GET(req: NextRequest) {
   try {
@@ -44,5 +56,74 @@ export async function GET(req: NextRequest) {
       error,
       "Failed to retrieve current user profile"
     );
+  }
+}
+
+const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Name must be at least 2 characters")
+    .max(100, "Name cannot exceed 100 characters")
+    .optional(),
+  phone: z
+    .string()
+    .trim()
+    .min(8, "Phone number is too short")
+    .max(20, "Phone number is too long")
+    .optional(),
+  avatarUrl: z
+    .union([
+      trustedMediaUrl("Avatar URL must be a valid HTTPS ImageKit URL"),
+      z.null(),
+    ])
+    .optional(),
+});
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to update profile");
+    }
+
+    const body = await req.json().catch(() => null);
+    if (!body) {
+      return apiBadRequest("Request body must be valid JSON");
+    }
+
+    const validation = updateProfileSchema.safeParse(body);
+    if (!validation.success) {
+      return apiValidationError(validation.error, "Invalid profile update payload", 422);
+    }
+
+    const updated = await updateUserProfile(authUser.userId, validation.data);
+    if (!updated) {
+      return apiUnauthorized("User account no longer exists");
+    }
+
+    await recordAuditLog({
+      userId: authUser.userId,
+      action: "PROFILE_UPDATED",
+      entityType: "user",
+      entityId: authUser.userId,
+      payload: {
+        updatedFields: Object.keys(validation.data),
+      },
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Profile updated successfully",
+        data: {
+          user: toSafeUser(updated),
+        },
+      },
+      { status: 200 }
+    );
+  } catch (error: unknown) {
+    console.error("[PATCH /api/v1/auth/me] Error:", error);
+    return apiInternalError(error, "Failed to update user profile");
   }
 }

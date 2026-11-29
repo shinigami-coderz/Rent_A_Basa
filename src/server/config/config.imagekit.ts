@@ -10,6 +10,7 @@
  * Follows naming convention: foldername.filename.extension
  */
 
+import crypto from "crypto";
 import ImageKit from "imagekit";
 import { env } from "./config.env";
 
@@ -36,10 +37,38 @@ export function getImageKit(): ImageKit {
  * Used by the frontend ImageKit SDK to perform direct unsigned uploads.
  */
 export interface ImageKitAuthParameters {
-  /** Cryptographic HMAC signature verifying server authorization */
+  /** Cryptographic HMAC-SHA1 signature verifying server authorization */
   signature: string;
   /** Cryptographically random unique token for this specific upload */
   token: string;
   /** Unix timestamp (in seconds) after which this token expires */
   expire: number;
+  /** ImageKit public API key required by client-side direct upload */
+  publicKey: string;
+  /** Configured ImageKit URL endpoint */
+  urlEndpoint: string;
+}
+
+/**
+ * Generates ImageKit client-side direct upload authentication parameters
+ * using HMAC-SHA1 per ImageKit's Upload API specification.
+ */
+export function createImageKitAuthParameters(
+  token?: string,
+  expire?: number
+): ImageKitAuthParameters {
+  const effectiveToken = token || crypto.randomUUID();
+  const effectiveExpire = expire ?? Math.floor(Date.now() / 1000) + 1800; // +30 minutes (< 1 hour limit)
+  const signature = crypto
+    .createHmac("sha1", env.IMAGEKIT_PRIVATE_KEY)
+    .update(effectiveToken + String(effectiveExpire))
+    .digest("hex");
+
+  return {
+    signature,
+    token: effectiveToken,
+    expire: effectiveExpire,
+    publicKey: env.IMAGEKIT_PUBLIC_KEY,
+    urlEndpoint: env.IMAGEKIT_URL_ENDPOINT,
+  };
 }

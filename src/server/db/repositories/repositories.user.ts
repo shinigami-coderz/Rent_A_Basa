@@ -591,3 +591,46 @@ export async function updateVerificationRequest(
 
   return result.rows[0] || null;
 }
+
+/**
+ * Updates mutable profile fields (`name`, `phone`, `avatar_url`) for an authenticated user.
+ */
+export async function updateUserProfile(
+  userId: string,
+  updates: {
+    name?: string;
+    phone?: string;
+    avatarUrl?: string | null;
+  }
+): Promise<DbUser | null> {
+  const fields: string[] = [];
+  const values: unknown[] = [userId];
+  let idx = 2;
+
+  if (updates.name !== undefined) {
+    fields.push(`name = $${idx++}`);
+    values.push(updates.name.trim());
+  }
+  if (updates.phone !== undefined) {
+    fields.push(`phone = $${idx++}`);
+    values.push(updates.phone.trim());
+  }
+  if (updates.avatarUrl !== undefined) {
+    fields.push(`avatar_url = $${idx++}`);
+    values.push(updates.avatarUrl);
+  }
+
+  if (fields.length === 0) {
+    return findUserById(userId);
+  }
+
+  const sql = `
+    UPDATE users
+    SET ${fields.join(", ")}, updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+
+  const result = await query<DbUser>(sql, values);
+  return result.rows[0] || null;
+}
