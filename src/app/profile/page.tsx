@@ -76,12 +76,20 @@ export default function ProfilePage() {
           router.replace("/login?next=/profile");
           return;
         }
+        const resolvedNidVerified = Boolean(
+          verStatus?.nidVerified ?? result.user.nid_verified
+        );
+        const resolvedNidStatus: NidVerificationStatus =
+          verStatus?.nidVerificationStatus ??
+          result.user.nid_verification_status ??
+          (resolvedNidVerified ? "verified" : "unverified");
+
         setProfile({
           ...result.profile,
-          isVerified: Boolean(verStatus?.nidVerified),
+          isVerified: resolvedNidVerified,
         });
+        setNidStatus(resolvedNidStatus);
         if (verStatus) {
-          setNidStatus(verStatus.nidVerificationStatus);
           setNidRejectionReason(verStatus.nidRejectionReason ?? null);
         }
         setAgreementId(result.agreementId);

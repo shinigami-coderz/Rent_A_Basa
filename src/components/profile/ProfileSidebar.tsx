@@ -177,8 +177,8 @@ export function ProfileSidebar({
           </Badge>
           {isNidVerified ? (
             <Badge
-              variant="amber"
-              className="text-xs font-semibold bg-[#f1e4c8] text-[#7a4e00] border-none px-3 py-1 gap-1"
+              variant="verified"
+              className="text-xs font-semibold bg-[#d1fae5] text-[#065f46] border-none px-3 py-1 gap-1"
             >
               <ShieldCheck className="w-3.5 h-3.5" />
               NID Verified

@@ -8,6 +8,8 @@ export interface AuthUser {
   role: "tenant" | "landlord" | "admin";
   wallet_address?: string;
   avatar_url?: string | null;
+  nid_verified?: boolean;
+  nid_verification_status?: NidVerificationStatus;
   disclaimer_accepted?: boolean;
   is_active?: boolean;
   created_at?: string;
