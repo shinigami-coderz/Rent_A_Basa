@@ -76,12 +76,20 @@ export default function ProfilePage() {
           router.replace("/login?next=/profile");
           return;
         }
+        const resolvedNidVerified = Boolean(
+          verStatus?.nidVerified ?? result.user.nid_verified
+        );
+        const resolvedNidStatus: NidVerificationStatus =
+          verStatus?.nidVerificationStatus ??
+          result.user.nid_verification_status ??
+          (resolvedNidVerified ? "verified" : "unverified");
+
         setProfile({
           ...result.profile,
-          isVerified: Boolean(verStatus?.nidVerified),
+          isVerified: resolvedNidVerified,
         });
+        setNidStatus(resolvedNidStatus);
         if (verStatus) {
-          setNidStatus(verStatus.nidVerificationStatus);
           setNidRejectionReason(verStatus.nidRejectionReason ?? null);
         }
         setAgreementId(result.agreementId);
@@ -226,6 +234,12 @@ export default function ProfilePage() {
           onAvatarUpdated={(avatarUrl) => {
             setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
             setActionBanner("Profile photo updated successfully.");
+          }}
+          onWalletUpdated={(walletAddress) => {
+            setProfile((prev) => (prev ? { ...prev, walletAddress } : prev));
+            setActionBanner(
+              `MetaMask wallet connected on Sepolia Testnet (${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}).`
+            );
           }}
         />
 

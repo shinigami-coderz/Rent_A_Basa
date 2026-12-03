@@ -601,6 +601,7 @@ export async function updateUserProfile(
     name?: string;
     phone?: string;
     avatarUrl?: string | null;
+    walletAddress?: string;
   }
 ): Promise<DbUser | null> {
   const fields: string[] = [];
@@ -618,6 +619,10 @@ export async function updateUserProfile(
   if (updates.avatarUrl !== undefined) {
     fields.push(`avatar_url = $${idx++}`);
     values.push(updates.avatarUrl);
+  }
+  if (updates.walletAddress !== undefined) {
+    fields.push(`wallet_address = $${idx++}`);
+    values.push(updates.walletAddress.toLowerCase().trim());
   }
 
   if (fields.length === 0) {

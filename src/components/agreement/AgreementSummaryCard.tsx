@@ -2,8 +2,9 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Lock, CheckCircle2, Clock, Check, Printer, AlertCircle } from 'lucide-react';
+import { Lock, CheckCircle2, Clock, Check, Printer, AlertCircle, Wallet } from 'lucide-react';
 import { RentalAgreementState } from '@/types';
+import { formatShortAddress } from '@/lib/web3';
 
 export interface AgreementSummaryCardProps {
   agreement: RentalAgreementState;
@@ -11,6 +12,9 @@ export interface AgreementSummaryCardProps {
   tenantSigned: boolean;
   isAcknowledged: boolean;
   allRequiredConditionsAccepted?: boolean;
+  walletAddress?: string | null;
+  isConnectingWallet?: boolean;
+  onConnectWallet?: () => void;
   onToggleAcknowledged: (checked: boolean) => void;
   isFinalizing: boolean;
   onFinalize: () => void;
@@ -31,6 +35,9 @@ export function AgreementSummaryCard({
   tenantSigned,
   isAcknowledged,
   allRequiredConditionsAccepted = true,
+  walletAddress,
+  isConnectingWallet = false,
+  onConnectWallet,
   onToggleAcknowledged,
   isFinalizing,
   onFinalize,
@@ -151,6 +158,35 @@ export function AgreementSummaryCard({
             </span>
           </div>
         </div>
+
+        {/* MetaMask Wallet Connection (Sepolia Testnet) */}
+        {!isLocked && onConnectWallet && (
+          <div className="mb-4 rounded-2xl bg-[#f6f3ec] border border-[#e8e3d6] p-3.5 text-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <span className="font-semibold text-[#14231f] flex items-center gap-1.5">
+                <Wallet className="w-3.5 h-3.5 text-[#0e6b57]" />
+                MetaMask (Sepolia)
+              </span>
+              {walletAddress && (
+                <span className="font-mono text-[11px] bg-[#dcebe4] text-[#0b5a49] px-2 py-0.5 rounded-full">
+                  {formatShortAddress(walletAddress)}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              disabled={isConnectingWallet}
+              onClick={onConnectWallet}
+              className="w-full py-2 px-3 rounded-full border border-[#0e6b57] text-[#0e6b57] hover:bg-[#dcebe4]/60 font-semibold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {isConnectingWallet
+                ? 'Connecting MetaMask...'
+                : walletAddress
+                  ? 'Switch MetaMask Wallet'
+                  : 'Connect MetaMask to Sign'}
+            </button>
+          </div>
+        )}
 
         {/* Conditions Gate Notice */}
         {!isLocked && !allRequiredConditionsAccepted && (

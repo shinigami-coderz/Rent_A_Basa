@@ -2,6 +2,11 @@ import { RentalAgreementState, Listing } from '@/types';
 import { mockListings } from '@/data/mockData';
 import { listingService } from '@/services/listingService';
 import { apiRequest } from '@/lib/apiClient';
+import { authService } from '@/services/authService';
+import {
+  connectMetaMaskWallet,
+  signAgreementWithMetaMask,
+} from '@/lib/web3';
 
 export const initialAgreementState: RentalAgreementState = {
   landlordName: '',
@@ -219,8 +224,11 @@ function createAgreementForListing(listing: Listing): RentalAgreementState {
  */
 interface ServerAgreementRow {
   id: string;
-  listing_id: string;
+  property_id?: string | null;
+  listing_id?: string;
   status?: string;
+  chain_status?: string;
+  chain_tx_hash?: string | null;
   blockchain_tx_hash?: string | null;
   landlord_signed_at?: string | null;
   tenant_signed_at?: string | null;
@@ -288,7 +296,8 @@ function hydrateFromServerAgreement(
     isLocked,
     landlordSigned: Boolean(matched.landlord_signed_at) || isLocked,
     tenantSigned: Boolean(matched.tenant_signed_at) || isLocked,
-    blockchainTxHash: matched.blockchain_tx_hash ?? base.blockchainTxHash,
+    blockchainTxHash:
+      matched.chain_tx_hash ?? matched.blockchain_tx_hash ?? base.blockchainTxHash,
   };
 }
 
@@ -310,7 +319,10 @@ class AgreementService {
       }>('/api/v1/agreements');
       if (propertyId) {
         matchedServerAgreement = listRes.agreements?.find(
-          (a) => a.id === propertyId || a.listing_id === propertyId
+          (a) =>
+            a.id === propertyId ||
+            a.property_id === propertyId ||
+            a.listing_id === propertyId
         );
       } else if (listRes.agreements?.length) {
         matchedServerAgreement = listRes.agreements[0];
@@ -320,7 +332,10 @@ class AgreementService {
     }
 
     // 2. Resolve listing metadata from live API first (fallback to mock only if unavailable)
-    const targetListingId = matchedServerAgreement?.listing_id || propertyId;
+    const targetListingId =
+      matchedServerAgreement?.property_id ||
+      matchedServerAgreement?.listing_id ||
+      propertyId;
     let listing: Listing | null = null;
     if (targetListingId) {
       listing =
@@ -383,74 +398,218 @@ class AgreementService {
   }
 
   async finalizeAndLock(
-    propertyId: string = 'prop-1',
+    propertyId: string = '',
     data: RentalAgreementState
-  ): Promise<{ success: boolean; txHash: string }> {
+  ): Promise<{ success: boolean; txHash: string; isLocked?: boolean }> {
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const isUuidBacked =
-      uuidRegex.test(propertyId) || Boolean(data.agreementId && uuidRegex.test(data.agreementId));
+    let targetAgreementId =
+      data.agreementId && uuidRegex.test(data.agreementId)
+        ? data.agreementId
+        : undefined;
 
-    if (isUuidBacked) {
-      const targetAgreementId = data.agreementId || propertyId;
-      const res = await apiRequest<{
-        agreement?: { id: string; blockchain_tx_hash?: string | null };
-      }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}/sign`, {
-        method: 'POST',
-        body: JSON.stringify({
-          signature: `eip712-online-ack:${targetAgreementId}:${Date.now()}`,
-        }),
+    // If no backend agreement exists yet and propertyId is a listing UUID, create one for tenant
+    if (!targetAgreementId && uuidRegex.test(propertyId)) {
+      try {
+        const [currentUser, listingRes] = await Promise.all([
+          authService.getCurrentUser(),
+          apiRequest<{ listing?: { id: string; author_id?: string; title?: string; address?: string } }>(
+            `/api/v1/listings/${encodeURIComponent(propertyId)}`
+          ),
+        ]);
+        const landlordId = listingRes.listing?.author_id;
+        if (
+          currentUser &&
+          currentUser.role === 'tenant' &&
+          landlordId &&
+          landlordId !== currentUser.id
+        ) {
+          const start = new Date(data.startDate || new Date().toISOString().slice(0, 10));
+          const end = new Date(start);
+          end.setMonth(end.getMonth() + Math.max(1, Number(data.durationMonths || 12)));
+          const endDate = end.toISOString().slice(0, 10);
+
+          const templateType =
+            data.propertyType?.toLowerCase() === 'sublet' ||
+            data.propertyType?.toLowerCase() === 'room'
+              ? 'SubletRoom'
+              : 'FixedTermTenancy';
+
+          const rentIncrementPolicy =
+            data.incrementType === 'never'
+              ? { type: 'none' as const }
+              : data.incrementType === 'percentage'
+                ? {
+                    type: 'percentage' as const,
+                    percentage: Math.min(20, Math.max(1, Number(data.increasePercentage || 5))),
+                    effectiveAfterMonths: Math.max(6, Number(data.repeatEveryMonths || 12)),
+                    ...(data.rentCap ? { maxCapBdt: Number(data.rentCap) } : {}),
+                  }
+                : {
+                    type: 'fixed_bdt' as const,
+                    amountBdt: Math.max(1, Number(data.increaseAmount || 1000)),
+                    effectiveAfterMonths: Math.max(6, Number(data.repeatEveryMonths || 12)),
+                  };
+
+          const createdRes = await apiRequest<{
+            agreement: { id: string };
+          }>('/api/v1/agreements', {
+            method: 'POST',
+            body: JSON.stringify({
+              propertyId,
+              landlordId,
+              tenantId: currentUser.id,
+              templateType,
+              terms: {
+                templateType,
+                templateVersion: '1.0.0',
+                monthlyRentBdt: Math.max(1, Number(data.monthlyRent || 1000)),
+                depositBdt: Math.max(0, Number(data.securityDeposit || 0)),
+                rentDueDay: Math.min(28, Math.max(1, Number(data.rentDueDay || 5))),
+                noticePeriodDays: Math.min(180, Math.max(30, Number(data.noticePeriodDays || 60))),
+                startDate: data.startDate || new Date().toISOString().slice(0, 10),
+                endDate,
+                rentIncrementPolicy,
+                utilities: {
+                  electricity: data.utilities.electricity ? 'landlord' : 'tenant',
+                  water: data.utilities.water ? 'landlord' : 'tenant',
+                  gas: data.utilities.gas ? 'landlord' : 'tenant',
+                  serviceCharge: data.utilities.serviceCharge ? 'landlord' : 'tenant',
+                  internet: data.utilities.internet ? 'landlord' : 'tenant',
+                },
+                petsAllowed: Boolean(data.houseRules.petsAllowed),
+                sublettingAllowed: Boolean(data.houseRules.sublettingAllowed),
+                specialConditions: data.conditions
+                  .filter((c) => c.accepted)
+                  .map((c) => c.title),
+              },
+            }),
+          });
+          targetAgreementId = createdRes.agreement.id;
+        }
+      } catch (createErr) {
+        // Re-throw real backend validation/NID errors; otherwise fall back to MetaMask draft sign
+        if (createErr instanceof Error && createErr.message.includes('NID')) {
+          throw createErr;
+        }
+      }
+    }
+
+    if (targetAgreementId) {
+
+      // 1. Connect MetaMask on Sepolia Testnet and bind wallet address to user profile
+      const { address } = await connectMetaMaskWallet();
+      await authService.updateProfile({ walletAddress: address });
+
+      // 2. Fetch authoritative agreement status, agreement_hash & contract_address
+      const detailRes = await apiRequest<{
+        agreement: {
+          id: string;
+          status?: string;
+          agreement_hash: string;
+          contract_address?: string | null;
+        };
+      }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}`);
+
+      // 2b. If agreement is still draft or pending_confirmation, confirm for current user first
+      if (
+        detailRes.agreement.status === 'draft' ||
+        detailRes.agreement.status === 'pending_confirmation'
+      ) {
+        const confirmRes = await apiRequest<{
+          agreement: { status?: string };
+        }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}/confirm`, {
+          method: 'POST',
+        });
+
+        if (confirmRes.agreement?.status !== 'confirmed') {
+          throw new Error(
+            'Your confirmation is recorded. Waiting for the other party to confirm the agreement terms before MetaMask signing.'
+          );
+        }
+      }
+
+      // 3. Sign canonical digest in MetaMask
+      const { signature } = await signAgreementWithMetaMask({
+        agreementId: targetAgreementId,
+        agreementHash: detailRes.agreement.agreement_hash,
+        contractAddress: detailRes.agreement.contract_address || undefined,
       });
 
-      const txHash = res.agreement?.blockchain_tx_hash;
-      if (!txHash) {
-        throw new Error(
-          'Agreement signing completed without a blockchain transaction hash.'
-        );
-      }
+      // 4. Submit ECDSA signature to backend
+      const res = await apiRequest<{
+        agreement?: {
+          id: string;
+          status?: string;
+          chain_tx_hash?: string | null;
+          blockchain_tx_hash?: string | null;
+        };
+      }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}/sign`, {
+        method: 'POST',
+        body: JSON.stringify({ signature }),
+      });
+
+      const txHash =
+        res.agreement?.chain_tx_hash || res.agreement?.blockchain_tx_hash || '';
+      const locked =
+        res.agreement?.status === 'locked' || res.agreement?.status === 'active';
 
       const updated: RentalAgreementState = {
         ...data,
         agreementId: res.agreement?.id || targetAgreementId,
-        isLocked: true,
+        isLocked: locked,
         tenantSigned: true,
-        blockchainTxHash: txHash,
+        ...(txHash ? { blockchainTxHash: txHash } : {}),
       };
-      this.agreements.set(propertyId, updated);
+      this.agreements.set(propertyId || 'default', updated);
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem(this.getStorageKey(propertyId), JSON.stringify(updated));
+          localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
         } catch {
           // Ignore storage errors
         }
       }
-      return { success: true, txHash };
+      return { success: true, txHash, isLocked: locked };
     }
 
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    const txHash =
-      '0x' +
-      Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+    // Fallback when agreement is not yet persisted as a DB UUID: still require MetaMask signature
+    const { address } = await connectMetaMaskWallet();
+    await authService.updateProfile({ walletAddress: address });
+    const { ethers } = await import('ethers');
+    const draftDigest = ethers.keccak256(
+      ethers.toUtf8Bytes(
+        JSON.stringify({
+          propertyAddress: data.propertyAddress,
+          monthlyRent: data.monthlyRent,
+          securityDeposit: data.securityDeposit,
+          startDate: data.startDate,
+          durationMonths: data.durationMonths,
+        })
+      )
+    );
+    const { signature } = await signAgreementWithMetaMask({
+      agreementId: propertyId || 'draft',
+      agreementHash: draftDigest,
+    });
 
     const updated: RentalAgreementState = {
       ...data,
       isLocked: true,
       tenantSigned: true,
-      blockchainTxHash: txHash,
+      blockchainTxHash: signature.slice(0, 66),
     };
 
-    this.agreements.set(propertyId, updated);
+    this.agreements.set(propertyId || 'default', updated);
 
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(this.getStorageKey(propertyId), JSON.stringify(updated));
+        localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
       } catch {
         // Ignore storage errors
       }
     }
 
-    return { success: true, txHash };
+    return { success: true, txHash: signature.slice(0, 66), isLocked: true };
   }
 
   async verifyAgreement(agreementId: string): Promise<{
