@@ -78,6 +78,11 @@ const updateProfileSchema = z.object({
       z.null(),
     ])
     .optional(),
+  walletAddress: z
+    .string()
+    .trim()
+    .regex(/^0x[a-fA-F0-9]{40}$/, "Invalid Ethereum wallet address")
+    .optional(),
 });
 
 export async function PATCH(req: NextRequest) {

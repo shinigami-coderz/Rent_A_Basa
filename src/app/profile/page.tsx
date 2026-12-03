@@ -227,6 +227,12 @@ export default function ProfilePage() {
             setProfile((prev) => (prev ? { ...prev, avatarUrl } : prev));
             setActionBanner("Profile photo updated successfully.");
           }}
+          onWalletUpdated={(walletAddress) => {
+            setProfile((prev) => (prev ? { ...prev, walletAddress } : prev));
+            setActionBanner(
+              `MetaMask wallet connected on Sepolia Testnet (${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}).`
+            );
+          }}
         />
 
         <div className="flex-1 w-full min-w-0 flex flex-col gap-7">
