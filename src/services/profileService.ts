@@ -115,6 +115,7 @@ export function buildUserProfile(user: AuthUser): UserProfile {
     name: user.name,
     initials: initials || "U",
     avatarUrl: user.avatar_url ?? null,
+    walletAddress: user.wallet_address,
     role: user.role,
     isVerified: Boolean(user.is_active ?? true),
     phone: user.phone,

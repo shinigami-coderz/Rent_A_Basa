@@ -6,7 +6,10 @@ export interface AuthUser {
   email: string;
   phone: string;
   role: "tenant" | "landlord" | "admin";
+  wallet_address?: string;
   avatar_url?: string | null;
+  nid_verified?: boolean;
+  nid_verification_status?: NidVerificationStatus;
   disclaimer_accepted?: boolean;
   is_active?: boolean;
   created_at?: string;
@@ -112,6 +115,7 @@ export const authService = {
     name?: string;
     phone?: string;
     avatarUrl?: string | null;
+    walletAddress?: string;
   }): Promise<AuthUser> {
     const res = await apiRequest<{ user: AuthUser }>("/api/v1/auth/me", {
       method: "PATCH",

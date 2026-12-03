@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, ShieldAlert, Clock } from 'lucide-react';
 import { Navbar, Footer } from '@/components/layout';
 import { authService, type NidVerificationStatus } from '@/services/authService';
+import { connectMetaMaskWallet } from '@/lib/web3';
 import {
   AgreementHeader,
   BlockchainAnchoredBanner,
@@ -39,6 +40,8 @@ function AgreementContent() {
   const [authChecking, setAuthChecking] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [userRole, setUserRole] = useState<'tenant' | 'landlord' | 'admin'>('tenant');
+  const [walletAddress, setWalletAddress] = useState<string | null>(null);
+  const [isConnectingWallet, setIsConnectingWallet] = useState(false);
   const [nidVerified, setNidVerified] = useState(true);
   const [nidStatus, setNidStatus] = useState<NidVerificationStatus>('unverified');
   const [retryTick, setRetryTick] = useState(0);
@@ -75,6 +78,7 @@ function AgreementContent() {
           return;
         }
         setUserRole(user.role);
+        setWalletAddress(user.wallet_address ?? null);
         setAuthChecking(false);
 
         const [verStatus, data] = await Promise.all([
@@ -226,6 +230,26 @@ function AgreementContent() {
         .every((c) => c.accepted),
     [agreement.conditions]
   );
+
+  const handleConnectWallet = async () => {
+    setIsConnectingWallet(true);
+    try {
+      const { address } = await connectMetaMaskWallet();
+      const updatedUser = await authService.updateProfile({ walletAddress: address });
+      setWalletAddress(updatedUser.wallet_address ?? address);
+      setSaveStatusMessage('MetaMask connected on Sepolia Testnet');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    } catch (err) {
+      setValidationAlertMessage(
+        err instanceof Error
+          ? err.message
+          : 'Failed to connect MetaMask wallet.'
+      );
+      setIsValidationAlertOpen(true);
+    } finally {
+      setIsConnectingWallet(false);
+    }
+  };
 
   // Handle Blockchain Finalization via Service Layer (persisted per property)
   const handleFinalize = async () => {
@@ -480,6 +504,9 @@ function AgreementContent() {
           tenantSigned={tenantSigned}
           isAcknowledged={isAcknowledged}
           allRequiredConditionsAccepted={allRequiredConditionsAccepted}
+          walletAddress={walletAddress}
+          isConnectingWallet={isConnectingWallet}
+          onConnectWallet={handleConnectWallet}
           onToggleAcknowledged={setIsAcknowledged}
           isFinalizing={isFinalizing}
           onFinalize={handleFinalize}

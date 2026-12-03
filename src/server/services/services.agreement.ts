@@ -26,6 +26,7 @@ import {
   updateAgreementTerms,
   recordConfirmation,
   recordSignature,
+  updateAgreementChainStatus,
 } from "../db/repositories/repositories.agreement";
 import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
 import { findListingById } from "../db/repositories/repositories.listing";
@@ -34,6 +35,10 @@ import { isPlaceholderWalletAddress } from "./services.auth";
 import { hashAgreementTerms } from "../lib/lib.hasher";
 import { getDeploymentManifest } from "../blockchain/client";
 import { getAgreementSigningDigest } from "../blockchain/signatures";
+import {
+  createAgreementOnChain,
+  submitAgreementSignaturesOnChain,
+} from "../blockchain/services.relayer";
 import { ethers } from "ethers";
 import {
   CreateAgreementDraftInput,
@@ -354,6 +359,81 @@ export async function signAgreementOnline(
     throw new Error("Failed to record agreement signature");
   }
   const isNowLocked = updated.status === "locked";
+  let finalAgreement: DbAgreement = updated;
+
+  if (isNowLocked) {
+    // Attempt on-chain anchoring via Sepolia Relayer (Hard Rule 9: report honest chain_status)
+    try {
+      const manifest = getDeploymentManifest();
+      const hexAgreementId = existing.id.startsWith("0x")
+        ? existing.id
+        : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
+      const hexPropertyId = existing.property_id
+        ? existing.property_id.startsWith("0x")
+          ? existing.property_id
+          : ethers.keccak256(ethers.toUtf8Bytes(existing.property_id))
+        : ethers.ZeroHash;
+
+      const landlordUser = await findUserById(existing.landlord_id);
+      const tenantUser = await findUserById(existing.tenant_id);
+      const landlordSig =
+        role === "landlord" ? signature.trim() : existing.landlord_signature || "";
+      const tenantSig =
+        role === "tenant" ? signature.trim() : existing.tenant_signature || "";
+
+      if (landlordUser?.wallet_address && tenantUser?.wallet_address && landlordSig && tenantSig) {
+        const startTs = Math.floor(new Date(existing.start_date).getTime() / 1000);
+        const endTs = Math.floor(new Date(existing.end_date).getTime() / 1000);
+        const templateIdx =
+          existing.template_type === "SubletRoom"
+            ? 1
+            : existing.template_type === "CommercialShop"
+              ? 2
+              : 0;
+
+        await createAgreementOnChain({
+          agreementId: hexAgreementId,
+          propertyId: hexPropertyId,
+          landlordWallet: landlordUser.wallet_address,
+          tenantWallet: tenantUser.wallet_address,
+          agreementHash: existing.agreement_hash,
+          rentAmountBdtPaisa: Math.round(Number(existing.monthly_rent_bdt) * 100),
+          depositAmountBdtPaisa: Math.round(Number(existing.deposit_bdt) * 100),
+          startTimestamp: startTs,
+          endTimestamp: endTs,
+          noticePeriodDays: existing.notice_period_days,
+          rentDueDay: existing.rent_due_day,
+          templateTypeIndex: templateIdx,
+        });
+
+        const sigResult = await submitAgreementSignaturesOnChain(
+          hexAgreementId,
+          landlordSig,
+          tenantSig
+        );
+
+        const chainStatus = sigResult.status === "success" ? "verified" : "mismatch";
+        const anchored = await updateAgreementChainStatus(
+          agreementId,
+          chainStatus,
+          sigResult.txHash,
+          manifest.contracts.AgreementRecord
+        );
+        if (anchored) {
+          finalAgreement = anchored;
+        }
+      }
+    } catch (chainErr) {
+      console.error("[signAgreementOnline] On-chain anchoring failed:", chainErr);
+      const unavailable = await updateAgreementChainStatus(
+        agreementId,
+        "chain_unavailable"
+      );
+      if (unavailable) {
+        finalAgreement = unavailable;
+      }
+    }
+  }
 
   if (isNowLocked && existing.property_id) {
     const listing = await findListingById(existing.property_id);
@@ -377,11 +457,13 @@ export async function signAgreementOnline(
       role,
       isLocked: isNowLocked,
       agreementHash: existing.agreement_hash,
+      chainStatus: finalAgreement.chain_status,
+      chainTxHash: finalAgreement.chain_tx_hash,
     },
     ipAddress: auditContext?.ipAddress,
   });
 
-  return updated;
+  return finalAgreement;
 }
 
 /**
