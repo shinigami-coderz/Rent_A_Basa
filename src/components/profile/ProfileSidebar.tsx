@@ -14,6 +14,7 @@ import {
   User,
   Edit3,
   Camera,
+  Wallet,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { UserProfile } from "@/data/mockProfile";
@@ -22,6 +23,7 @@ import {
   type NidVerificationStatus,
 } from "@/services/authService";
 import { uploadService } from "@/services/uploadService";
+import { connectMetaMaskWallet, formatShortAddress } from "@/lib/web3";
 import { ApiError } from "@/lib/apiClient";
 
 interface ProfileSidebarProps {
@@ -31,6 +33,7 @@ interface ProfileSidebarProps {
   onEditProfile: () => void;
   onOpenNidVerification?: () => void;
   onAvatarUpdated?: (avatarUrl: string) => void;
+  onWalletUpdated?: (walletAddress: string) => void;
 }
 
 export function ProfileSidebar({
@@ -40,9 +43,32 @@ export function ProfileSidebar({
   onEditProfile,
   onOpenNidVerification,
   onAvatarUpdated,
+  onWalletUpdated,
 }: ProfileSidebarProps) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [connectingWallet, setConnectingWallet] = useState(false);
+  const [walletError, setWalletError] = useState<string | null>(null);
+
+  const handleConnectWallet = async () => {
+    setWalletError(null);
+    setConnectingWallet(true);
+    try {
+      const { address } = await connectMetaMaskWallet();
+      const updatedUser = await authService.updateProfile({
+        walletAddress: address,
+      });
+      onWalletUpdated?.(updatedUser.wallet_address ?? address);
+    } catch (err) {
+      setWalletError(
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Failed to connect MetaMask wallet."
+      );
+    } finally {
+      setConnectingWallet(false);
+    }
+  };
 
   const handleAvatarChange = async (file: File | null) => {
     if (!file) return;
@@ -232,6 +258,37 @@ export function ProfileSidebar({
           <div className="text-[15px] text-[#14231f] font-medium">
             {profile.communityName}
           </div>
+        </div>
+
+        {/* MetaMask Wallet */}
+        <div className="py-3.5 border-t border-[#efeadd]">
+          <div className="text-[11px] font-semibold tracking-wider uppercase text-[#52625c] mb-1.5 flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5">
+              <Wallet className="w-3.5 h-3.5 text-[#0e6b57]" />
+              MetaMask (Sepolia)
+            </span>
+            {profile.walletAddress && (
+              <span className="text-[10px] font-mono text-[#0e6b57] bg-[#dcebe4] px-2 py-0.5 rounded-full">
+                {formatShortAddress(profile.walletAddress)}
+              </span>
+            )}
+          </div>
+          <button
+            type="button"
+            disabled={connectingWallet}
+            onClick={handleConnectWallet}
+            className="w-full py-2 px-3.5 rounded-full border border-[#0e6b57] text-[#0e6b57] hover:bg-[#dcebe4]/60 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+          >
+            <Wallet className="w-3.5 h-3.5" />
+            {connectingWallet
+              ? "Connecting MetaMask..."
+              : profile.walletAddress
+                ? "Connect / Switch MetaMask"
+                : "Connect MetaMask"}
+          </button>
+          {walletError && (
+            <p className="text-[11px] text-[#9b3a1e] mt-1.5">{walletError}</p>
+          )}
         </div>
       </div>
 

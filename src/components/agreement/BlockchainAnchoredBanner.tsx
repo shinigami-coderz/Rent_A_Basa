@@ -1,7 +1,7 @@
 'use client';
 
 import { motion } from 'framer-motion';
-import { ShieldCheck } from 'lucide-react';
+import { ShieldCheck, ExternalLink } from 'lucide-react';
 import {
   ChainVerificationBadge,
   type ChainVerificationStatus,
@@ -35,8 +35,18 @@ export function BlockchainAnchoredBanner({
             <h4 className="font-semibold text-[16px] text-[#0b5a49]">
               Agreement Finalized & Anchored
             </h4>
-            <p className="text-[13px] text-[#3b4a45] font-mono mt-0.5">
-              Hash: {blockchainHash || 'Pending on-chain anchor'} · Tamper-Evident EVM Record
+            <p className="text-[13px] text-[#3b4a45] font-mono mt-0.5 flex flex-wrap items-center gap-2">
+              <span>Hash: {blockchainHash || 'Pending on-chain anchor'} · Sepolia Testnet</span>
+              {blockchainHash && /^0x[a-fA-F0-9]{64}$/.test(blockchainHash) && (
+                <a
+                  href={`https://sepolia.etherscan.io/tx/${blockchainHash}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-[#0e6b57] font-sans font-semibold hover:underline"
+                >
+                  View on Sepolia Etherscan <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              )}
             </p>
           </div>
         </div>
