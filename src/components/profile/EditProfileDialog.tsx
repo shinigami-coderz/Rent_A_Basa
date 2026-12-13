@@ -116,6 +116,9 @@ export function EditProfileDialog({
 
         {/* Modal Window */}
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-dialog-title"
           initial={{ opacity: 0, scale: 0.95, y: 15 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
@@ -124,7 +127,7 @@ export function EditProfileDialog({
         >
           {/* Header */}
           <div className="flex items-center justify-between pb-4 border-b border-[#efeadd] mb-5">
-            <h3 className="font-serif font-semibold text-xl text-[#14231f]">
+            <h3 id="edit-profile-dialog-title" className="font-serif font-semibold text-xl text-[#14231f]">
               Edit profile
             </h3>
             <button
