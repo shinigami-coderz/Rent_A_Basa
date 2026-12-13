@@ -129,7 +129,7 @@ export function AiContractsSection() {
                   whileTap={{ scale: 0.98 }}
                 >
                   <Link
-                    href={`/agreement?listingId=${property.id}`}
+                    href={`/agreement?propertyId=${property.id}`}
                     className="w-full text-center bg-[#0e6b57] hover:bg-[#0b5a49] text-white rounded-full py-3 px-4 font-semibold text-sm sm:text-[15px] shadow-sm hover:shadow-md transition-all inline-flex items-center justify-center gap-1.5"
                   >
                     <Check className="w-4 h-4" />

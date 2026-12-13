@@ -33,8 +33,11 @@ export function ListingsSearchSortBar({
           Available Properties
         </h2>
         <span className="text-[#52625c] text-[15px]">
-          ({filteredCount > 0 ? startIndex : 0}–{endIndex} of {filteredCount}{' '}
-          {filteredCount === 1 ? 'home' : 'homes'})
+          {filteredCount === 0
+            ? '(0 homes)'
+            : `(${startIndex}–${endIndex} of ${filteredCount} ${
+                filteredCount === 1 ? 'home' : 'homes'
+              })`}
         </span>
         {verifiedOnly && (
           <Badge variant="verified" className="text-xs py-0.5 ml-1">

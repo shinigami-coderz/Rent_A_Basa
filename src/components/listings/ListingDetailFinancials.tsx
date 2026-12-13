@@ -14,14 +14,13 @@ export interface ListingDetailFinancialsProps {
  */
 export function ListingDetailFinancials({ listing }: ListingDetailFinancialsProps) {
   const deposit = listing.securityDeposit || listing.rent * 2;
-  const serviceCharge = listing.serviceCharge || 3500;
 
   const financialItems = [
     {
       label: 'Monthly Rent',
       amount: `৳ ${listing.rent.toLocaleString()}`,
       period: '/ month',
-      description: 'Payable by the 5th of each calendar month directly to the landlord.',
+      description: 'Payable by the due day of each calendar month directly to the landlord.',
     },
     {
       label: 'Security Deposit',
@@ -29,17 +28,21 @@ export function ListingDetailFinancials({ listing }: ListingDetailFinancialsProp
       period: 'refundable',
       description: 'Held directly by landlord; settlement condition log recorded on blockchain.',
     },
+    ...(listing.serviceCharge !== undefined
+      ? [
+          {
+            label: 'Service Charge',
+            amount: `৳ ${listing.serviceCharge.toLocaleString()}`,
+            period: '/ month',
+            description: 'Building maintenance, lift operation, common lighting, and trash service.',
+          },
+        ]
+      : []),
     {
-      label: 'Service Charge',
-      amount: `৳ ${serviceCharge.toLocaleString()}`,
-      period: '/ month',
-      description: 'Building maintenance, lift operation, common lighting, and trash service.',
-    },
-    {
-      label: 'Minimum Lease Duration',
+      label: 'Standard Lease Term',
       amount: '12 Months',
-      period: 'standard',
-      description: 'Standard Bangladesh tenancy term with renewable mutual agreement option.',
+      period: 'renewable',
+      description: 'Configurable on the rental agreement page with mutual consent.',
     },
   ];
 

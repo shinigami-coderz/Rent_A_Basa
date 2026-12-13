@@ -24,6 +24,7 @@ function NavbarContent({
 	const [signingOut, setSigningOut] = useState(false);
 
 	const actionType = primaryAction ?? authAction;
+	const [authChecked, setAuthChecked] = useState(false);
 	const [isAuthenticated, setIsAuthenticated] = useState(
 		actionType === "signOut"
 	);
@@ -38,12 +39,14 @@ function NavbarContent({
 				if (isMounted) {
 					setIsAuthenticated(Boolean(user));
 					setIsAdmin(user?.role === "admin");
+					setAuthChecked(true);
 				}
 			})
 			.catch(() => {
 				if (isMounted) {
 					setIsAuthenticated(false);
 					setIsAdmin(false);
+					setAuthChecked(true);
 				}
 			});
 		return () => {
@@ -158,15 +161,14 @@ function NavbarContent({
 						</Link>
 					)}
 
-					{effectiveAction === "getStarted" ? (
-						<Link href="/login">
-							<Button
-								variant="dark"
-								size="default"
-								className="px-6 py-2.5 h-11 text-sm font-medium rounded-full bg-[#14231f] hover:bg-[#233832] text-[#f6f3ec]"
-							>
-								Get started
-							</Button>
+					{!authChecked ? (
+						<span className="inline-block w-24 h-11 rounded-full bg-[#efeadd] animate-shimmer" />
+					) : effectiveAction === "getStarted" ? (
+						<Link
+							href="/login"
+							className="inline-flex items-center justify-center px-6 py-2.5 h-11 text-sm font-medium rounded-full bg-[#14231f] hover:bg-[#233832] text-[#f6f3ec] transition-colors"
+						>
+							Get started
 						</Link>
 					) : effectiveAction === "signOut" ? (
 						<Button
@@ -180,14 +182,11 @@ function NavbarContent({
 							{signingOut ? "Signing out..." : "Sign out"}
 						</Button>
 					) : (
-						<Link href="/login">
-							<Button
-								variant="dark"
-								size="default"
-								className="px-5 py-2.5 h-11 text-sm font-medium"
-							>
-								Sign in
-							</Button>
+						<Link
+							href="/login"
+							className="inline-flex items-center justify-center px-6 py-2.5 h-11 text-sm font-medium rounded-full bg-[#14231f] hover:bg-[#233832] text-[#f6f3ec] transition-colors"
+						>
+							Sign in
 						</Link>
 					)}
 				</nav>
