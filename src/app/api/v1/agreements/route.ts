@@ -77,16 +77,26 @@ export async function POST(req: NextRequest) {
       return apiValidationError(validationResult.error, "Invalid agreement draft terms");
     }
 
-    // 3. Enforce NID verification for both contracting parties
+    // 3. Enforce role & NID verification for both contracting parties
     const landlord = await findUserById(validationResult.data.landlordId);
-    if (!landlord?.nid_verified) {
+    if (!landlord || landlord.role !== "landlord") {
+      return apiForbidden(
+        "Designated property owner must be a landlord account."
+      );
+    }
+    if (!landlord.nid_verified) {
       return apiForbidden(
         "Landlord must complete National ID (NID) verification before creating a tenancy agreement."
       );
     }
 
     const tenant = await findUserById(validationResult.data.tenantId);
-    if (!tenant?.nid_verified) {
+    if (!tenant || tenant.role !== "tenant") {
+      return apiForbidden(
+        "Only tenant accounts can rent a property or enter a tenancy agreement as tenant."
+      );
+    }
+    if (!tenant.nid_verified) {
       return apiForbidden(
         "Tenant must complete National ID (NID) verification before entering into a tenancy agreement."
       );

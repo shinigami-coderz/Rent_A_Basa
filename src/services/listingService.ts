@@ -44,6 +44,7 @@ function mapServerListingToFrontend(item: ListingWithPhotos): Listing {
     rent: Number(item.monthly_rent_bdt),
     securityDeposit: Number(item.deposit_bdt),
     propertyType: PROPERTY_TYPE_LABEL_MAP[item.property_type] || "Flat",
+    status: item.status,
     verified: Boolean((item as unknown as { author_nid_verified?: boolean }).author_nid_verified),
     description: item.description,
     availableFrom: (() => {

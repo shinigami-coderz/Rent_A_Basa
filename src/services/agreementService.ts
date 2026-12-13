@@ -266,7 +266,10 @@ function hydrateFromServerAgreement(
   matched: ServerAgreementRow
 ): RentalAgreementState {
   const t = matched.terms_json || {};
-  const isLocked = matched.status === 'locked' || matched.status === 'active';
+  const isLocked =
+    matched.status === 'locked' ||
+    matched.status === 'active' ||
+    matched.status === 'completed';
   return {
     ...base,
     agreementId: matched.id,
@@ -458,7 +461,14 @@ class AgreementService {
   async finalizeAndLock(
     propertyId: string = '',
     data: RentalAgreementState
-  ): Promise<{ success: boolean; txHash: string; isLocked?: boolean }> {
+  ): Promise<{
+    success: boolean;
+    txHash: string;
+    isLocked?: boolean;
+    agreementId?: string;
+    landlordSigned?: boolean;
+    tenantSigned?: boolean;
+  }> {
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     let targetAgreementId =
@@ -546,8 +556,15 @@ class AgreementService {
           targetAgreementId = createdRes.agreement.id;
         }
       } catch (createErr) {
-        // Re-throw real backend validation/NID errors; otherwise fall back to MetaMask draft sign
-        if (createErr instanceof Error && createErr.message.includes('NID')) {
+        // Re-throw real backend validation/role/NID/availability errors
+        if (
+          createErr instanceof Error &&
+          (createErr.message.includes('NID') ||
+            createErr.message.includes('tenant') ||
+            createErr.message.includes('landlord') ||
+            createErr.message.includes('not available') ||
+            createErr.message.includes('rented'))
+        ) {
           throw createErr;
         }
       }
@@ -599,6 +616,8 @@ class AgreementService {
         agreement?: {
           id: string;
           status?: string;
+          landlord_signed_at?: string | null;
+          tenant_signed_at?: string | null;
           chain_tx_hash?: string | null;
           blockchain_tx_hash?: string | null;
         };
@@ -610,24 +629,40 @@ class AgreementService {
       const txHash =
         res.agreement?.chain_tx_hash || res.agreement?.blockchain_tx_hash || '';
       const locked =
-        res.agreement?.status === 'locked' || res.agreement?.status === 'active';
+        res.agreement?.status === 'locked' ||
+        res.agreement?.status === 'active' ||
+        res.agreement?.status === 'completed';
+      const landlordSigned = Boolean(res.agreement?.landlord_signed_at) || locked;
+      const tenantSigned = Boolean(res.agreement?.tenant_signed_at) || locked;
 
       const updated: RentalAgreementState = {
         ...data,
         agreementId: res.agreement?.id || targetAgreementId,
         isLocked: locked,
-        tenantSigned: true,
+        landlordSigned,
+        tenantSigned,
         ...(txHash ? { blockchainTxHash: txHash } : {}),
       };
       this.agreements.set(propertyId || 'default', updated);
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
+          if (locked) {
+            localStorage.removeItem(this.getStorageKey(propertyId || 'default'));
+          } else {
+            localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
+          }
         } catch {
           // Ignore storage errors
         }
       }
-      return { success: true, txHash, isLocked: locked };
+      return {
+        success: true,
+        txHash,
+        isLocked: locked,
+        agreementId: updated.agreementId,
+        landlordSigned,
+        tenantSigned,
+      };
     }
 
     // Fallback when agreement is not yet persisted as a DB UUID: still require MetaMask signature

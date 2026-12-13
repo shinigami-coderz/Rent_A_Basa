@@ -17,6 +17,7 @@ import {
   ListingDetailSkeleton,
 } from '@/components/listings';
 import { listingService } from '@/services/listingService';
+import { authService, type AuthUser } from '@/services/authService';
 import { Listing } from '@/types';
 
 interface ListingPageProps {
@@ -28,6 +29,7 @@ export default function ListingViewPage({ params }: ListingPageProps) {
   const { id } = resolvedParams;
 
   const [listing, setListing] = useState<Listing | null>(null);
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSaved, setIsSaved] = useState(false);
 
@@ -35,9 +37,13 @@ export default function ListingViewPage({ params }: ListingPageProps) {
     let isMounted = true;
     async function fetchListing() {
       setLoading(true);
-      const data = await listingService.getListingById(id);
+      const [data, user] = await Promise.all([
+        listingService.getListingById(id),
+        authService.getCurrentUser().catch(() => null),
+      ]);
       if (isMounted) {
         setListing(data);
+        setCurrentUser(user);
         setIsSaved(Boolean(data?.saved));
         setLoading(false);
       }
@@ -119,7 +125,7 @@ export default function ListingViewPage({ params }: ListingPageProps) {
           </div>
 
           {/* Right Sticky Column (Action Sidebar & Host Profile) */}
-          <ListingDetailSidebar listing={listing} />
+          <ListingDetailSidebar listing={listing} currentUser={currentUser} />
         </div>
       </main>
 
