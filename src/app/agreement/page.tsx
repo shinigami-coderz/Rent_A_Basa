@@ -38,6 +38,7 @@ function AgreementContent() {
   // Service-driven agreement state (unique per propertyId)
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
   const [needsPropertySelection, setNeedsPropertySelection] = useState(false);
+  const [roleBlockedMessage, setRoleBlockedMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [authChecking, setAuthChecking] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -99,6 +100,23 @@ function AgreementContent() {
             return;
           }
           setNeedsPropertySelection(false);
+          if (user.role === 'admin') {
+            setRoleBlockedMessage('Administrator accounts cannot enter rental agreements.');
+            setLoading(false);
+            return;
+          }
+          if (
+            user.role === 'landlord' &&
+            data.landlordId &&
+            data.landlordId !== user.id
+          ) {
+            setRoleBlockedMessage(
+              'Landlord accounts cannot rent another owner’s property. Please sign in with a Tenant account to rent this home.'
+            );
+            setLoading(false);
+            return;
+          }
+          setRoleBlockedMessage(null);
           const isOwnerLandlord =
             user.role === 'landlord' &&
             (!data.landlordId || data.landlordId === user.id);
@@ -327,11 +345,26 @@ function AgreementContent() {
         isAcknowledged: true,
       });
       if (result.success) {
-        setIsLocked(true);
-        setTenantSigned(true);
+        const lockedNow = Boolean(result.isLocked);
+        setIsLocked(lockedNow);
+        if (result.tenantSigned !== undefined) {
+          setTenantSigned(result.tenantSigned);
+        }
+        setAgreement((prev) => ({
+          ...prev,
+          ...(result.agreementId ? { agreementId: result.agreementId } : {}),
+          ...(result.landlordSigned !== undefined
+            ? { landlordSigned: result.landlordSigned }
+            : {}),
+          isLocked: lockedNow,
+        }));
         if (result.txHash) setBlockchainHash(result.txHash);
-        setSaveStatusMessage('Agreement locked & anchored on blockchain');
-        setTimeout(() => setSaveStatusMessage(null), 4000);
+        setSaveStatusMessage(
+          lockedNow
+            ? 'Agreement locked & anchored on blockchain'
+            : 'Your signature is recorded! Waiting for the other party to sign and lock.'
+        );
+        setTimeout(() => setSaveStatusMessage(null), 5000);
       }
     } catch (err) {
       setValidationAlertTitle('Agreement Notice');
@@ -397,6 +430,31 @@ function AgreementContent() {
         <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
           <div className="h-10 w-80 max-w-full rounded-2xl bg-[#efeadd] animate-shimmer mb-6" />
           <div className="w-full h-96 rounded-[32px] bg-[#efeadd] animate-shimmer" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (roleBlockedMessage) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signOut" />
+        <main className="max-w-[760px] w-full mx-auto px-6 sm:px-10 pt-16 pb-28 flex-1">
+          <div className="bg-white border border-[#e8e3d6] rounded-[32px] p-8 sm:p-12 text-center shadow-xs">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#14231f] mb-3">
+              Role-Based Access Restricted
+            </h1>
+            <p className="text-sm sm:text-base text-[#52625c] leading-relaxed max-w-lg mx-auto mb-7">
+              {roleBlockedMessage}
+            </p>
+            <Link
+              href="/listings"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold transition-colors"
+            >
+              Back to Listings
+            </Link>
+          </div>
         </main>
         <Footer />
       </div>

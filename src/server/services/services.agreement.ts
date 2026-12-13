@@ -29,7 +29,7 @@ import {
   updateAgreementChainStatus,
 } from "../db/repositories/repositories.agreement";
 import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
-import { findListingById } from "../db/repositories/repositories.listing";
+import { findListingById, updateListingStatus } from "../db/repositories/repositories.listing";
 import { ensureCommunityForListing } from "../db/repositories/repositories.community";
 import { isPlaceholderWalletAddress } from "./services.auth";
 import { hashAgreementTerms } from "../lib/lib.hasher";
@@ -78,6 +78,11 @@ export async function initiateAgreementDraft(
     if (!listing || listing.author_id !== validated.landlordId) {
       throw new Error(
         "Unauthorized: Specified property listing does not exist or does not belong to the designated landlord"
+      );
+    }
+    if (listing.status !== "active") {
+      throw new Error(
+        `This property is not available for rent (current status: ${listing.status}).`
       );
     }
   }
@@ -436,6 +441,7 @@ export async function signAgreementOnline(
   }
 
   if (isNowLocked && existing.property_id) {
+    await updateListingStatus(existing.property_id, existing.landlord_id, "rented");
     const listing = await findListingById(existing.property_id);
     await ensureCommunityForListing({
       listingId: existing.property_id,
