@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { ArrowLeft, ShieldCheck, Globe } from "lucide-react";
+import { ArrowLeft, ShieldCheck } from "lucide-react";
 
 interface AuthLayoutProps {
   children: React.ReactNode;
@@ -12,8 +12,6 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
-  const [lang, setLang] = useState<"en" | "bn">("en");
-
   return (
     <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col justify-between relative overflow-hidden py-8 sm:py-12 px-4 sm:px-6">
       {/* Top Navigation Strip */}
@@ -34,15 +32,9 @@ export function AuthLayout({ children, title, subtitle }: AuthLayoutProps) {
           <span>Rent_A_Basa</span>
         </Link>
 
-        {/* Language Switcher */}
-        <button
-          type="button"
-          onClick={() => setLang(lang === "en" ? "bn" : "en")}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#52625c] hover:text-[#0e6b57] bg-white border border-[#e1dbc9] px-3 py-1.5 rounded-full shadow-2xs transition-all cursor-pointer"
-        >
-          <Globe className="w-3.5 h-3.5 text-[#0e6b57]" />
-          <span>{lang === "en" ? "English" : "বাংলা"}</span>
-        </button>
+        <span className="text-xs font-semibold text-[#0e6b57] bg-[#dcebe4] px-3 py-1 rounded-full">
+          English
+        </span>
       </header>
 
       {/* Main Content Card Container */}

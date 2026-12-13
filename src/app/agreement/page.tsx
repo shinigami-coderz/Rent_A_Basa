@@ -32,10 +32,12 @@ import AgreementLoading from './loading';
 function AgreementContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const propertyId = searchParams.get('propertyId') || '';
+  const propertyId =
+    searchParams.get('propertyId') || searchParams.get('listingId') || '';
 
   // Service-driven agreement state (unique per propertyId)
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
+  const [needsPropertySelection, setNeedsPropertySelection] = useState(false);
   const [loading, setLoading] = useState(true);
   const [authChecking, setAuthChecking] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -58,6 +60,7 @@ function AgreementContent() {
   // Dialog & Modal UI states (replacing native browser popups)
   const [isAddConditionOpen, setIsAddConditionOpen] = useState(false);
   const [isValidationAlertOpen, setIsValidationAlertOpen] = useState(false);
+  const [validationAlertTitle, setValidationAlertTitle] = useState('Acknowledgment Required');
   const [validationAlertMessage, setValidationAlertMessage] = useState('');
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
 
@@ -90,19 +93,29 @@ function AgreementContent() {
           setNidStatus(verStatus.nidVerificationStatus);
         }
         if (isMounted) {
+          if (!data) {
+            setNeedsPropertySelection(true);
+            setLoading(false);
+            return;
+          }
+          setNeedsPropertySelection(false);
+          const isOwnerLandlord =
+            user.role === 'landlord' &&
+            (!data.landlordId || data.landlordId === user.id);
+
           setAgreement({
             ...data,
             ...(!data.isLocked
-              ? user.role === 'tenant'
+              ? isOwnerLandlord
                 ? {
-                    tenantName: user.name,
-                    tenantEmail: user.email,
-                    tenantPhone: user.phone,
-                  }
-                : {
                     landlordName: user.name,
                     landlordEmail: user.email,
                     landlordPhone: user.phone,
+                  }
+                : {
+                    tenantName: user.name,
+                    tenantEmail: user.email,
+                    tenantPhone: user.phone,
                   }
               : {}),
           });
@@ -153,7 +166,35 @@ function AgreementContent() {
     if (isLocked) return;
     if (isTenant && !tenantOnlyFields.has(field)) return;
     if (isLandlord && tenantOnlyFields.has(field)) return;
-    setAgreement((prev) => ({ ...prev, [field]: value }));
+    setAgreement((prev) => {
+      const next = { ...prev, [field]: value };
+      if (
+        field === 'monthlyRent' ||
+        field === 'securityDeposit' ||
+        field === 'rentDueDay'
+      ) {
+        next.conditions = prev.conditions.map((c) => {
+          if (c.title === 'Deposit received') {
+            return {
+              ...c,
+              description: `The tenant pays the security deposit of ৳ ${Number(
+                next.securityDeposit || 0
+              ).toLocaleString()} before getting the keys.`,
+            };
+          }
+          if (c.title === 'Pay rent by the due date') {
+            return {
+              ...c,
+              description: `Rent of ৳ ${Number(
+                next.monthlyRent || 0
+              ).toLocaleString()} must be settled by day ${next.rentDueDay || 5} of each month.`,
+            };
+          }
+          return c;
+        });
+      }
+      return next;
+    });
   };
 
   // Helper for utility toggles (landlord/admin only)
@@ -254,6 +295,7 @@ function AgreementContent() {
   // Handle Blockchain Finalization via Service Layer (persisted per property)
   const handleFinalize = async () => {
     if (!nidVerified) {
+      setValidationAlertTitle('NID Verification Required');
       setValidationAlertMessage(
         nidStatus === 'pending'
           ? 'Your NID verification is currently under admin review (within 3 days). You cannot enter or sign a rental agreement until your NID is verified.'
@@ -263,6 +305,7 @@ function AgreementContent() {
       return;
     }
     if (!allRequiredConditionsAccepted) {
+      setValidationAlertTitle('Required Conditions Pending');
       setValidationAlertMessage(
         'Please accept all required conditions before proceeding to finalize the agreement.'
       );
@@ -270,6 +313,7 @@ function AgreementContent() {
       return;
     }
     if (!isAcknowledged) {
+      setValidationAlertTitle('Acknowledgment Required');
       setValidationAlertMessage(
         'Please review all agreement terms and check the acknowledgment box ("I have read every term and understand it is final") before locking.'
       );
@@ -290,6 +334,7 @@ function AgreementContent() {
         setTimeout(() => setSaveStatusMessage(null), 4000);
       }
     } catch (err) {
+      setValidationAlertTitle('Agreement Notice');
       setValidationAlertMessage(
         err instanceof Error
           ? err.message
@@ -352,6 +397,31 @@ function AgreementContent() {
         <main className="max-w-[1240px] w-full mx-auto px-6 sm:px-10 pt-8 pb-28 flex-1">
           <div className="h-10 w-80 max-w-full rounded-2xl bg-[#efeadd] animate-shimmer mb-6" />
           <div className="w-full h-96 rounded-[32px] bg-[#efeadd] animate-shimmer" />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (needsPropertySelection) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signOut" />
+        <main className="max-w-[760px] w-full mx-auto px-6 sm:px-10 pt-16 pb-28 flex-1">
+          <div className="bg-white border border-[#e8e3d6] rounded-[32px] p-8 sm:p-12 text-center shadow-xs">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#14231f] mb-3">
+              Select a Property First
+            </h1>
+            <p className="text-sm sm:text-base text-[#52625c] leading-relaxed max-w-lg mx-auto mb-7">
+              You do not have an active rental agreement yet. Browse verified homes and click &ldquo;Draft Rental Agreement&rdquo; on the property you want to rent.
+            </p>
+            <Link
+              href="/listings"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold transition-colors"
+            >
+              Browse Homes for Rent
+            </Link>
+          </div>
         </main>
         <Footer />
       </div>
@@ -526,6 +596,7 @@ function AgreementContent() {
 
       <ValidationAlertDialog
         isOpen={isValidationAlertOpen}
+        title={validationAlertTitle}
         message={validationAlertMessage}
         onClose={() => setIsValidationAlertOpen(false)}
       />

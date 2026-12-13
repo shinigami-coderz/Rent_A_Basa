@@ -36,12 +36,20 @@ export interface CreateUserParams {
 }
 
 /**
- * Strips password_hash, email_verification_token, and password_reset_token from a DbUser row.
+ * Strips password_hash and internal security/verification/encryption fields from a DbUser row.
  */
 export function toSafeUser(user: DbUser): SafeUser {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { password_hash, email_verification_token, password_reset_token, ...safeUser } = user;
-  return safeUser;
+  const sanitized = { ...(user as unknown as Record<string, unknown>) };
+  delete sanitized.password_hash;
+  delete sanitized.email_verification_token;
+  delete sanitized.email_verification_expires_at;
+  delete sanitized.password_reset_token;
+  delete sanitized.password_reset_expires_at;
+  delete sanitized.nid_number_encrypted;
+  delete sanitized.nid_front_photo_url;
+  delete sanitized.nid_back_photo_url;
+  delete sanitized.token_version;
+  return sanitized as unknown as SafeUser;
 }
 
 /**

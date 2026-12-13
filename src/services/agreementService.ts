@@ -104,7 +104,7 @@ export const initialAgreementState: RentalAgreementState = {
   ],
 
   isAcknowledged: false,
-  landlordSigned: true,
+  landlordSigned: false,
   tenantSigned: false,
   isLocked: false,
 };
@@ -117,6 +117,7 @@ function createAgreementForListing(listing: Listing): RentalAgreementState {
   const isHighValue = listing.rent >= 35000;
 
   return {
+    landlordId: listing.landlordId,
     landlordName: listing.landlordName || '',
     landlordPhone: listing.landlordPhone || '',
     landlordEmail: listing.landlordEmail || '',
@@ -212,7 +213,7 @@ function createAgreementForListing(listing: Listing): RentalAgreementState {
     ],
 
     isAcknowledged: false,
-    landlordSigned: true,
+    landlordSigned: false,
     tenantSigned: false,
     isLocked: false,
   };
@@ -308,7 +309,7 @@ class AgreementService {
     return `rent_a_basa_agreement_${propertyId || 'default'}`;
   }
 
-  async getAgreement(propertyId: string = ''): Promise<RentalAgreementState> {
+  async getAgreement(propertyId: string = ''): Promise<RentalAgreementState | null> {
     const cacheKey = propertyId || 'default';
 
     // 1. Check backend agreements first (real user agreements)
@@ -331,7 +332,12 @@ class AgreementService {
       // Unauthenticated or no agreements yet
     }
 
-    // 2. Resolve listing metadata from live API first (fallback to mock only if unavailable)
+    // 2. If no propertyId was requested and user has no existing agreement, ask them to pick a property
+    if (!propertyId && !matchedServerAgreement) {
+      return null;
+    }
+
+    // 3. Resolve listing metadata from live API first (fallback to mock only if unavailable)
     const targetListingId =
       matchedServerAgreement?.property_id ||
       matchedServerAgreement?.listing_id ||
@@ -342,9 +348,6 @@ class AgreementService {
         (await listingService.getListingById(targetListingId)) ??
         mockListings.find((l) => l.id === targetListingId) ??
         null;
-    } else {
-      const allListings = await listingService.getListings();
-      listing = allListings[0] ?? null;
     }
 
     let resolved: RentalAgreementState = listing
@@ -373,22 +376,77 @@ class AgreementService {
   }
 
   async saveDraft(
-    propertyId: string = 'prop-1',
+    propertyId: string = '',
     data: Partial<RentalAgreementState>
   ): Promise<{ success: boolean }> {
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    const current = await this.getAgreement(propertyId);
+    const cacheKey = propertyId || 'default';
+    const current = (await this.getAgreement(propertyId)) ?? { ...initialAgreementState };
     const updated: RentalAgreementState = {
       ...current,
       ...data,
     };
 
-    this.agreements.set(propertyId, updated);
+    this.agreements.set(cacheKey, updated);
+
+    const uuidRegex =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (updated.agreementId && uuidRegex.test(updated.agreementId)) {
+      const start = new Date(updated.startDate || new Date().toISOString().slice(0, 10));
+      const end = new Date(start);
+      end.setMonth(end.getMonth() + Math.max(1, Number(updated.durationMonths || 12)));
+      const endDate = end.toISOString().slice(0, 10);
+      const templateType =
+        updated.propertyType?.toLowerCase() === 'sublet' ||
+        updated.propertyType?.toLowerCase() === 'room'
+          ? 'SubletRoom'
+          : 'FixedTermTenancy';
+      const rentIncrementPolicy =
+        updated.incrementType === 'never'
+          ? { type: 'none' as const }
+          : updated.incrementType === 'percentage'
+            ? {
+                type: 'percentage' as const,
+                percentage: Math.min(20, Math.max(1, Number(updated.increasePercentage || 5))),
+                effectiveAfterMonths: Math.max(6, Number(updated.repeatEveryMonths || 12)),
+                ...(updated.rentCap ? { maxCapBdt: Number(updated.rentCap) } : {}),
+              }
+            : {
+                type: 'fixed_bdt' as const,
+                amountBdt: Math.max(1, Number(updated.increaseAmount || 1000)),
+                effectiveAfterMonths: Math.max(6, Number(updated.repeatEveryMonths || 12)),
+              };
+
+      await apiRequest(`/api/v1/agreements/${encodeURIComponent(updated.agreementId)}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          templateType,
+          templateVersion: '1.0.0',
+          monthlyRentBdt: Math.max(1, Number(updated.monthlyRent || 1000)),
+          depositBdt: Math.max(0, Number(updated.securityDeposit || 0)),
+          rentDueDay: Math.min(28, Math.max(1, Number(updated.rentDueDay || 5))),
+          noticePeriodDays: Math.min(180, Math.max(30, Number(updated.noticePeriodDays || 60))),
+          startDate: updated.startDate || new Date().toISOString().slice(0, 10),
+          endDate,
+          rentIncrementPolicy,
+          utilities: {
+            electricity: updated.utilities.electricity ? 'landlord' : 'tenant',
+            water: updated.utilities.water ? 'landlord' : 'tenant',
+            gas: updated.utilities.gas ? 'landlord' : 'tenant',
+            serviceCharge: updated.utilities.serviceCharge ? 'landlord' : 'tenant',
+            internet: updated.utilities.internet ? 'landlord' : 'tenant',
+          },
+          petsAllowed: Boolean(updated.houseRules.petsAllowed),
+          sublettingAllowed: Boolean(updated.houseRules.sublettingAllowed),
+          specialConditions: updated.conditions
+            .filter((c) => c.accepted)
+            .map((c) => c.title),
+        }),
+      });
+    }
 
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem(this.getStorageKey(propertyId), JSON.stringify(updated));
+        localStorage.setItem(this.getStorageKey(cacheKey), JSON.stringify(updated));
       } catch {
         // Ignore storage errors
       }

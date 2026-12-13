@@ -39,6 +39,7 @@ export default function ProfilePage() {
   const [retryTick, setRetryTick] = useState(0);
 
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [joinedAt, setJoinedAt] = useState<string | undefined>(undefined);
   const [agreementId, setAgreementId] = useState<string | null>(null);
   const [paymentRecords, setPaymentRecords] = useState<PaymentMonthRecord[]>([]);
   const [tenancy, setTenancy] = useState<TenancyDetails>(emptyTenancyDetails);
@@ -88,6 +89,7 @@ export default function ProfilePage() {
           ...result.profile,
           isVerified: resolvedNidVerified,
         });
+        setJoinedAt(result.user.created_at);
         setNidStatus(resolvedNidStatus);
         if (verStatus) {
           setNidRejectionReason(verStatus.nidRejectionReason ?? null);
@@ -282,7 +284,12 @@ export default function ProfilePage() {
             </div>
           )}
 
-          <ProfileStatsCards />
+          <ProfileStatsCards
+            agreementId={agreementId}
+            tenancy={tenancy}
+            payments={paymentRecords}
+            joinedAt={joinedAt}
+          />
 
           <ProfilePaymentHistory
             paymentRecords={paymentRecords}
@@ -329,6 +336,7 @@ export default function ProfilePage() {
       <ConditionLogDialog
         isOpen={isConditionLogOpen}
         agreementId={agreementId}
+        blockchainHash={tenancy.blockchainHash}
         onClose={() => setIsConditionLogOpen(false)}
       />
 

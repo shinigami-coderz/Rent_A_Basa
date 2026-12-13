@@ -17,9 +17,9 @@ import { mockListings } from '@/data/mockData';
 import { Listing, PropertyType } from '@/types';
 
 export default function ListingsPage() {
-  // Master state retrieved via Service Layer (placeholder JSON data)
-  const [listings, setListings] = useState<Listing[]>(mockListings);
-  const [loading, setLoading] = useState(false);
+  // Master state retrieved via Service Layer
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [isLandlord, setIsLandlord] = useState(false);
@@ -50,9 +50,18 @@ export default function ListingsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isPageChanging, setIsPageChanging] = useState(false);
 
-  // Fetch initial listing data and current user role
+  // Fetch initial listing data, saved IDs, and current user role
   useEffect(() => {
     let isMounted = true;
+    try {
+      const storedSaved = localStorage.getItem('rent_a_basa_saved_listings');
+      if (storedSaved) {
+        const parsed = JSON.parse(storedSaved) as string[];
+        if (Array.isArray(parsed)) setSavedIds(new Set(parsed));
+      }
+    } catch {
+      // Ignore storage errors
+    }
     listingService.getListings().then((data) => {
       if (isMounted) {
         setListings(data);
@@ -111,7 +120,7 @@ export default function ListingsPage() {
     setCurrentPage(1);
   };
 
-  // Toggle favorite / saved listing
+  // Toggle favorite / saved listing (persisted to localStorage)
   const toggleSave = (id: string) => {
     setSavedIds((prev) => {
       const next = new Set(prev);
@@ -119,6 +128,14 @@ export default function ListingsPage() {
         next.delete(id);
       } else {
         next.add(id);
+      }
+      try {
+        localStorage.setItem(
+          'rent_a_basa_saved_listings',
+          JSON.stringify(Array.from(next))
+        );
+      } catch {
+        // Ignore storage errors
       }
       return next;
     });
