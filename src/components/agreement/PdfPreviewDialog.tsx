@@ -196,6 +196,53 @@ export function PdfPreviewDialog({
                   </span>
                 </div>
               </div>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-[#f6f3ec] border border-[#efeadd]">
+                  <span className="text-[#52625c] block">Payment Method</span>
+                  <span className="font-semibold text-[#14231f]">{agreement.paymentMethod}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#f6f3ec] border border-[#efeadd]">
+                  <span className="text-[#52625c] block">Late Fee</span>
+                  <span className="font-semibold text-[#14231f]">৳ {agreement.lateFeePerDay}/day</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#f6f3ec] border border-[#efeadd]">
+                  <span className="text-[#52625c] block">Notice Period</span>
+                  <span className="font-semibold text-[#14231f]">{agreement.noticePeriodDays} days</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4b: Utilities & House Rules */}
+            <div>
+              <h4 className="text-xs font-bold text-[#0e6b57] uppercase tracking-wider mb-2">
+                4b. Utilities &amp; House Rules
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#f6f3ec] p-4 rounded-2xl border border-[#efeadd]">
+                <div>
+                  <span className="font-semibold text-[#14231f] block mb-1">Utilities Included:</span>
+                  <span className="text-[#52625c]">
+                    {Object.entries(agreement.utilities)
+                      .filter(([, v]) => v)
+                      .map(([k]) => k.replace(/([A-Z])/g, ' $1'))
+                      .join(', ') || 'None (paid separately by tenant)'}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-semibold text-[#14231f] block mb-1">House Rules:</span>
+                  <span className="text-[#52625c]">
+                    Pets: {agreement.houseRules.petsAllowed ? 'Allowed' : 'No'} · Subletting:{' '}
+                    {agreement.houseRules.sublettingAllowed ? 'Allowed' : 'No'} · Overnight visitors:{' '}
+                    {agreement.houseRules.visitorsOvernight ? 'Allowed' : 'No'} · Smoking:{' '}
+                    {agreement.houseRules.smokingAllowed ? 'Allowed' : 'No'}
+                  </span>
+                </div>
+              </div>
+              {agreement.additionalNotes && (
+                <p className="mt-2 text-xs text-[#52625c] bg-[#f6f3ec] p-3.5 rounded-2xl border border-[#efeadd]">
+                  <span className="font-semibold text-[#14231f]">Additional Notes: </span>
+                  {agreement.additionalNotes}
+                </p>
+              )}
             </div>
 
             {/* Section 4: Rent Increment Schedule */}
@@ -239,11 +286,17 @@ export function PdfPreviewDialog({
             {/* Signatures */}
             <div className="pt-6 border-t border-[#efeadd] grid grid-cols-2 gap-8 text-xs">
               <div className="border-t border-[#52625c]/40 pt-2">
-                <p className="font-bold">{agreement.landlordName}</p>
+                <p className="font-bold">{agreement.landlordName || 'Landlord'}</p>
                 <p className="text-[#52625c]">Landlord Signature (Digital Record)</p>
-                <p className="text-[#0b5a49] font-medium flex items-center gap-1 mt-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Verified Digital Key
+                <p className={`font-medium flex items-center gap-1 mt-1 ${agreement.landlordSigned ? 'text-[#0b5a49]' : 'text-[#8a5a00]'}`}>
+                  {agreement.landlordSigned ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Verified Digital Key
+                    </>
+                  ) : (
+                    'Pending Final Sign-off'
+                  )}
                 </p>
               </div>
               <div className="border-t border-[#52625c]/40 pt-2">
