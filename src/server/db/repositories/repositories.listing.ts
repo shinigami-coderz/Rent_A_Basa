@@ -113,7 +113,12 @@ export async function createListing(
  */
 export async function findListingById(id: string): Promise<ListingWithPhotos | null> {
   const listingSql = `
-    SELECT l.*, u.name as author_name, u.phone as author_phone
+    SELECT
+      l.*,
+      u.name as author_name,
+      u.phone as author_phone,
+      u.email as author_email,
+      u.nid_verified as author_nid_verified
     FROM listings l
     JOIN users u ON l.author_id = u.id
     WHERE l.id = $1
@@ -215,7 +220,7 @@ export function buildListingQuery(filters: ListingFilterInput): {
   const offsetParam = `$${paramIdx++}`;
 
   const sql = `
-    SELECT l.*, u.name as author_name,
+    SELECT l.*, u.name as author_name, u.phone as author_phone, u.nid_verified as author_nid_verified,
       COALESCE(
         json_agg(p.*) FILTER (WHERE p.id IS NOT NULL),
         '[]'
@@ -224,7 +229,7 @@ export function buildListingQuery(filters: ListingFilterInput): {
     JOIN users u ON l.author_id = u.id
     LEFT JOIN listing_photos p ON l.id = p.listing_id
     ${whereClause}
-    GROUP BY l.id, u.name
+    GROUP BY l.id, u.name, u.phone, u.nid_verified
     ORDER BY l.created_at DESC
     LIMIT ${limitParam} OFFSET ${offsetParam};
   `;

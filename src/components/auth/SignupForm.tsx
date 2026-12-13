@@ -46,6 +46,14 @@ export function SignupForm() {
     e.preventDefault();
     setErrorMessage("");
 
+    const normalizedPhone = phone.replace(/[\s-]/g, "");
+    if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(normalizedPhone)) {
+      setErrorMessage(
+        "Please enter a valid Bangladeshi phone number (e.g. +8801712345678 or 01712345678)."
+      );
+      return;
+    }
+
     if (password !== confirmPassword) {
       setErrorMessage("Passwords do not match. Please re-enter your password.");
       return;

@@ -69,8 +69,10 @@ const updateProfileSchema = z.object({
   phone: z
     .string()
     .trim()
-    .min(8, "Phone number is too short")
-    .max(20, "Phone number is too long")
+    .regex(
+      /^(?:\+?880|0)?1[3-9]\d{8}$/,
+      "Invalid Bangladeshi phone number (e.g. +8801712345678 or 01712345678)"
+    )
     .optional(),
   avatarUrl: z
     .union([

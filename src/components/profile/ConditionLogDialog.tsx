@@ -8,6 +8,7 @@ import { profileService } from "@/services/profileService";
 interface ConditionLogDialogProps {
   isOpen: boolean;
   agreementId?: string | null;
+  blockchainHash?: string | null;
   onClose: () => void;
 }
 
@@ -24,6 +25,7 @@ interface ConditionRoomItem {
 export function ConditionLogDialog({
   isOpen,
   agreementId,
+  blockchainHash,
   onClose,
 }: ConditionLogDialogProps) {
   const [rooms, setRooms] = useState<ConditionRoomItem[]>([]);
@@ -207,14 +209,20 @@ export function ConditionLogDialog({
           </div>
 
           {/* Anchor banner */}
-          <div className="p-4 rounded-2xl bg-[#efeadd]/60 border border-[#e1dbc9] text-xs font-mono text-[#52625c] flex items-center justify-between">
-            <span className="truncate">
-              Blockchain Record: 0x9f3a8b27c61e44f8d910a34b22c71e89a42d13bc
-            </span>
-            <span className="shrink-0 text-[#0e6b57] font-sans font-semibold ml-2">
-              anchored on-chain
-            </span>
-          </div>
+          {agreementId && blockchainHash && blockchainHash !== "—" ? (
+            <div className="p-4 rounded-2xl bg-[#efeadd]/60 border border-[#e1dbc9] text-xs font-mono text-[#52625c] flex items-center justify-between">
+              <span className="truncate">
+                Blockchain Record: {blockchainHash}
+              </span>
+              <span className="shrink-0 text-[#0e6b57] font-sans font-semibold ml-2">
+                anchored on-chain
+              </span>
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-[#f6f3ec] border border-[#e8e3d6] text-xs text-[#52625c]">
+              Not anchored on-chain yet. Condition logs anchor once an agreement is finalized.
+            </div>
+          )}
 
           <div className="pt-4 mt-4 border-t border-[#efeadd] text-right">
             <button

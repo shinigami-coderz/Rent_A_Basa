@@ -3,29 +3,56 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { Home, Calendar, CheckCircle2 } from "lucide-react";
+import type { PaymentMonthRecord, TenancyDetails } from "@/data/mockProfile";
 
-export function ProfileStatsCards() {
+interface ProfileStatsCardsProps {
+  agreementId?: string | null;
+  tenancy?: TenancyDetails;
+  payments?: PaymentMonthRecord[];
+  joinedAt?: string;
+}
+
+export function ProfileStatsCards({
+  agreementId,
+  tenancy,
+  payments = [],
+  joinedAt,
+}: ProfileStatsCardsProps) {
+  const joinedDate = joinedAt ? new Date(joinedAt) : null;
+  const joinedLabel =
+    joinedDate && !Number.isNaN(joinedDate.getTime())
+      ? joinedDate.toLocaleDateString("en-GB", { month: "short", year: "numeric" })
+      : "New member";
+
+  const onTimeCount = payments.filter((p) => p.status === "paid").length;
+  const nextUpcoming = payments.find(
+    (p) => p.status === "upcoming" || p.status === "overdue"
+  );
+
   const stats = [
     {
       label: "Time in this home",
-      value: "1 yr 4 mo",
-      subtext: "Since 12 Jun 2025",
+      value: agreementId && tenancy?.startDate && tenancy.startDate !== "—" ? "Active" : "—",
+      subtext:
+        agreementId && tenancy?.startDate && tenancy.startDate !== "—"
+          ? `Since ${tenancy.startDate}`
+          : "No active tenancy",
       icon: Home,
       iconBg: "bg-[#dcebe4]",
       iconColor: "text-[#0b5a49]",
     },
     {
-      label: "Joined the community",
-      value: "Jun 2025",
-      subtext: "Member for 16 months",
+      label: "Joined Rent_A_Basa",
+      value: joinedLabel,
+      subtext: agreementId ? "Active member" : "Account verified",
       icon: Calendar,
       iconBg: "bg-[#f1e4c8]",
       iconColor: "text-[#7a4e00]",
     },
     {
       label: "On-time payments",
-      value: "15 of 16",
-      subtext: "Next due 5 Nov",
+      value: payments.length > 0 ? `${onTimeCount} of ${payments.length}` : "0 of 0",
+      subtext: nextUpcoming ? `Next due ${nextUpcoming.dueDate}` : "No payments recorded",
       icon: CheckCircle2,
       iconBg: "bg-[#dcebe4]",
       iconColor: "text-[#0b5a49]",

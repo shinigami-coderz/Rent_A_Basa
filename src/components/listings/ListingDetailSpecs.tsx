@@ -16,40 +16,55 @@ export function ListingDetailSpecs({ listing }: ListingDetailSpecsProps) {
   const specs = [
     {
       label: 'Bedrooms',
-      value: `${listing.beds} Bedrooms`,
+      value: `${listing.beds} ${listing.beds === 1 ? 'Bedroom' : 'Bedrooms'}`,
       sub: listing.beds === 1 ? 'Single Bedroom' : 'Master & Secondary',
       icon: Bed,
     },
     {
       label: 'Bathrooms',
-      value: `${listing.baths} Bathrooms`,
+      value: `${listing.baths} ${listing.baths === 1 ? 'Bathroom' : 'Bathrooms'}`,
       sub: listing.baths > 1 ? 'Attached & Common' : 'Attached Bath',
       icon: Bath,
     },
-    {
-      label: 'Total Area',
-      value: `${listing.sqft.toLocaleString()} sqft`,
-      sub: 'Super Built-up Area',
-      icon: Maximize2,
-    },
-    {
-      label: 'Floor / Unit',
-      value: listing.floor || '4th Floor (Unit 4B)',
-      sub: `Total ${listing.totalFloors || 7} Floors`,
-      icon: Layers,
-    },
+    ...(listing.sqft > 0
+      ? [
+          {
+            label: 'Total Area',
+            value: `${listing.sqft.toLocaleString()} sqft`,
+            sub: 'Super Built-up Area',
+            icon: Maximize2,
+          },
+        ]
+      : []),
+    ...(listing.floor
+      ? [
+          {
+            label: 'Floor / Unit',
+            value: listing.floor,
+            sub: listing.totalFloors ? `Total ${listing.totalFloors} Floors` : 'Floor Level',
+            icon: Layers,
+          },
+        ]
+      : []),
     {
       label: 'Property Type',
       value: listing.propertyType,
       sub: 'Residential Unit',
       icon: Home,
     },
-    {
-      label: 'Balcony & Facing',
-      value: `${listing.balconies || (listing.beds >= 3 ? 2 : 1)} Balconies`,
-      sub: listing.facing || 'South-East Facing',
-      icon: Compass,
-    },
+    ...(listing.balconies !== undefined || listing.facing
+      ? [
+          {
+            label: 'Balcony & Facing',
+            value:
+              listing.balconies !== undefined
+                ? `${listing.balconies} ${listing.balconies === 1 ? 'Balcony' : 'Balconies'}`
+                : listing.facing || '—',
+            sub: listing.facing || 'Natural Ventilation',
+            icon: Compass,
+          },
+        ]
+      : []),
   ];
 
   return (

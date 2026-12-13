@@ -44,7 +44,7 @@ function mapServerListingToFrontend(item: ListingWithPhotos): Listing {
     rent: Number(item.monthly_rent_bdt),
     securityDeposit: Number(item.deposit_bdt),
     propertyType: PROPERTY_TYPE_LABEL_MAP[item.property_type] || "Flat",
-    verified: item.status === "active",
+    verified: Boolean((item as unknown as { author_nid_verified?: boolean }).author_nid_verified),
     description: item.description,
     availableFrom: (() => {
       const d = new Date(item.available_from);
@@ -53,9 +53,11 @@ function mapServerListingToFrontend(item: ListingWithPhotos): Listing {
       }
       return d.toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
     })(),
-    landlordName: item.author_name || "Verified Landlord",
+    landlordId: item.author_id,
+    landlordName: item.author_name || "Landlord",
     landlordPhone: item.author_phone || "",
-    landlordVerified: true,
+    landlordEmail: (item as unknown as { author_email?: string }).author_email || "",
+    landlordVerified: Boolean((item as unknown as { author_nid_verified?: boolean }).author_nid_verified),
     amenities: {
       lift: amenitiesSet.has("lift"),
       parking: amenitiesSet.has("parking"),

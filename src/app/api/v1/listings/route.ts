@@ -65,6 +65,9 @@ export async function GET(req: NextRequest) {
       { status: 200 }
     );
   } catch (error: any) {
+    if (error?.name === "ZodError") {
+      return apiValidationError(error, "Invalid listing query parameters");
+    }
     console.error("[GET /api/v1/listings] Error:", error);
     return apiBadRequest(
       error.message || "Failed to search listings due to invalid query parameters",

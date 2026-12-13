@@ -132,9 +132,22 @@ export function AgreementSummaryCard({
         <div className="flex flex-col gap-3 mb-6">
           <div className="flex justify-between items-center text-[14px]">
             <span className="text-[#14231f]">Landlord</span>
-            <span className="text-[#0b5a49] font-semibold flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" />
-              Signed
+            <span
+              className={`font-semibold flex items-center gap-1.5 ${
+                agreement.landlordSigned ? 'text-[#0b5a49]' : 'text-[#8a5a00]'
+              }`}
+            >
+              {agreement.landlordSigned ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4" />
+                  Signed
+                </>
+              ) : (
+                <>
+                  <Clock className="w-4 h-4" />
+                  Awaiting
+                </>
+              )}
             </span>
           </div>
           <div className="flex justify-between items-center text-[14px]">

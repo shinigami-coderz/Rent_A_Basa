@@ -82,30 +82,40 @@ export function ListingDetailSidebar({ listing }: ListingDetailSidebarProps) {
           {/* Expandable Contact Information */}
           {showContact && (
             <div className="p-3.5 rounded-2xl bg-[#f6f3ec] border border-[#efeadd] text-xs flex flex-col gap-2 mt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[#52625c] font-medium inline-flex items-center gap-1.5">
-                  <Phone className="w-3.5 h-3.5 text-[#0e6b57]" />
-                  Direct Phone:
-                </span>
-                <a
-                  href={`tel:${landlordPhone}`}
-                  className="font-bold text-[#0e6b57] hover:underline"
-                >
-                  {landlordPhone}
-                </a>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[#52625c] font-medium inline-flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-[#0e6b57]" />
-                  Email:
-                </span>
-                <a
-                  href={`mailto:${landlordEmail}`}
-                  className="font-bold text-[#0e6b57] hover:underline"
-                >
-                  {landlordEmail}
-                </a>
-              </div>
+              {landlordPhone && !landlordPhone.includes('XXXX') && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#52625c] font-medium inline-flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-[#0e6b57]" />
+                    Direct Phone:
+                  </span>
+                  <a
+                    href={`tel:${landlordPhone}`}
+                    className="font-bold text-[#0e6b57] hover:underline"
+                  >
+                    {landlordPhone}
+                  </a>
+                </div>
+              )}
+              {landlordEmail && landlordEmail !== 'landlord@rentabasa.com' && (
+                <div className="flex items-center justify-between">
+                  <span className="text-[#52625c] font-medium inline-flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-[#0e6b57]" />
+                    Email:
+                  </span>
+                  <a
+                    href={`mailto:${landlordEmail}`}
+                    className="font-bold text-[#0e6b57] hover:underline"
+                  >
+                    {landlordEmail}
+                  </a>
+                </div>
+              )}
+              {(!landlordPhone || landlordPhone.includes('XXXX')) &&
+                (!landlordEmail || landlordEmail === 'landlord@rentabasa.com') && (
+                  <p className="text-[#52625c]">
+                    Use &ldquo;Draft Rental Agreement&rdquo; above to initiate contact with the landlord.
+                  </p>
+                )}
               <p className="text-[11px] text-[#52625c] mt-1 border-t border-[#efeadd] pt-1">
                 Please mention you discovered this listing on Rent_A_Basa.
               </p>
