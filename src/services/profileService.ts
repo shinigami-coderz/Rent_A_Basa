@@ -8,14 +8,21 @@ import type {
 
 export interface ServerAgreementSummary {
   id: string;
+  property_id?: string | null;
   listing_id?: string;
+  property_title?: string;
+  property_area?: string;
+  landlord_name?: string;
+  tenant_name?: string;
   status?: string;
   terms_json?: {
     monthlyRentBdt?: number;
     depositBdt?: number;
     startDate?: string;
     endDate?: string;
+    propertyAddress?: string;
   };
+  chain_tx_hash?: string | null;
   blockchain_tx_hash?: string | null;
 }
 
@@ -72,10 +79,17 @@ export function mapServerPaymentToRecord(
   p: ServerPaymentRow,
   idx: number
 ): PaymentMonthRecord {
-  const label = p.month_label || `Month ${idx + 1}`;
-  const dueYear = p.due_date
-    ? Number(p.due_date.slice(0, 4))
-    : new Date().getFullYear();
+  const parsedDue = p.due_date ? new Date(p.due_date) : null;
+  const validDue = parsedDue && !Number.isNaN(parsedDue.getTime()) ? parsedDue : null;
+  const label =
+    p.month_label ||
+    (validDue
+      ? validDue.toLocaleDateString("en-GB", { month: "long", year: "numeric" })
+      : `Month ${idx + 1}`);
+  const monthShort = validDue
+    ? validDue.toLocaleDateString("en-GB", { month: "short" })
+    : label.slice(0, 3);
+  const dueYear = validDue ? validDue.getFullYear() : new Date().getFullYear();
 
   let status: PaymentMonthRecord["status"] = "upcoming";
   if (p.status === "confirmed" || p.status === "recorded" || p.status === "pending_confirmation") {
@@ -89,9 +103,9 @@ export function mapServerPaymentToRecord(
   return {
     id: p.id,
     month: label,
-    monthShort: label.slice(0, 3),
+    monthShort,
     year: dueYear,
-    dueDate: p.due_date ? p.due_date.slice(0, 10) : "—",
+    dueDate: p.due_date ? String(p.due_date).slice(0, 10) : "—",
     amount: Number(p.amount_bdt),
     status,
     paidDate: p.paid_at ? p.paid_at.slice(0, 10) : undefined,
@@ -159,11 +173,24 @@ export const profileService = {
     }
 
     const profile = buildUserProfile(user);
-    const data = await apiRequest<{ agreements: ServerAgreementSummary[] }>(
-      "/api/v1/agreements"
-    );
+    const [data, commRes] = await Promise.all([
+      apiRequest<{ agreements: ServerAgreementSummary[] }>("/api/v1/agreements"),
+      apiRequest<{ communities?: Array<{ name?: string }> }>(
+        "/api/v1/communities?mine=true"
+      ).catch(() => ({ communities: [] })),
+    ]);
 
-    const activeAgreement = data.agreements?.[0];
+    if (commRes.communities?.[0]?.name) {
+      profile.communityName = commRes.communities[0].name;
+    }
+
+    const activeAgreement =
+      data.agreements?.find(
+        (a) =>
+          a.status === "locked" ||
+          a.status === "active" ||
+          a.status === "completed"
+      ) ?? data.agreements?.[0];
     if (!activeAgreement) {
       return {
         user,
@@ -174,17 +201,35 @@ export const profileService = {
       };
     }
 
+    if (activeAgreement.landlord_name) {
+      profile.landlordName = activeAgreement.landlord_name;
+    }
+    if (
+      activeAgreement.terms_json?.propertyAddress ||
+      activeAgreement.property_title
+    ) {
+      profile.currentAddress =
+        activeAgreement.terms_json?.propertyAddress ||
+        `${activeAgreement.property_title}${
+          activeAgreement.property_area ? `, ${activeAgreement.property_area}` : ""
+        }`;
+    }
+
+    const resolvedTxHash =
+      activeAgreement.chain_tx_hash || activeAgreement.blockchain_tx_hash;
     const tenancy: TenancyDetails = {
-      propertyTitle: `Agreement #${activeAgreement.id.slice(0, 8)}`,
-      listingId: activeAgreement.listing_id || "",
+      propertyTitle:
+        activeAgreement.property_title ||
+        `Agreement #${activeAgreement.id.slice(0, 8)}`,
+      listingId: activeAgreement.property_id || activeAgreement.listing_id || "",
       monthlyRent: Number(activeAgreement.terms_json?.monthlyRentBdt || 0),
       startDate: activeAgreement.terms_json?.startDate || "—",
       endDate: activeAgreement.terms_json?.endDate || "—",
       depositAmount: Number(activeAgreement.terms_json?.depositBdt || 0),
-      depositStatus: activeAgreement.blockchain_tx_hash
+      depositStatus: resolvedTxHash
         ? "Recorded on-chain"
-        : "Recorded in draft",
-      blockchainHash: activeAgreement.blockchain_tx_hash || "Pending anchor",
+        : "Recorded in agreement",
+      blockchainHash: resolvedTxHash || "Pending anchor",
       agreementStatus: activeAgreement.status || "active",
     };
 

@@ -8,12 +8,14 @@ import { ChatMessage, CommunityChannel } from "@/data/mockCommunity";
 interface CommunityChatViewProps {
   channel: CommunityChannel;
   messages: ChatMessage[];
+  canSendMessage?: boolean;
   onSendMessage: (channelId: string, content: string) => Promise<boolean> | void;
 }
 
 export function CommunityChatView({
   channel,
   messages,
+  canSendMessage = true,
   onSendMessage,
 }: CommunityChatViewProps) {
   const [inputText, setInputText] = useState("");
@@ -154,37 +156,43 @@ export function CommunityChatView({
       </div>
 
       {/* Input Bar */}
-      <form
-        onSubmit={handleSend}
-        className="p-4 sm:p-5 border-t border-[#efeadd] bg-white flex items-center gap-2.5 shrink-0"
-      >
-        <button
-          type="button"
-          aria-label="Attach file"
-          className="w-11 h-11 rounded-full border border-[#e1dbc9] bg-white hover:bg-[#f6f3ec] flex items-center justify-center text-[#52625c] transition-colors cursor-pointer shrink-0 shadow-2xs"
+      {canSendMessage ? (
+        <form
+          onSubmit={handleSend}
+          className="p-4 sm:p-5 border-t border-[#efeadd] bg-white flex items-center gap-2.5 shrink-0"
         >
-          <Paperclip className="w-5 h-5 stroke-[1.8]" />
-        </button>
+          <button
+            type="button"
+            aria-label="Attach file"
+            className="w-11 h-11 rounded-full border border-[#e1dbc9] bg-white hover:bg-[#f6f3ec] flex items-center justify-center text-[#52625c] transition-colors cursor-pointer shrink-0 shadow-2xs"
+          >
+            <Paperclip className="w-5 h-5 stroke-[1.8]" />
+          </button>
 
-        <input
-          type="text"
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          placeholder={`Write a message in #${channel.name}...`}
-          className="flex-1 min-w-0 font-sans text-sm sm:text-base px-5 py-3 rounded-full border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e6b57]/30 transition-all text-[#14231f]"
-        />
+          <input
+            type="text"
+            value={inputText}
+            onChange={(e) => setInputText(e.target.value)}
+            placeholder={`Write a message in #${channel.name}...`}
+            className="flex-1 min-w-0 font-sans text-sm sm:text-base px-5 py-3 rounded-full border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e6b57]/30 transition-all text-[#14231f]"
+          />
 
-        <motion.button
-          type="submit"
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          disabled={!inputText.trim()}
-          aria-label="Send message"
-          className="w-11 h-11 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-white transition-all cursor-pointer shrink-0 shadow-sm"
-        >
-          <Send className="w-4 h-4 -ml-0.5 stroke-[2]" />
-        </motion.button>
-      </form>
+          <motion.button
+            type="submit"
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+            disabled={!inputText.trim()}
+            aria-label="Send message"
+            className="w-11 h-11 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center text-white transition-all cursor-pointer shrink-0 shadow-sm"
+          >
+            <Send className="w-4 h-4 -ml-0.5 stroke-[2]" />
+          </motion.button>
+        </form>
+      ) : (
+        <div className="p-4 sm:p-5 border-t border-[#efeadd] bg-[#f6f3ec] text-center text-xs sm:text-sm text-[#52625c] shrink-0">
+          Only the apartment landlord can post in <strong>#{channel.name}</strong>. Use another channel to message residents.
+        </div>
+      )}
     </div>
   );
 }

@@ -1,14 +1,16 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Clock, Sparkles, MapPin, Check } from 'lucide-react';
+import { CheckCircle2, Clock, Sparkles, MapPin, Check, ArrowLeft } from 'lucide-react';
 
 export interface AgreementHeaderProps {
   propertyAddress: string;
   isLocked: boolean;
+  showBackToList?: boolean;
   saveStatusMessage: string | null;
   onSaveDraft: () => void;
   onPreviewPdf: () => void;
@@ -24,6 +26,7 @@ export interface AgreementHeaderProps {
 export function AgreementHeader({
   propertyAddress,
   isLocked,
+  showBackToList = false,
   saveStatusMessage,
   onSaveDraft,
   onPreviewPdf,
@@ -39,6 +42,15 @@ export function AgreementHeader({
     >
       {/* Left Title & Status Column */}
       <div className="flex-1 min-w-0">
+        {showBackToList && (
+          <Link
+            href="/agreement"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0e6b57] hover:underline mb-3"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>All Agreements</span>
+          </Link>
+        )}
         <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
           <Badge
             variant={isLocked ? 'default' : 'draft'}

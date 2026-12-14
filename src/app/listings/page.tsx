@@ -23,6 +23,8 @@ export default function ListingsPage() {
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
   const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
   const [isLandlord, setIsLandlord] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [listingScope, setListingScope] = useState<'all' | 'mine'>('all');
   const [nidVerified, setNidVerified] = useState(false);
   const [nidStatus, setNidStatus] = useState<NidVerificationStatus>('unverified');
 
@@ -73,6 +75,7 @@ export default function ListingsPage() {
       .then(async (user) => {
         if (isMounted && user?.role === 'landlord') {
           setIsLandlord(true);
+          setCurrentUserId(user.id);
           const status = await authService.getVerificationStatus();
           if (isMounted && status) {
             setNidVerified(Boolean(status.nidVerified));
@@ -166,12 +169,17 @@ export default function ListingsPage() {
     selectedBathrooms,
     amenities,
     verifiedOnly,
+    listingScope,
+    currentUserId,
   ]);
 
   // Client-side computation with memoization for snappy instant responses
   const filteredListings = useMemo(() => {
     return listings
       .filter((item) => {
+        if (listingScope === 'mine' && currentUserId && item.landlordId !== currentUserId) {
+          return false;
+        }
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
           const matchTitle = item.title.toLowerCase().includes(q);
@@ -244,6 +252,8 @@ export default function ListingsPage() {
     selectedBathrooms,
     amenities,
     verifiedOnly,
+    listingScope,
+    currentUserId,
   ]);
 
   // Total pages calculation (9 items per page: 3 columns x 3 rows)
@@ -283,6 +293,44 @@ export default function ListingsPage() {
             isLandlord ? () => setIsCreateListingOpen(true) : undefined
           }
         />
+
+        {/* Landlord Listing Scope Switcher */}
+        {isLandlord && (
+          <div className="flex items-center gap-2 mb-6 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setListingScope('all');
+                setCurrentPage(1);
+              }}
+              className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                listingScope === 'all'
+                  ? 'bg-[#14231f] text-[#f6f3ec]'
+                  : 'bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]'
+              }`}
+            >
+              All Listings ({listings.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setListingScope('mine');
+                setCurrentPage(1);
+              }}
+              className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                listingScope === 'mine'
+                  ? 'bg-[#0e6b57] text-white'
+                  : 'bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]'
+              }`}
+            >
+              My Listings (
+              {currentUserId
+                ? listings.filter((l) => l.landlordId === currentUserId).length
+                : 0}
+              )
+            </button>
+          </div>
+        )}
 
         {/* Modular Top Filter Panel (Above search box) */}
         <ListingsFilterPanel

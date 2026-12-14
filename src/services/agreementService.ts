@@ -227,6 +227,16 @@ interface ServerAgreementRow {
   id: string;
   property_id?: string | null;
   listing_id?: string;
+  landlord_id?: string;
+  landlord_name?: string;
+  landlord_email?: string;
+  landlord_phone?: string;
+  tenant_id?: string;
+  tenant_name?: string;
+  tenant_email?: string;
+  tenant_phone?: string;
+  property_title?: string;
+  property_area?: string;
   status?: string;
   chain_status?: string;
   chain_tx_hash?: string | null;
@@ -273,13 +283,18 @@ function hydrateFromServerAgreement(
   return {
     ...base,
     agreementId: matched.id,
-    landlordName: t.landlordName || base.landlordName,
-    landlordPhone: t.landlordPhone || base.landlordPhone,
-    landlordEmail: t.landlordEmail || base.landlordEmail,
-    tenantName: t.tenantName || base.tenantName,
-    tenantPhone: t.tenantPhone || base.tenantPhone,
-    tenantEmail: t.tenantEmail || base.tenantEmail,
-    propertyAddress: t.propertyAddress || base.propertyAddress,
+    landlordId: matched.landlord_id || base.landlordId,
+    landlordName: matched.landlord_name || t.landlordName || base.landlordName,
+    landlordPhone: matched.landlord_phone || t.landlordPhone || base.landlordPhone,
+    landlordEmail: matched.landlord_email || t.landlordEmail || base.landlordEmail,
+    tenantName: matched.tenant_name || t.tenantName || base.tenantName,
+    tenantPhone: matched.tenant_phone || t.tenantPhone || base.tenantPhone,
+    tenantEmail: matched.tenant_email || t.tenantEmail || base.tenantEmail,
+    propertyAddress:
+      t.propertyAddress ||
+      (matched.property_title
+        ? `${matched.property_title}${matched.property_area ? `, ${matched.property_area}` : ''}`
+        : base.propertyAddress),
     floorUnit: t.floorUnit || base.floorUnit,
     propertyType: t.propertyType || base.propertyType,
     bedrooms: t.bedrooms ? String(t.bedrooms) : base.bedrooms,
@@ -298,6 +313,7 @@ function hydrateFromServerAgreement(
     firstIncreaseDate: t.firstIncreaseDate || base.firstIncreaseDate,
     rentCap: t.rentCap ?? base.rentCap,
     isLocked,
+    isAcknowledged: isLocked || base.isAcknowledged,
     landlordSigned: Boolean(matched.landlord_signed_at) || isLocked,
     tenantSigned: Boolean(matched.tenant_signed_at) || isLocked,
     blockchainTxHash:
@@ -310,6 +326,107 @@ class AgreementService {
 
   private getStorageKey(propertyId: string): string {
     return `rent_a_basa_agreement_${propertyId || 'default'}`;
+  }
+
+  async listUserAgreementsAndProperties(user: {
+    id: string;
+    role: 'tenant' | 'landlord' | 'admin';
+  }): Promise<
+    Array<{
+      key: string;
+      hrefId: string;
+      agreementId?: string;
+      listingId?: string;
+      title: string;
+      area: string;
+      monthlyRent: number;
+      status: string;
+      landlordName?: string;
+      tenantName?: string;
+      landlordSigned: boolean;
+      tenantSigned: boolean;
+      isLocked: boolean;
+    }>
+  > {
+    let serverAgreements: ServerAgreementRow[] = [];
+    try {
+      const res = await apiRequest<{ agreements: ServerAgreementRow[] }>('/api/v1/agreements');
+      serverAgreements = res.agreements || [];
+    } catch {
+      serverAgreements = [];
+    }
+
+    type AgreementHubItem = {
+      key: string;
+      hrefId: string;
+      agreementId?: string;
+      listingId?: string;
+      title: string;
+      area: string;
+      monthlyRent: number;
+      status: string;
+      landlordName?: string;
+      tenantName?: string;
+      landlordSigned: boolean;
+      tenantSigned: boolean;
+      isLocked: boolean;
+    };
+
+    const items: AgreementHubItem[] = serverAgreements.map((a) => {
+      const isLocked =
+        a.status === 'locked' || a.status === 'active' || a.status === 'completed';
+      return {
+        key: `agr-${a.id}`,
+        hrefId: a.id,
+        agreementId: a.id,
+        listingId: a.property_id || a.listing_id || undefined,
+        title:
+          a.property_title ||
+          a.terms_json?.propertyAddress ||
+          'Rental Agreement',
+        area: a.property_area || '',
+        monthlyRent: Number(a.terms_json?.monthlyRentBdt || 0),
+        status: a.status || 'draft',
+        landlordName: a.landlord_name || a.terms_json?.landlordName,
+        tenantName: a.tenant_name || a.terms_json?.tenantName,
+        landlordSigned: Boolean(a.landlord_signed_at) || isLocked,
+        tenantSigned: Boolean(a.tenant_signed_at) || isLocked,
+        isLocked,
+      };
+    });
+
+    if (user.role === 'landlord') {
+      try {
+        const allListings = await listingService.getListings();
+        const myListings = allListings.filter((l) => l.landlordId === user.id);
+        const coveredListingIds = new Set(
+          items.map((i) => i.listingId).filter(Boolean)
+        );
+        for (const l of myListings) {
+          if (!coveredListingIds.has(l.id)) {
+            items.push({
+              key: `lst-${l.id}`,
+              hrefId: l.id,
+              agreementId: undefined,
+              listingId: l.id,
+              title: l.title,
+              area: l.area,
+              monthlyRent: l.rent,
+              status: l.status === 'rented' ? 'rented' : 'no_agreement',
+              landlordName: l.landlordName,
+              tenantName: undefined,
+              landlordSigned: false,
+              tenantSigned: false,
+              isLocked: l.status === 'rented',
+            });
+          }
+        }
+      } catch {
+        // Ignore listing fetch error
+      }
+    }
+
+    return items;
   }
 
   async getAgreement(propertyId: string = ''): Promise<RentalAgreementState | null> {

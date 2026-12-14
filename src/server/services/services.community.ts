@@ -13,6 +13,7 @@ import {
   createCommunity,
   findCommunityById,
   findCommunitiesForUser,
+  findCommunityMembersWithUsers,
   listCommunities,
   findCommunityMember,
   addCommunityMember,
@@ -258,8 +259,8 @@ export async function publishNotice(
   const isLandlordForCommunity =
     user?.role === "landlord" &&
     (community.admin_id === userId || Boolean(member));
-  if (!user || (!isLandlordForCommunity && user.role !== "admin")) {
-    throw new Error("Unauthorized: Only landlords can publish official notices");
+  if (!user || !isLandlordForCommunity) {
+    throw new Error("Unauthorized: Only the apartment landlord can publish official notices");
   }
 
   const notice = await createNotice(communityId, userId, validated);
@@ -313,17 +314,29 @@ export async function getCommunityOverview(
 ): Promise<{
   community: DbCommunity;
   channels: DbCommunityChannel[];
+  members: Array<{
+    user_id: string;
+    name: string;
+    role: string;
+    unit_label: string | null;
+  }>;
+  memberCount: number;
 }> {
   const community = await findCommunityById(communityId);
   if (!community) {
     throw new Error(`Community with ID '${communityId}' not found`);
   }
 
-  const channels = await findChannelsForCommunity(communityId);
+  const [channels, members] = await Promise.all([
+    findChannelsForCommunity(communityId),
+    findCommunityMembersWithUsers(communityId),
+  ]);
 
   return {
     community,
     channels,
+    members,
+    memberCount: members.length,
   };
 }
 
