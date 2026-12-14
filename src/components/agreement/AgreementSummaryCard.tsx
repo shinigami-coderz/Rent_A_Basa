@@ -8,6 +8,7 @@ import { formatShortAddress } from '@/lib/web3';
 
 export interface AgreementSummaryCardProps {
   agreement: RentalAgreementState;
+  userRole?: 'tenant' | 'landlord' | 'admin';
   isLocked: boolean;
   tenantSigned: boolean;
   isAcknowledged: boolean;
@@ -31,6 +32,7 @@ export interface AgreementSummaryCardProps {
  */
 export function AgreementSummaryCard({
   agreement,
+  userRole = 'tenant',
   isLocked,
   tenantSigned,
   isAcknowledged,
@@ -45,6 +47,9 @@ export function AgreementSummaryCard({
   onPreviewPdf,
   saveStatusMessage,
 }: AgreementSummaryCardProps) {
+  const currentUserSigned =
+    userRole === 'landlord' ? agreement.landlordSigned : tenantSigned;
+
   return (
     <aside className="w-full lg:w-[340px] shrink-0 sticky top-24 flex flex-col gap-5">
       {/* 1. Dark Summary Overview Card */}
@@ -117,11 +122,16 @@ export function AgreementSummaryCard({
         transition={{ duration: 0.5, delay: 0.25 }}
         className="bg-white border border-[#e8e3d6] rounded-[32px] p-8 shadow-sm"
       >
-        <div className="flex items-center gap-3 mb-3.5">
-          <Lock className="w-5 h-5 text-[#C98A1B]" />
-          <h3 className="font-serif text-[20px] font-semibold text-[#14231f]">
-            Finalize and lock
-          </h3>
+        <div className="flex items-center justify-between gap-2 mb-3.5">
+          <div className="flex items-center gap-3">
+            <Lock className="w-5 h-5 text-[#C98A1B]" />
+            <h3 className="font-serif text-[20px] font-semibold text-[#14231f]">
+              Finalize and lock
+            </h3>
+          </div>
+          <span className="text-[11px] font-semibold bg-[#dcebe4] text-[#0b5a49] px-2.5 py-0.5 rounded-full capitalize">
+            {userRole}
+          </span>
         </div>
 
         <p className="text-[14px] text-[#3b4a45] mb-5 leading-normal">
@@ -130,8 +140,10 @@ export function AgreementSummaryCard({
 
         {/* Signature States */}
         <div className="flex flex-col gap-3 mb-6">
-          <div className="flex justify-between items-center text-[14px]">
-            <span className="text-[#14231f]">Landlord</span>
+          <div className="flex justify-between items-center text-[14px] gap-2">
+            <span className="text-[#14231f] truncate">
+              Landlord{agreement.landlordName ? ` (${agreement.landlordName})` : ''}
+            </span>
             <span
               className={`font-semibold flex items-center gap-1.5 ${
                 agreement.landlordSigned ? 'text-[#0b5a49]' : 'text-[#8a5a00]'
@@ -150,8 +162,10 @@ export function AgreementSummaryCard({
               )}
             </span>
           </div>
-          <div className="flex justify-between items-center text-[14px]">
-            <span className="text-[#14231f]">Tenant</span>
+          <div className="flex justify-between items-center text-[14px] gap-2">
+            <span className="text-[#14231f] truncate">
+              Tenant{agreement.tenantName ? ` (${agreement.tenantName})` : ''}
+            </span>
             <span
               className={`font-semibold flex items-center gap-1.5 ${
                 tenantSigned ? 'text-[#0b5a49]' : 'text-[#8a5a00]'
@@ -173,7 +187,7 @@ export function AgreementSummaryCard({
         </div>
 
         {/* MetaMask Wallet Connection (Sepolia Testnet) */}
-        {!isLocked && onConnectWallet && (
+        {!isLocked && !currentUserSigned && onConnectWallet && (
           <div className="mb-4 rounded-2xl bg-[#f6f3ec] border border-[#e8e3d6] p-3.5 text-xs">
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="font-semibold text-[#14231f] flex items-center gap-1.5">
@@ -202,7 +216,7 @@ export function AgreementSummaryCard({
         )}
 
         {/* Conditions Gate Notice */}
-        {!isLocked && !allRequiredConditionsAccepted && (
+        {!isLocked && !currentUserSigned && !allRequiredConditionsAccepted && (
           <div className="mb-4 rounded-2xl bg-[#f1e4c8]/65 border border-[#e5d2a7] px-3.5 py-2.5 text-xs text-[#7a4e00] flex items-start gap-2">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
@@ -212,7 +226,7 @@ export function AgreementSummaryCard({
         )}
 
         {/* Acknowledgement Checkbox */}
-        {!isLocked && (
+        {!isLocked && !currentUserSigned && (
           <div className="mb-5">
             <label
               htmlFor="ack-checkbox"
@@ -235,21 +249,33 @@ export function AgreementSummaryCard({
 
         {/* Finalize Button */}
         {!isLocked ? (
-          <button
-            type="button"
-            disabled={isFinalizing || !allRequiredConditionsAccepted}
-            onClick={onFinalize}
-            className="w-full text-center font-semibold text-[16px] bg-[#0e6b57] hover:bg-[#0b5a49] active:scale-98 text-white border-0 rounded-full py-4 px-6 cursor-pointer transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {isFinalizing ? (
-              <span className="flex items-center justify-center gap-2">
-                <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                Recording on-chain...
-              </span>
-            ) : (
-              'Finalize agreement'
-            )}
-          </button>
+          currentUserSigned ? (
+            <button
+              type="button"
+              disabled
+              className="w-full text-center font-semibold text-[15px] bg-[#f1e4c8] text-[#7a4e00] border-0 rounded-full py-4 px-6 cursor-not-allowed"
+            >
+              Signed by You · Awaiting Counterparty
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={isFinalizing || !allRequiredConditionsAccepted}
+              onClick={onFinalize}
+              className="w-full text-center font-semibold text-[16px] bg-[#0e6b57] hover:bg-[#0b5a49] active:scale-98 text-white border-0 rounded-full py-4 px-6 cursor-pointer transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {isFinalizing ? (
+                <span className="flex items-center justify-center gap-2">
+                  <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
+                  Signing with MetaMask...
+                </span>
+              ) : userRole === 'landlord' ? (
+                'Sign as Landlord (MetaMask)'
+              ) : (
+                'Sign as Tenant (MetaMask)'
+              )}
+            </button>
+          )
         ) : (
           <button
             type="button"
@@ -273,7 +299,7 @@ export function AgreementSummaryCard({
         )}
 
         {/* Save Draft Action */}
-        {!isLocked && (
+        {!isLocked && !currentUserSigned && (
           <button
             type="button"
             onClick={onSaveDraft}

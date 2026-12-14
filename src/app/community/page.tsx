@@ -17,6 +17,7 @@ import type { AuthUser } from "@/services/authService";
 import {
   communityService,
   type CommunityChannelItem,
+  type CommunityMemberAvatar,
   type UserCommunitySummary,
 } from "@/services/communityService";
 import { ApiError } from "@/lib/apiClient";
@@ -32,6 +33,7 @@ export default function CommunityPage() {
   const [buildingName, setBuildingName] = useState("No Community Joined");
   const [location, setLocation] = useState("Dhaka, Bangladesh");
   const [neighborCount, setNeighborCount] = useState(0);
+  const [members, setMembers] = useState<CommunityMemberAvatar[]>([]);
   const [channels, setChannels] = useState<CommunityChannelItem[]>([]);
   const [activeChannelId, setActiveChannelId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -58,6 +60,7 @@ export default function CommunityPage() {
         setBuildingName(overview.buildingName);
         setLocation(overview.location);
         setNeighborCount(overview.neighborCount);
+        setMembers(overview.members);
         setChannels(overview.channels);
         setMessages([]);
         if (overview.channels.length > 0) {
@@ -258,6 +261,7 @@ export default function CommunityPage() {
               buildingName={buildingName}
               location={location}
               neighborCount={neighborCount}
+              members={members}
             />
 
             {communities.length > 1 && (
@@ -300,6 +304,12 @@ export default function CommunityPage() {
               <CommunityChatView
                 channel={activeChannel}
                 messages={messages}
+                canSendMessage={
+                  !(
+                    activeChannel.name.toLowerCase().includes("notice") &&
+                    currentUser.role !== "landlord"
+                  )
+                }
                 onSendMessage={handleSendMessage}
               />
 
