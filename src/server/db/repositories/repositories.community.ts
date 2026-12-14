@@ -106,11 +106,82 @@ export async function findCommunityByListingId(
 }
 
 /**
+ * Auto-heals/syncs community memberships for a user from their existing
+ * locked/active agreements and owned property listings.
+ */
+export async function syncUserCommunitiesFromAgreementsAndListings(
+  userId: string
+): Promise<void> {
+  const lockedAgreements = await query<{
+    property_id: string | null;
+    landlord_id: string;
+    tenant_id: string;
+    title: string | null;
+    address: string | null;
+    area: string | null;
+  }>(
+    `
+    SELECT
+      a.property_id,
+      a.landlord_id,
+      a.tenant_id,
+      l.title,
+      l.address,
+      l.area
+    FROM agreements a
+    LEFT JOIN listings l ON a.property_id = l.id
+    WHERE (a.landlord_id = $1 OR a.tenant_id = $1)
+      AND a.status IN ('locked', 'active', 'completed')
+      AND a.property_id IS NOT NULL;
+    `,
+    [userId]
+  );
+
+  for (const ag of lockedAgreements.rows) {
+    if (!ag.property_id) continue;
+    await ensureCommunityForListing({
+      listingId: ag.property_id,
+      name: ag.title || "Apartment Community",
+      address: ag.address || "Dhaka",
+      area: ag.area || "Dhaka",
+      landlordId: ag.landlord_id,
+      tenantId: ag.tenant_id,
+    });
+  }
+
+  const ownedListings = await query<{
+    id: string;
+    title: string;
+    address: string;
+    area: string;
+    author_id: string;
+  }>(
+    `
+    SELECT id, title, address, area, author_id
+    FROM listings
+    WHERE author_id = $1;
+    `,
+    [userId]
+  );
+
+  for (const lst of ownedListings.rows) {
+    await ensureCommunityForListing({
+      listingId: lst.id,
+      name: lst.title,
+      address: lst.address,
+      area: lst.area,
+      landlordId: lst.author_id,
+    });
+  }
+}
+
+/**
  * Lists only communities where the given user is a member (landlord or rented tenant).
  */
 export async function findCommunitiesForUser(
   userId: string
 ): Promise<(DbCommunity & { member_count: number })[]> {
+  await syncUserCommunitiesFromAgreementsAndListings(userId);
   const sql = `
     SELECT
       c.*,
@@ -172,7 +243,7 @@ export async function ensureCommunityForListing(params: {
     await client.query(
       `
       INSERT INTO community_members (community_id, user_id, role, unit_label)
-      VALUES ($1, $2, 'admin', 'Landlord')
+      VALUES ($1, $2, 'landlord', 'Landlord')
       ON CONFLICT (community_id, user_id) DO NOTHING;
       `,
       [community.id, params.landlordId]
@@ -182,11 +253,11 @@ export async function ensureCommunityForListing(params: {
       await client.query(
         `
         INSERT INTO community_members (community_id, user_id, role, unit_label)
-        VALUES ($1, $2, 'resident', $3)
+        VALUES ($1, $2, 'tenant', $3)
         ON CONFLICT (community_id, user_id) DO UPDATE
         SET unit_label = COALESCE(EXCLUDED.unit_label, community_members.unit_label);
         `,
-        [community.id, params.tenantId, params.unitLabel || "Resident"]
+        [community.id, params.tenantId, params.unitLabel || "Tenant"]
       );
     }
 
@@ -231,6 +302,35 @@ export async function findCommunityMember(
   `;
   const result = await query<DbCommunityMember>(sql, [communityId, userId]);
   return result.rows[0] || null;
+}
+
+/**
+ * Lists all real members of a community with their names and roles.
+ */
+export async function findCommunityMembersWithUsers(
+  communityId: string
+): Promise<
+  Array<{
+    user_id: string;
+    name: string;
+    role: string;
+    unit_label: string | null;
+  }>
+> {
+  const sql = `
+    SELECT cm.user_id, u.name, cm.role, cm.unit_label
+    FROM community_members cm
+    JOIN users u ON cm.user_id = u.id
+    WHERE cm.community_id = $1
+    ORDER BY cm.joined_at ASC;
+  `;
+  const result = await query<{
+    user_id: string;
+    name: string;
+    role: string;
+    unit_label: string | null;
+  }>(sql, [communityId]);
+  return result.rows;
 }
 
 /**

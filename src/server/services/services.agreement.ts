@@ -386,7 +386,13 @@ export async function signAgreementOnline(
       const tenantSig =
         role === "tenant" ? signature.trim() : existing.tenant_signature || "";
 
-      if (landlordUser?.wallet_address && tenantUser?.wallet_address && landlordSig && tenantSig) {
+      if (
+        landlordUser?.wallet_address &&
+        tenantUser?.wallet_address &&
+        landlordUser.wallet_address.toLowerCase() !== tenantUser.wallet_address.toLowerCase() &&
+        landlordSig &&
+        tenantSig
+      ) {
         const startTs = Math.floor(new Date(existing.start_date).getTime() / 1000);
         const endTs = Math.floor(new Date(existing.end_date).getTime() / 1000);
         const templateIdx =
