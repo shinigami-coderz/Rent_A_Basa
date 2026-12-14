@@ -8,6 +8,8 @@ import type {
 
 export interface ServerAgreementSummary {
   id: string;
+  landlord_id?: string;
+  tenant_id?: string;
   property_id?: string | null;
   listing_id?: string;
   property_title?: string;
@@ -24,6 +26,15 @@ export interface ServerAgreementSummary {
   };
   chain_tx_hash?: string | null;
   blockchain_tx_hash?: string | null;
+}
+
+export interface TenantAgreementItem {
+  agreementId: string;
+  tenantName: string;
+  landlordName: string;
+  propertyTitle: string;
+  tenancy: TenancyDetails;
+  payments: PaymentMonthRecord[];
 }
 
 export interface ServerPaymentRow {
@@ -92,13 +103,36 @@ export function mapServerPaymentToRecord(
   const dueYear = validDue ? validDue.getFullYear() : new Date().getFullYear();
 
   let status: PaymentMonthRecord["status"] = "upcoming";
-  if (p.status === "confirmed" || p.status === "recorded" || p.status === "pending_confirmation") {
+  if (p.status === "confirmed") {
     status = "paid";
+  } else if (p.status === "pending_confirmation" || p.status === "recorded") {
+    status = "pending";
+  } else if (p.status === "disputed") {
+    status = "disputed";
   } else if (p.status === "overdue") {
     status = "overdue";
   } else if (p.status === "paid_late") {
     status = "paid_late";
   }
+
+  const parsedPaid = p.paid_at ? new Date(p.paid_at) : null;
+  const validPaid =
+    parsedPaid && !Number.isNaN(parsedPaid.getTime()) ? parsedPaid : null;
+  const now = new Date();
+  const isFutureMonth = validDue
+    ? validDue.getFullYear() > now.getFullYear() ||
+      (validDue.getFullYear() === now.getFullYear() &&
+        validDue.getMonth() > now.getMonth())
+    : false;
+  const isPaidBeforeDueMonth =
+    validDue && validPaid
+      ? validPaid.getFullYear() < validDue.getFullYear() ||
+        (validPaid.getFullYear() === validDue.getFullYear() &&
+          validPaid.getMonth() < validDue.getMonth())
+      : false;
+  const isAdvance =
+    (status === "paid" || status === "paid_late" || status === "pending") &&
+    (isFutureMonth || isPaidBeforeDueMonth);
 
   return {
     id: p.id,
@@ -108,6 +142,8 @@ export function mapServerPaymentToRecord(
     dueDate: p.due_date ? String(p.due_date).slice(0, 10) : "—",
     amount: Number(p.amount_bdt),
     status,
+    rawStatus: p.status,
+    isAdvance,
     paidDate: p.paid_at ? p.paid_at.slice(0, 10) : undefined,
     paymentMethod: mapPaymentMethodToLabel(p.payment_method),
     txReference: p.transaction_reference || p.reference_note || undefined,
@@ -160,6 +196,7 @@ export const profileService = {
     agreementId: string | null;
     tenancy: TenancyDetails;
     payments: PaymentMonthRecord[];
+    landlordTenants: TenantAgreementItem[];
   }> {
     const user = await authService.getCurrentUser();
     if (!user) {
@@ -169,6 +206,7 @@ export const profileService = {
         agreementId: null,
         tenancy: emptyTenancyDetails,
         payments: [],
+        landlordTenants: [],
       };
     }
 
@@ -184,13 +222,59 @@ export const profileService = {
       profile.communityName = commRes.communities[0].name;
     }
 
+    const allAgreements = data.agreements || [];
+
+    const buildTenancy = (ag: ServerAgreementSummary): TenancyDetails => {
+      const resolvedTxHash = ag.chain_tx_hash || ag.blockchain_tx_hash;
+      return {
+        propertyTitle: ag.property_title || `Agreement #${ag.id.slice(0, 8)}`,
+        listingId: ag.property_id || ag.listing_id || "",
+        monthlyRent: Number(ag.terms_json?.monthlyRentBdt || 0),
+        startDate: ag.terms_json?.startDate || "—",
+        endDate: ag.terms_json?.endDate || "—",
+        depositAmount: Number(ag.terms_json?.depositBdt || 0),
+        depositStatus: resolvedTxHash
+          ? "Recorded on-chain"
+          : "Recorded in agreement",
+        blockchainHash: resolvedTxHash || "Pending anchor",
+        agreementStatus: ag.status || "active",
+      };
+    };
+
+    let landlordTenants: TenantAgreementItem[] = [];
+    if (user.role === "landlord") {
+      const relevantAgreements = allAgreements.filter(
+        (a) =>
+          (a.status === "locked" ||
+            a.status === "active" ||
+            a.status === "completed") &&
+          (!a.landlord_id || a.landlord_id === user.id)
+      );
+      landlordTenants = await Promise.all(
+        relevantAgreements.map(async (ag) => {
+          const payData = await apiRequest<{ payments: ServerPaymentRow[] }>(
+            `/api/v1/agreements/${encodeURIComponent(ag.id)}/payments`
+          ).catch(() => ({ payments: [] }));
+          return {
+            agreementId: ag.id,
+            tenantName: ag.tenant_name || `Tenant (${ag.id.slice(0, 6)})`,
+            landlordName: ag.landlord_name || user.name,
+            propertyTitle:
+              ag.property_title || `Agreement #${ag.id.slice(0, 8)}`,
+            tenancy: buildTenancy(ag),
+            payments: (payData.payments || []).map(mapServerPaymentToRecord),
+          };
+        })
+      );
+    }
+
     const activeAgreement =
-      data.agreements?.find(
+      allAgreements.find(
         (a) =>
           a.status === "locked" ||
           a.status === "active" ||
           a.status === "completed"
-      ) ?? data.agreements?.[0];
+      ) ?? allAgreements[0];
     if (!activeAgreement) {
       return {
         user,
@@ -198,6 +282,7 @@ export const profileService = {
         agreementId: null,
         tenancy: emptyTenancyDetails,
         payments: [],
+        landlordTenants,
       };
     }
 
@@ -215,23 +300,19 @@ export const profileService = {
         }`;
     }
 
-    const resolvedTxHash =
-      activeAgreement.chain_tx_hash || activeAgreement.blockchain_tx_hash;
-    const tenancy: TenancyDetails = {
-      propertyTitle:
-        activeAgreement.property_title ||
-        `Agreement #${activeAgreement.id.slice(0, 8)}`,
-      listingId: activeAgreement.property_id || activeAgreement.listing_id || "",
-      monthlyRent: Number(activeAgreement.terms_json?.monthlyRentBdt || 0),
-      startDate: activeAgreement.terms_json?.startDate || "—",
-      endDate: activeAgreement.terms_json?.endDate || "—",
-      depositAmount: Number(activeAgreement.terms_json?.depositBdt || 0),
-      depositStatus: resolvedTxHash
-        ? "Recorded on-chain"
-        : "Recorded in agreement",
-      blockchainHash: resolvedTxHash || "Pending anchor",
-      agreementStatus: activeAgreement.status || "active",
-    };
+    const firstLandlordItem = landlordTenants[0];
+    if (user.role === "landlord" && firstLandlordItem) {
+      return {
+        user,
+        profile,
+        agreementId: firstLandlordItem.agreementId,
+        tenancy: firstLandlordItem.tenancy,
+        payments: firstLandlordItem.payments,
+        landlordTenants,
+      };
+    }
+
+    const tenancy = buildTenancy(activeAgreement);
 
     const payData = await apiRequest<{ payments: ServerPaymentRow[] }>(
       `/api/v1/agreements/${encodeURIComponent(activeAgreement.id)}/payments`
@@ -244,6 +325,7 @@ export const profileService = {
       agreementId: activeAgreement.id,
       tenancy,
       payments,
+      landlordTenants,
     };
   },
 

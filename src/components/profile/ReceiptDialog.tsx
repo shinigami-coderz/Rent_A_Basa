@@ -70,9 +70,15 @@ export function ReceiptDialog({
                   {record.month}
                 </div>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold bg-[#dcebe4] text-[#0b5a49] px-3 py-1 rounded-full">
+              <span
+                className={`inline-flex items-center gap-1 text-xs font-semibold px-3 py-1 rounded-full ${
+                  record.status === "pending"
+                    ? "bg-[#f1e4c8] text-[#7a4e00]"
+                    : "bg-[#dcebe4] text-[#0b5a49]"
+                }`}
+              >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                Confirmed
+                {record.status === "pending" ? "Pending Confirmation" : "Confirmed"}
               </span>
             </div>
 
