@@ -330,25 +330,100 @@ export const profileService = {
   },
 
   async loadSettlement(agreementId: string): Promise<{
-    proposal: unknown;
-    settlement: { id?: string } | null;
+    proposal: {
+      id: string;
+      status: string;
+      deposit_bdt: string | number;
+      total_deductions_bdt: string | number;
+      refund_to_tenant_bdt: string | number;
+      disputed_amount_bdt: string | number;
+      landlord_notes?: string | null;
+      tenant_response_notes?: string | null;
+      items: Array<{
+        id: string;
+        area_name: string;
+        title: string;
+        description: string;
+        amount_bdt: string | number;
+        evidence_urls: string[];
+        status: "proposed" | "accepted" | "disputed";
+        tenant_response?: "accepted" | "disputed" | null;
+        tenant_comment?: string | null;
+      }>;
+    } | null;
+    settlement: {
+      id: string;
+      status: "pending_signatures" | "settled";
+      deposit_bdt: string | number;
+      retained_by_landlord_bdt: string | number;
+      refund_to_tenant_bdt: string | number;
+      disputed_amount_bdt: string | number;
+      settlement_hash: string;
+      landlord_signed_at?: string | null;
+      tenant_signed_at?: string | null;
+    } | null;
   }> {
-    return apiRequest<{
-      proposal: unknown;
-      settlement: { id?: string } | null;
-    }>(`/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`);
+    return apiRequest(
+      `/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`
+    );
   },
 
-  async respondToDeduction(
+  async proposeDeductions(
+    agreementId: string,
+    payload: {
+      landlordNotes?: string;
+      items: Array<{
+        areaName: string;
+        title: string;
+        description: string;
+        amountBdt: number;
+        evidenceUrls: string[];
+      }>;
+    }
+  ) {
+    return apiRequest<{ proposal: unknown }>(
+      `/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async respondToDeductions(
     proposalId: string,
-    response: "agreed" | "disputed",
-    tenantNotes?: string
-  ): Promise<void> {
-    await apiRequest(
+    responses: Array<{
+      itemId: string;
+      response: "accepted" | "disputed";
+      comment?: string;
+    }>,
+    tenantResponseNotes?: string
+  ) {
+    return apiRequest<{ proposal: unknown }>(
       `/api/v1/deduction-proposals/${encodeURIComponent(proposalId)}/respond`,
       {
         method: "POST",
-        body: JSON.stringify({ response, tenantNotes }),
+        body: JSON.stringify({ responses, tenantResponseNotes }),
+      }
+    );
+  },
+
+  async generateSettlement(agreementId: string) {
+    return apiRequest<{ settlement: unknown }>(
+      `/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement/generate`,
+      {
+        method: "POST",
+        body: JSON.stringify({}),
+      }
+    );
+  },
+
+  async signSettlement(settlementId: string) {
+    return apiRequest<{ settlement: unknown }>(
+      `/api/v1/settlements/${encodeURIComponent(settlementId)}/sign`,
+      {
+        method: "POST",
+        body: JSON.stringify({}),
       }
     );
   },

@@ -131,7 +131,7 @@ export async function syncUserCommunitiesFromAgreementsAndListings(
     FROM agreements a
     LEFT JOIN listings l ON a.property_id = l.id
     WHERE (a.landlord_id = $1 OR a.tenant_id = $1)
-      AND a.status IN ('locked', 'active', 'completed')
+      AND a.status IN ('locked', 'active')
       AND a.property_id IS NOT NULL;
     `,
     [userId]

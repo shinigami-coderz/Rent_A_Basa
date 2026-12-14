@@ -453,7 +453,7 @@ export async function recordSettlementSignature(
 
     const updatedSettlement = updateRes.rows[0];
 
-    // 3. If both parties signed, finalize proposal and agreement
+    // 3. If both parties signed, finalize proposal, complete agreement, re-open listing, and remove tenant from community
     if (bothSigned) {
       await client.query(
         `UPDATE deduction_proposals SET status = 'settled', settled_at = NOW(), updated_at = NOW() WHERE id = $1`,
@@ -462,6 +462,37 @@ export async function recordSettlementSignature(
 
       await client.query(
         `UPDATE agreements SET status = 'completed', updated_at = NOW() WHERE id = $1`,
+        [updatedSettlement.agreement_id]
+      );
+
+      await client.query(
+        `
+        UPDATE listings l
+        SET status = 'active', updated_at = NOW()
+        FROM agreements a
+        WHERE a.id = $1
+          AND l.id = a.property_id
+          AND l.status = 'rented';
+        `,
+        [updatedSettlement.agreement_id]
+      );
+
+      await client.query(
+        `
+        DELETE FROM community_members cm
+        USING agreements a, communities c
+        WHERE a.id = $1
+          AND c.listing_id = a.property_id
+          AND cm.community_id = c.id
+          AND cm.user_id = a.tenant_id
+          AND cm.role = 'member'
+          AND NOT EXISTS (
+            SELECT 1 FROM agreements a2
+            WHERE a2.property_id = a.property_id
+              AND a2.tenant_id = a.tenant_id
+              AND a2.status IN ('locked', 'active')
+          );
+        `,
         [updatedSettlement.agreement_id]
       );
     }
