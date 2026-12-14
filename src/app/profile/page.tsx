@@ -25,7 +25,12 @@ import type {
   TenancyDetails,
   UserProfile,
 } from "@/data/mockProfile";
-import { emptyTenancyDetails, profileService } from "@/services/profileService";
+import {
+  emptyTenancyDetails,
+  profileService,
+  type TenantAgreementItem,
+} from "@/services/profileService";
+import { isMonthCrossedOrCurrent } from "@/components/profile/ProfilePaymentHistory";
 import {
   notificationService,
   type AppNotification,
@@ -43,6 +48,9 @@ export default function ProfilePage() {
   const [agreementId, setAgreementId] = useState<string | null>(null);
   const [paymentRecords, setPaymentRecords] = useState<PaymentMonthRecord[]>([]);
   const [tenancy, setTenancy] = useState<TenancyDetails>(emptyTenancyDetails);
+  const [landlordTenants, setLandlordTenants] = useState<TenantAgreementItem[]>(
+    []
+  );
 
   // Dialog states
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = useState(false);
@@ -97,6 +105,7 @@ export default function ProfilePage() {
         setAgreementId(result.agreementId);
         setTenancy(result.tenancy);
         setPaymentRecords(result.payments);
+        setLandlordTenants(result.landlordTenants);
         notificationService
           .listNotifications()
           .then((list) => {
@@ -136,20 +145,22 @@ export default function ProfilePage() {
   ): Promise<void> => {
     const { recordHash } = await profileService.recordPayment(recordId, data);
     setPaymentRecords((prev) =>
-      prev.map((r) =>
-        r.id === recordId
-          ? {
-              ...r,
-              status: "paid",
-              paidDate: data.paidDate,
-              paymentMethod: data.method,
-              txReference: data.txRef,
-              receiptFingerprint: recordHash
-                ? `0x${recordHash.slice(0, 4)}...${recordHash.slice(-4)}`
-                : r.receiptFingerprint,
-            }
-          : r
-      )
+      prev.map((r) => {
+        if (r.id !== recordId) return r;
+        const isFutureMonth = !isMonthCrossedOrCurrent(r.dueDate);
+        return {
+          ...r,
+          status: "pending",
+          rawStatus: "pending_confirmation",
+          isAdvance: isFutureMonth,
+          paidDate: data.paidDate,
+          paymentMethod: data.method,
+          txReference: data.txRef,
+          receiptFingerprint: recordHash
+            ? `0x${recordHash.slice(0, 4)}...${recordHash.slice(-4)}`
+            : r.receiptFingerprint,
+        };
+      })
     );
   };
 
@@ -166,6 +177,18 @@ export default function ProfilePage() {
     setActionBanner(null);
     try {
       await profileService.confirmPayment(record.id);
+      const updateList = (list: PaymentMonthRecord[]) =>
+        list.map((r) =>
+          r.id === record.id ? { ...r, status: "paid" as const, rawStatus: "confirmed" } : r
+        );
+      setPaymentRecords(updateList);
+      setLandlordTenants((prev) =>
+        prev.map((t) =>
+          t.agreementId === agreementId
+            ? { ...t, payments: updateList(t.payments) }
+            : t
+        )
+      );
       setActionBanner(`Confirmed payment receipt for ${record.month}.`);
     } catch (err) {
       setActionBanner(
@@ -181,8 +204,19 @@ export default function ProfilePage() {
         record.id,
         "Transaction reference needs verification"
       );
-      setPaymentRecords((prev) =>
-        prev.map((r) => (r.id === record.id ? { ...r, status: "upcoming" } : r))
+      const updateList = (list: PaymentMonthRecord[]) =>
+        list.map((r) =>
+          r.id === record.id
+            ? { ...r, status: "disputed" as const, rawStatus: "disputed", isAdvance: false }
+            : r
+        );
+      setPaymentRecords(updateList);
+      setLandlordTenants((prev) =>
+        prev.map((t) =>
+          t.agreementId === agreementId
+            ? { ...t, payments: updateList(t.payments) }
+            : t
+        )
       );
       setActionBanner(`Disputed payment for ${record.month}; reopened for re-submission.`);
     } catch (err) {
@@ -291,9 +325,87 @@ export default function ProfilePage() {
             joinedAt={joinedAt}
           />
 
+          {profile.role === "landlord" && (
+            <div className="bg-white border border-[#e8e3d6] rounded-[28px] p-6 shadow-[0_16px_40px_rgba(20,35,31,0.04)] text-left">
+              <div className="flex items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 className="font-serif font-semibold text-xl text-[#14231f]">
+                    Your Tenants
+                  </h3>
+                  <p className="text-xs text-[#52625c] mt-0.5">
+                    Select a tenant to view their rent payments, condition logs, and settlement.
+                  </p>
+                </div>
+                <span className="text-xs font-semibold px-3 py-1 rounded-full bg-[#f6f3ec] text-[#52625c]">
+                  {landlordTenants.length} {landlordTenants.length === 1 ? "Tenant" : "Tenants"}
+                </span>
+              </div>
+
+              {landlordTenants.length === 0 ? (
+                <p className="text-xs text-[#52625c] bg-[#f6f3ec] rounded-2xl p-4">
+                  No active or completed tenant agreements yet.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {landlordTenants.map((item) => {
+                    const isSelected = item.agreementId === agreementId;
+                    const paidCount = item.payments.filter(
+                      (p) =>
+                        p.status === "paid" ||
+                        p.status === "paid_late" ||
+                        p.status === "pending"
+                    ).length;
+                    return (
+                      <button
+                        key={item.agreementId}
+                        type="button"
+                        onClick={() => {
+                          setAgreementId(item.agreementId);
+                          setTenancy(item.tenancy);
+                          setPaymentRecords(item.payments);
+                        }}
+                        className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-[#0e6b57] bg-[#dcebe4]/40 shadow-xs"
+                            : "border-[#e8e3d6] bg-[#f6f3ec]/60 hover:bg-[#f6f3ec]"
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-sm text-[#14231f]">
+                            {item.tenantName}
+                          </span>
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white text-[#0e6b57] border border-[#dcebe4]">
+                            {paidCount} paid
+                          </span>
+                        </div>
+                        <div className="text-xs text-[#52625c] mt-1 truncate">
+                          {item.propertyTitle}
+                        </div>
+                        <div className="text-xs font-semibold text-[#14231f] mt-1.5">
+                          ৳ {item.tenancy.monthlyRent.toLocaleString()} / mo ·{" "}
+                          <span className="capitalize font-normal text-[#52625c]">
+                            {item.tenancy.agreementStatus}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
           <ProfilePaymentHistory
+            userRole={profile.role}
+            tenantName={
+              landlordTenants.find((t) => t.agreementId === agreementId)?.tenantName
+            }
             paymentRecords={paymentRecords}
             onOpenRecordPayment={handleOpenRecordPayment}
+            onOpenAdvancePayment={() => {
+              setSelectedPaymentRecord(null);
+              setIsRecordPaymentOpen(true);
+            }}
             onViewReceipt={handleOpenReceipt}
             onConfirmPayment={
               profile.role === "landlord" ? handleConfirmPayment : undefined
@@ -314,6 +426,11 @@ export default function ProfilePage() {
       <RecordPaymentDialog
         isOpen={isRecordPaymentOpen}
         record={selectedPaymentRecord}
+        advanceOptions={paymentRecords.filter(
+          (r) =>
+            (r.status === "upcoming" || r.status === "overdue") &&
+            !isMonthCrossedOrCurrent(r.dueDate)
+        )}
         onClose={() => setIsRecordPaymentOpen(false)}
         onSaveRecord={handleSavePaymentRecord}
       />

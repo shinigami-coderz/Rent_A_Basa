@@ -25,8 +25,14 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Fixed
+
+- `src/data/mockProfile.ts`, `src/services/profileService.ts`, `src/components/profile/ProfilePaymentHistory.tsx`, `src/components/profile/ReceiptDialog.tsx`, `src/app/profile/page.tsx`: Mapped tenant-submitted `pending_confirmation` payments to `Pending` instead of `Paid` until the landlord clicks `Accept` (`confirmed`), added `Disputed` re-submission support, and added loading/sync state on landlord `Accept` and `Dispute` buttons.
+- `src/lib/web3.ts`: `connectMetaMaskWallet` now requests `wallet_requestPermissions` (`{ eth_accounts: {} }`) before reading `eth_accounts` so switching MetaMask accounts opens the account picker instead of auto-selecting the first cached account.
+
 ### Changed
 
+- `src/data/mockProfile.ts`, `src/services/profileService.ts`, `src/components/profile/ProfilePaymentHistory.tsx`, `src/components/profile/RecordPaymentDialog.tsx`, `src/app/profile/page.tsx`: Filtered tenant rent list to crossed/current months plus an Advance Payment selector for future months, and added a landlord "Your Tenants" selector showing only each tenant's paid/recorded months (with Cash and Advance badges).
 - `src/server/db/repositories/repositories.settlement.ts`, `src/server/db/repositories/repositories.community.ts`: Finalizing a mutual deposit settlement now automatically re-opens the rented listing to `active`, removes the moved-out tenant from `community_members`, and stops `syncUserCommunitiesFromAgreementsAndListings` from re-enrolling `completed` agreements.
 - `src/server/services/services.settlement.ts`: Added clean move-out (zero-deduction full deposit refund) support in `generateSettlementStatement` when no deduction proposal exists on a `locked` agreement.
 - `src/services/profileService.ts`, `src/components/profile/SettlementDialog.tsx`, `src/app/profile/page.tsx`: Wired the full move-out settlement workflow into the Profile UI (landlord deduction proposals with ImageKit evidence upload, tenant per-item accept/dispute responses, statement generation, mutual signing, and settlement PDF download).
