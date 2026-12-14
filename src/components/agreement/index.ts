@@ -6,6 +6,7 @@ export { default as TermRentCard } from './TermRentCard';
 export { default as RentIncrementCard } from './RentIncrementCard';
 export { default as UtilitiesRulesCard } from './UtilitiesRulesCard';
 export { default as ConditionsCard } from './ConditionsCard';
+export { default as LandlordTermsSummaryCard } from './LandlordTermsSummaryCard';
 export { default as AgreementSummaryCard } from './AgreementSummaryCard';
 
 // Modal & Dialog Components (Replacing native browser JS alerts & prompts)

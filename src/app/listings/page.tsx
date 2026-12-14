@@ -8,17 +8,25 @@ import {
   ListingsSearchSortBar,
   ActiveFilterChips,
   ListingsGrid,
+  CreateListingDialog,
 } from '@/components/listings';
 
 import { listingService } from '@/services/listingService';
+import { authService, type NidVerificationStatus } from '@/services/authService';
 import { mockListings } from '@/data/mockData';
 import { Listing, PropertyType } from '@/types';
 
 export default function ListingsPage() {
-  // Master state retrieved via Service Layer (placeholder JSON data)
-  const [listings, setListings] = useState<Listing[]>(mockListings);
-  const [loading, setLoading] = useState(false);
+  // Master state retrieved via Service Layer
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(true);
   const [isFilterExpanded, setIsFilterExpanded] = useState(true);
+  const [isCreateListingOpen, setIsCreateListingOpen] = useState(false);
+  const [isLandlord, setIsLandlord] = useState(false);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [listingScope, setListingScope] = useState<'all' | 'mine'>('all');
+  const [nidVerified, setNidVerified] = useState(false);
+  const [nidStatus, setNidStatus] = useState<NidVerificationStatus>('unverified');
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState('');
@@ -44,15 +52,38 @@ export default function ListingsPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [isPageChanging, setIsPageChanging] = useState(false);
 
-  // Fetch initial listing data from service
+  // Fetch initial listing data, saved IDs, and current user role
   useEffect(() => {
     let isMounted = true;
+    try {
+      const storedSaved = localStorage.getItem('rent_a_basa_saved_listings');
+      if (storedSaved) {
+        const parsed = JSON.parse(storedSaved) as string[];
+        if (Array.isArray(parsed)) setSavedIds(new Set(parsed));
+      }
+    } catch {
+      // Ignore storage errors
+    }
     listingService.getListings().then((data) => {
       if (isMounted) {
         setListings(data);
         setLoading(false);
       }
     });
+    authService
+      .getCurrentUser()
+      .then(async (user) => {
+        if (isMounted && user?.role === 'landlord') {
+          setIsLandlord(true);
+          setCurrentUserId(user.id);
+          const status = await authService.getVerificationStatus();
+          if (isMounted && status) {
+            setNidVerified(Boolean(status.nidVerified));
+            setNidStatus(status.nidVerificationStatus);
+          }
+        }
+      })
+      .catch(() => undefined);
     return () => {
       isMounted = false;
     };
@@ -92,7 +123,7 @@ export default function ListingsPage() {
     setCurrentPage(1);
   };
 
-  // Toggle favorite / saved listing
+  // Toggle favorite / saved listing (persisted to localStorage)
   const toggleSave = (id: string) => {
     setSavedIds((prev) => {
       const next = new Set(prev);
@@ -100,6 +131,14 @@ export default function ListingsPage() {
         next.delete(id);
       } else {
         next.add(id);
+      }
+      try {
+        localStorage.setItem(
+          'rent_a_basa_saved_listings',
+          JSON.stringify(Array.from(next))
+        );
+      } catch {
+        // Ignore storage errors
       }
       return next;
     });
@@ -130,12 +169,17 @@ export default function ListingsPage() {
     selectedBathrooms,
     amenities,
     verifiedOnly,
+    listingScope,
+    currentUserId,
   ]);
 
   // Client-side computation with memoization for snappy instant responses
   const filteredListings = useMemo(() => {
     return listings
       .filter((item) => {
+        if (listingScope === 'mine' && currentUserId && item.landlordId !== currentUserId) {
+          return false;
+        }
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase();
           const matchTitle = item.title.toLowerCase().includes(q);
@@ -208,6 +252,8 @@ export default function ListingsPage() {
     selectedBathrooms,
     amenities,
     verifiedOnly,
+    listingScope,
+    currentUserId,
   ]);
 
   // Total pages calculation (9 items per page: 3 columns x 3 rows)
@@ -242,7 +288,49 @@ export default function ListingsPage() {
       {/* Main Container */}
       <main className="max-w-310 w-full mx-auto px-6 sm:px-10 pt-8 pb-24 flex flex-col flex-1">
         {/* Modular Hero Header */}
-        <ListingsHeroHeader />
+        <ListingsHeroHeader
+          onOpenCreateListing={
+            isLandlord ? () => setIsCreateListingOpen(true) : undefined
+          }
+        />
+
+        {/* Landlord Listing Scope Switcher */}
+        {isLandlord && (
+          <div className="flex items-center gap-2 mb-6 flex-wrap">
+            <button
+              type="button"
+              onClick={() => {
+                setListingScope('all');
+                setCurrentPage(1);
+              }}
+              className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                listingScope === 'all'
+                  ? 'bg-[#14231f] text-[#f6f3ec]'
+                  : 'bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]'
+              }`}
+            >
+              All Listings ({listings.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setListingScope('mine');
+                setCurrentPage(1);
+              }}
+              className={`px-5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                listingScope === 'mine'
+                  ? 'bg-[#0e6b57] text-white'
+                  : 'bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]'
+              }`}
+            >
+              My Listings (
+              {currentUserId
+                ? listings.filter((l) => l.landlordId === currentUserId).length
+                : 0}
+              )
+            </button>
+          </div>
+        )}
 
         {/* Modular Top Filter Panel (Above search box) */}
         <ListingsFilterPanel
@@ -316,6 +404,16 @@ export default function ListingsPage() {
           onToggleSave={toggleSave}
         />
       </main>
+
+      {isLandlord && (
+        <CreateListingDialog
+          isOpen={isCreateListingOpen}
+          nidVerified={nidVerified}
+          nidStatus={nidStatus}
+          onClose={() => setIsCreateListingOpen(false)}
+          onCreated={(created) => setListings((prev) => [created, ...prev])}
+        />
+      )}
 
       <Footer />
     </div>

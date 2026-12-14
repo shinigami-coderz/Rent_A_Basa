@@ -9,11 +9,13 @@ import { TenancyDetails } from "@/data/mockProfile";
 interface ProfileCurrentTenancyProps {
   tenancy: TenancyDetails;
   onOpenConditionLog: () => void;
+  onOpenSettlement?: () => void;
 }
 
 export function ProfileCurrentTenancy({
   tenancy,
   onOpenConditionLog,
+  onOpenSettlement,
 }: ProfileCurrentTenancyProps) {
   return (
     <motion.div
@@ -41,7 +43,11 @@ export function ProfileCurrentTenancy({
       <div className="flex items-center gap-3.5 flex-wrap">
         <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
           <Link
-            href={`/agreement?listingId=${tenancy.listingId}`}
+            href={
+              tenancy.listingId
+                ? `/agreement?propertyId=${encodeURIComponent(tenancy.listingId)}`
+                : "/agreement"
+            }
             className="inline-flex items-center gap-2 bg-white text-[#14231f] hover:bg-[#f6f3ec] px-6 py-3.5 rounded-full font-semibold text-sm sm:text-[15px] shadow-sm transition-all"
           >
             <FileText className="w-4 h-4 text-[#0e6b57]" />
@@ -59,6 +65,18 @@ export function ProfileCurrentTenancy({
           <Camera className="w-4 h-4" />
           Condition log
         </motion.button>
+
+        {onOpenSettlement && (
+          <motion.button
+            type="button"
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            onClick={onOpenSettlement}
+            className="inline-flex items-center gap-2 border-[1.5px] border-[#e0a030] text-[#e0a030] hover:bg-[#e0a030]/10 px-6 py-3.5 rounded-full font-semibold text-sm sm:text-[15px] transition-all cursor-pointer"
+          >
+            Settlement
+          </motion.button>
+        )}
       </div>
     </motion.div>
   );

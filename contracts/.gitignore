@@ -1,0 +1,20 @@
+# Hardhat Smart Contracts Git Ignore
+node_modules/
+artifacts/
+cache/
+typechain-types/
+dist/
+coverage/
+coverage.json
+ignition/deployments/
+.solidity-coverage/
+.env
+.env.*
+!.env.example
+*.log
+
+# Remix IDE Desktop runtime & cache
+.deps/
+.states/
+.workspaces/
+

@@ -6,3 +6,5 @@ export * from "./RecordPaymentDialog";
 export * from "./ReceiptDialog";
 export * from "./EditProfileDialog";
 export * from "./ConditionLogDialog";
+export * from "./SettlementDialog";
+export * from "./NidVerificationDialog";

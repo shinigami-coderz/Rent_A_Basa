@@ -75,7 +75,20 @@ export function ListingDetailHeader({ listing }: ListingDetailHeaderProps) {
             {listing.availableFrom && (
               <span className="inline-flex items-center gap-1.5 font-medium text-[#0e6b57]">
                 <Calendar className="w-4 h-4" />
-                <span>Available from {listing.availableFrom}</span>
+                <span>
+                  Available from{" "}
+                  {(() => {
+                    const parsed = new Date(listing.availableFrom);
+                    return Number.isNaN(parsed.getTime())
+                      ? listing.availableFrom.slice(0, 10)
+                      : parsed.toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                          timeZone: "Asia/Dhaka",
+                        });
+                  })()}
+                </span>
               </span>
             )}
           </div>

@@ -3,21 +3,22 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
 import { FileText, ChevronDown, ChevronUp, PlusCircle } from "lucide-react";
-import {
-  PaymentMonthRecord,
-  mockPaymentTimeline,
-} from "@/data/mockProfile";
+import type { PaymentMonthRecord } from "@/data/mockProfile";
 
 interface ProfilePaymentHistoryProps {
   paymentRecords: PaymentMonthRecord[];
   onOpenRecordPayment: (record: PaymentMonthRecord) => void;
   onViewReceipt: (record: PaymentMonthRecord) => void;
+  onConfirmPayment?: (record: PaymentMonthRecord) => void;
+  onDisputePayment?: (record: PaymentMonthRecord) => void;
 }
 
 export function ProfilePaymentHistory({
   paymentRecords,
   onOpenRecordPayment,
   onViewReceipt,
+  onConfirmPayment,
+  onDisputePayment,
 }: ProfilePaymentHistoryProps) {
   const [showFullHistory, setShowFullHistory] = useState(false);
 
@@ -52,43 +53,58 @@ export function ProfilePaymentHistory({
             <span className="w-3 h-3 rounded-xs bg-white border-2 border-dashed border-[#e0a030]" />
             <span>Upcoming</span>
           </div>
+          <div className="flex items-center gap-2">
+            <span className="w-3 h-3 rounded-xs bg-[#9b3a1e]" />
+            <span>Overdue</span>
+          </div>
         </div>
       </div>
 
-      {/* 12-Month Payment Strip */}
-      <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 mb-8">
-        {mockPaymentTimeline.map((item, idx) => {
-          const isPaid = item.status === "paid";
-          const isLate = item.status === "paid_late";
-          const isUpcoming = item.status === "upcoming";
+      {/* 12-Month Payment Strip (driven by real paymentRecords) */}
+      {paymentRecords.length === 0 ? (
+        <div className="rounded-2xl bg-[#f6f3ec] border border-[#efeadd] p-6 text-center text-sm text-[#52625c]">
+          No rent schedule yet. Monthly rent records are generated automatically once a rental agreement is locked.
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-6 sm:grid-cols-12 gap-2 mb-8">
+            {paymentRecords.slice(0, 12).map((item) => {
+              const isPaid = item.status === "paid";
+              const isLate = item.status === "paid_late";
+              const isOverdue = item.status === "overdue";
+              const isUpcoming = item.status === "upcoming";
 
-          return (
-            <div key={idx} className="flex flex-col items-center">
-              <div
-                className={`w-full h-11 sm:h-12 rounded-xl flex items-center justify-center text-xs font-bold transition-transform hover:scale-105 cursor-default ${
-                  isPaid
-                    ? "bg-[#0e6b57] text-white shadow-2xs"
-                    : isLate
-                    ? "bg-[#e0a030] text-white shadow-2xs"
-                    : "bg-white text-[#7a4e00] border-2 border-dashed border-[#e0a030]"
-                }`}
-              >
-                {isUpcoming ? "·" : "✓"}
-              </div>
-              <span className="text-[11px] sm:text-xs text-[#52625c] mt-2 font-medium">
-                {item.month}
-              </span>
-            </div>
-          );
-        })}
-      </div>
+              return (
+                <div key={item.id} className="flex flex-col items-center">
+                  <div
+                    className={`w-full h-11 sm:h-12 rounded-xl flex items-center justify-center text-xs font-bold transition-transform hover:scale-105 cursor-default ${
+                      isPaid
+                        ? "bg-[#0e6b57] text-white shadow-2xs"
+                        : isLate
+                          ? "bg-[#e0a030] text-white shadow-2xs"
+                          : isOverdue
+                            ? "bg-[#9b3a1e] text-white shadow-2xs"
+                            : "bg-white text-[#7a4e00] border-2 border-dashed border-[#e0a030]"
+                    }`}
+                  >
+                    {isUpcoming ? "·" : isOverdue ? "!" : "✓"}
+                  </div>
+                  <span className="text-[11px] sm:text-xs text-[#52625c] mt-2 font-medium">
+                    {item.monthShort}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
 
-      {/* Payment List Rows */}
-      <div className="flex flex-col divide-y divide-[#efeadd]">
+          {/* Payment List Rows */}
+          <div className="flex flex-col divide-y divide-[#efeadd]">
         {displayedRecords.map((record) => {
           const isPaid = record.status === "paid";
           const isLate = record.status === "paid_late";
+          const isOverdue = record.status === "overdue";
           const isUpcoming = record.status === "upcoming";
+          const canRecord = isUpcoming || isOverdue;
 
           return (
             <div
@@ -127,11 +143,16 @@ export function ProfilePaymentHistory({
                     Upcoming
                   </span>
                 )}
+                {isOverdue && (
+                  <span className="inline-flex items-center text-xs font-semibold bg-[#fbe3da] text-[#9b3a1e] px-3 py-1 rounded-full">
+                    Overdue
+                  </span>
+                )}
               </div>
 
               {/* Action Button */}
               <div className="min-w-[110px] text-right">
-                {isUpcoming ? (
+                {canRecord ? (
                   <motion.button
                     type="button"
                     whileHover={{ scale: 1.03 }}
@@ -143,14 +164,34 @@ export function ProfilePaymentHistory({
                     Record payment
                   </motion.button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => onViewReceipt(record)}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-[#0e6b57] hover:text-[#0b5a49] hover:underline cursor-pointer transition-colors"
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    Receipt
-                  </button>
+                  <div className="inline-flex items-center gap-2 flex-wrap justify-end">
+                    <button
+                      type="button"
+                      onClick={() => onViewReceipt(record)}
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-[#0e6b57] hover:text-[#0b5a49] hover:underline cursor-pointer transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Receipt
+                    </button>
+                    {onConfirmPayment && (
+                      <button
+                        type="button"
+                        onClick={() => onConfirmPayment(record)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#dcebe4] text-[#0b5a49] hover:bg-[#c8e0d4] cursor-pointer"
+                      >
+                        Confirm
+                      </button>
+                    )}
+                    {onDisputePayment && (
+                      <button
+                        type="button"
+                        onClick={() => onDisputePayment(record)}
+                        className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#fbe3da] text-[#9b3a1e] hover:bg-[#f7d2c4] cursor-pointer"
+                      >
+                        Dispute
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>
@@ -159,20 +200,24 @@ export function ProfilePaymentHistory({
       </div>
 
       {/* View full history link */}
-      <div className="pt-6 border-t border-[#efeadd] text-center">
-        <button
-          type="button"
-          onClick={() => setShowFullHistory(!showFullHistory)}
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0e6b57] hover:text-[#0b5a49] transition-colors cursor-pointer"
-        >
-          <span>{showFullHistory ? "Show less" : "View full history"}</span>
-          {showFullHistory ? (
-            <ChevronUp className="w-4 h-4" />
-          ) : (
-            <ChevronDown className="w-4 h-4" />
-          )}
-        </button>
-      </div>
+      {paymentRecords.length > 5 && (
+        <div className="pt-6 border-t border-[#efeadd] text-center">
+          <button
+            type="button"
+            onClick={() => setShowFullHistory(!showFullHistory)}
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0e6b57] hover:text-[#0b5a49] transition-colors cursor-pointer"
+          >
+            <span>{showFullHistory ? "Show less" : "View full history"}</span>
+            {showFullHistory ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      )}
+        </>
+      )}
     </motion.div>
   );
 }

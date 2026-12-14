@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, Printer, X, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { FileText, Printer, Download, X, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { RentalAgreementState } from '@/types';
 
@@ -12,6 +12,7 @@ export interface PdfPreviewDialogProps {
   agreement: RentalAgreementState;
   isLocked: boolean;
   blockchainHash: string | null;
+  pdfDownloadUrl?: string | null;
 }
 
 /**
@@ -24,7 +25,17 @@ export function PdfPreviewDialog({
   agreement,
   isLocked,
   blockchainHash,
+  pdfDownloadUrl,
 }: PdfPreviewDialogProps) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   const handlePrint = () => {
@@ -33,14 +44,14 @@ export function PdfPreviewDialog({
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 overflow-y-auto print:static print:inset-auto print:block print:p-0 print:overflow-visible">
         {/* Backdrop */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
-          className="fixed inset-0 bg-black/60 backdrop-blur-xs"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs print:hidden"
         />
 
         {/* Modal Dialog Card */}
@@ -49,10 +60,10 @@ export function PdfPreviewDialog({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 15 }}
           transition={{ duration: 0.2 }}
-          className="relative w-full max-w-3xl bg-white rounded-[32px] border border-[#e8e3d6] shadow-2xl z-10 my-8 overflow-hidden flex flex-col max-h-[90vh]"
+          className="relative w-full max-w-3xl bg-white rounded-[32px] border border-[#e8e3d6] shadow-2xl z-10 my-8 overflow-hidden flex flex-col max-h-[90vh] print:static print:max-w-none print:max-h-none print:overflow-visible print:shadow-none print:border-0 print:my-0 print:rounded-none"
         >
           {/* Header Bar */}
-          <div className="flex items-center justify-between px-6 py-4 bg-[#f6f3ec] border-b border-[#efeadd] shrink-0">
+          <div className="flex items-center justify-between px-6 py-4 bg-[#f6f3ec] border-b border-[#efeadd] shrink-0 print:hidden">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[#0e6b57] text-white flex items-center justify-center">
                 <FileText className="w-5 h-5" />
@@ -68,6 +79,17 @@ export function PdfPreviewDialog({
             </div>
 
             <div className="flex items-center gap-2">
+              {pdfDownloadUrl && (
+                <a
+                  href={pdfDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-xs font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Download Official PDF</span>
+                </a>
+              )}
               <Button
                 variant="outline"
                 size="sm"
@@ -88,7 +110,7 @@ export function PdfPreviewDialog({
           </div>
 
           {/* Document Content Scroll Body */}
-          <div className="p-6 sm:p-10 overflow-y-auto space-y-6 text-[#14231f] font-sans">
+          <div className="p-6 sm:p-10 overflow-y-auto space-y-6 text-[#14231f] font-sans print:overflow-visible print:p-4">
             {/* Document Header */}
             <div className="text-center pb-6 border-b border-[#efeadd]">
               <h2 className="font-serif text-2xl sm:text-3xl font-bold tracking-tight text-[#14231f] mb-1">
@@ -174,6 +196,53 @@ export function PdfPreviewDialog({
                   </span>
                 </div>
               </div>
+              <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-[#f6f3ec] border border-[#efeadd]">
+                  <span className="text-[#52625c] block">Payment Method</span>
+                  <span className="font-semibold text-[#14231f]">{agreement.paymentMethod}</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#f6f3ec] border border-[#efeadd]">
+                  <span className="text-[#52625c] block">Late Fee</span>
+                  <span className="font-semibold text-[#14231f]">৳ {agreement.lateFeePerDay}/day</span>
+                </div>
+                <div className="p-3 rounded-xl bg-[#f6f3ec] border border-[#efeadd]">
+                  <span className="text-[#52625c] block">Notice Period</span>
+                  <span className="font-semibold text-[#14231f]">{agreement.noticePeriodDays} days</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Section 4b: Utilities & House Rules */}
+            <div>
+              <h4 className="text-xs font-bold text-[#0e6b57] uppercase tracking-wider mb-2">
+                4b. Utilities &amp; House Rules
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-[#f6f3ec] p-4 rounded-2xl border border-[#efeadd]">
+                <div>
+                  <span className="font-semibold text-[#14231f] block mb-1">Utilities Included:</span>
+                  <span className="text-[#52625c]">
+                    {Object.entries(agreement.utilities)
+                      .filter(([, v]) => v)
+                      .map(([k]) => k.replace(/([A-Z])/g, ' $1'))
+                      .join(', ') || 'None (paid separately by tenant)'}
+                  </span>
+                </div>
+                <div>
+                  <span className="font-semibold text-[#14231f] block mb-1">House Rules:</span>
+                  <span className="text-[#52625c]">
+                    Pets: {agreement.houseRules.petsAllowed ? 'Allowed' : 'No'} · Subletting:{' '}
+                    {agreement.houseRules.sublettingAllowed ? 'Allowed' : 'No'} · Overnight visitors:{' '}
+                    {agreement.houseRules.visitorsOvernight ? 'Allowed' : 'No'} · Smoking:{' '}
+                    {agreement.houseRules.smokingAllowed ? 'Allowed' : 'No'}
+                  </span>
+                </div>
+              </div>
+              {agreement.additionalNotes && (
+                <p className="mt-2 text-xs text-[#52625c] bg-[#f6f3ec] p-3.5 rounded-2xl border border-[#efeadd]">
+                  <span className="font-semibold text-[#14231f]">Additional Notes: </span>
+                  {agreement.additionalNotes}
+                </p>
+              )}
             </div>
 
             {/* Section 4: Rent Increment Schedule */}
@@ -217,11 +286,17 @@ export function PdfPreviewDialog({
             {/* Signatures */}
             <div className="pt-6 border-t border-[#efeadd] grid grid-cols-2 gap-8 text-xs">
               <div className="border-t border-[#52625c]/40 pt-2">
-                <p className="font-bold">{agreement.landlordName}</p>
+                <p className="font-bold">{agreement.landlordName || 'Landlord'}</p>
                 <p className="text-[#52625c]">Landlord Signature (Digital Record)</p>
-                <p className="text-[#0b5a49] font-medium flex items-center gap-1 mt-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  Verified Digital Key
+                <p className={`font-medium flex items-center gap-1 mt-1 ${agreement.landlordSigned ? 'text-[#0b5a49]' : 'text-[#8a5a00]'}`}>
+                  {agreement.landlordSigned ? (
+                    <>
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      Verified Digital Key
+                    </>
+                  ) : (
+                    'Pending Final Sign-off'
+                  )}
                 </p>
               </div>
               <div className="border-t border-[#52625c]/40 pt-2">

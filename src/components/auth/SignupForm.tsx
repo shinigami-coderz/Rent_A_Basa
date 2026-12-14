@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -16,6 +16,9 @@ import {
   ChevronDown,
   ChevronUp,
 } from "lucide-react";
+import { authService } from "@/services/authService";
+import { ApiError } from "@/lib/apiClient";
+import { resolveSafeNextPath, buildAuthSwitchHref } from "@/lib/safeRedirect";
 
 export function SignupForm() {
   const router = useRouter();
@@ -24,16 +27,37 @@ export function SignupForm() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [disclaimerAccepted, setDisclaimerAccepted] = useState(false);
   const [showDisclaimerDetails, setShowDisclaimerDetails] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [loginHref, setLoginHref] = useState("/login");
+
+  useEffect(() => {
+    const nextParam = new URLSearchParams(window.location.search).get("next");
+    setLoginHref(buildAuthSwitchHref("/login", nextParam));
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage("");
+
+    const normalizedPhone = phone.replace(/[\s-]/g, "");
+    if (!/^(?:\+?880|0)?1[3-9]\d{8}$/.test(normalizedPhone)) {
+      setErrorMessage(
+        "Please enter a valid Bangladeshi phone number (e.g. +8801712345678 or 01712345678)."
+      );
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setErrorMessage("Passwords do not match. Please re-enter your password.");
+      return;
+    }
 
     if (!disclaimerAccepted) {
       setErrorMessage("You must accept the mandatory onboarding disclaimer to create an account.");
@@ -41,13 +65,35 @@ export function SignupForm() {
     }
 
     setIsLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-    setIsLoading(false);
-    setSuccess(true);
-
-    setTimeout(() => {
-      router.push("/profile");
-    }, 400);
+    try {
+      await authService.signup({
+        name,
+        email,
+        phone: phone.replace(/[\s-]/g, ""),
+        password,
+        role,
+        disclaimerAccepted,
+      });
+      setSuccess(true);
+      const nextParam =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search).get("next")
+          : null;
+      const safeNext = resolveSafeNextPath(nextParam, "");
+      const verifyParams = new URLSearchParams({ email: email.trim().toLowerCase() });
+      if (safeNext) verifyParams.set("next", safeNext);
+      router.push(`/verify-email?${verifyParams.toString()}`);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrorMessage(error.message);
+      } else if (error instanceof Error) {
+        setErrorMessage(error.message);
+      } else {
+        setErrorMessage("Registration failed. Please check your details and try again.");
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -168,6 +214,37 @@ export function SignupForm() {
         </div>
       </div>
 
+      {/* Confirm Password */}
+      <div>
+        <label className="block text-xs font-semibold text-[#14231f] uppercase tracking-wider mb-1.5">
+          Confirm Password
+        </label>
+        <div className="relative">
+          <Lock className="w-4 h-4 text-[#52625c] absolute left-3.5 top-3.5" />
+          <input
+            type={showConfirmPassword ? "text" : "password"}
+            required
+            minLength={8}
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            placeholder="Re-enter your password"
+            className="w-full text-sm pl-10 pr-10 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e6b57]/20 text-[#14231f] transition-colors"
+          />
+          <button
+            type="button"
+            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+            className="absolute right-3.5 top-3 text-[#52625c] hover:text-[#14231f] cursor-pointer"
+            aria-label="Toggle confirm password visibility"
+          >
+            {showConfirmPassword ? (
+              <EyeOff className="w-4 h-4" />
+            ) : (
+              <Eye className="w-4 h-4" />
+            )}
+          </button>
+        </div>
+      </div>
+
       {/* Mandatory Onboarding Legal Disclaimer Box */}
       <div className="bg-[#f6f3ec] rounded-2xl p-4 border border-[#e1dbc9] mt-1">
         <div className="flex items-start gap-2.5">
@@ -257,7 +334,7 @@ export function SignupForm() {
       <div className="text-center pt-3 border-t border-[#efeadd] text-xs text-[#52625c]">
         Already have an account?{" "}
         <Link
-          href="/login"
+          href={loginHref}
           className="font-semibold text-[#0e6b57] hover:underline"
         >
           Sign in

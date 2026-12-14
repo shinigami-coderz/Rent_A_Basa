@@ -1,4 +1,4 @@
-# CLAUDE.md — Rent_A_Basa (ভাড়া)
+# CLAUDE.md — Rent_A_Basa
 
 @AGENTS.md
 

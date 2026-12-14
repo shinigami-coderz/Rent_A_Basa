@@ -1,8 +1,10 @@
-# AI layer rules (apply when editing `ai/**`, `apps/api/src/modules/extraction|moveout/**`)
+# AI Layer Rules (DEPRECATED — Zero AI in Rent_A_Basa)
 
-Doc: `docs/04-AI-SERVICES.md`.
+> [!IMPORTANT]
+> **Owner Decision (Decisions D3 & D29)**: Rent_A_Basa does NOT use any AI services, external LLM providers, or AI adapters. Users do not upload paper documents. All tenancies are created directly online through structured web forms and signed digitally online (EIP-712).
+> The rules below are preserved for historical record only and are inactive.
 
-## Provider
+## Historical Reference Only
 
 - Use an adapter interface (`extractTerms`, `mapToTemplate`,
   `explainContract`, `comparePhotos`); provider chosen by config.

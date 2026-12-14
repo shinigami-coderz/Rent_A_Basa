@@ -12,11 +12,11 @@ interface RecordPaymentDialogProps {
   onSaveRecord: (
     recordId: string,
     data: {
-      method: "bKash" | "Nagad" | "Bank Transfer" | "Cash";
+      method: "bKash" | "Nagad" | "Bank Transfer" | "Cash" | "Other";
       paidDate: string;
       txRef: string;
     }
-  ) => void;
+  ) => Promise<void>;
 }
 
 export function RecordPaymentDialog({
@@ -25,20 +25,34 @@ export function RecordPaymentDialog({
   onClose,
   onSaveRecord,
 }: RecordPaymentDialogProps) {
-  const [method, setMethod] = useState<"bKash" | "Nagad" | "Bank Transfer" | "Cash">("bKash");
+  const [method, setMethod] = useState<"bKash" | "Nagad" | "Bank Transfer" | "Cash" | "Other">("bKash");
   const [paidDate, setPaidDate] = useState("Today, 10 Nov 2026");
   const [txRef, setTxRef] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   if (!isOpen || !record) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveRecord(record.id, {
-      method,
-      paidDate: paidDate || "Paid 10 Nov",
-      txRef: txRef || `TXN-${Date.now().toString().slice(-6)}`,
-    });
-    onClose();
+    setErrorMessage(null);
+    setIsSaving(true);
+    try {
+      await onSaveRecord(record.id, {
+        method,
+        paidDate: paidDate || "Paid 10 Nov",
+        txRef: txRef || `TXN-${Date.now().toString().slice(-6)}`,
+      });
+      onClose();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Failed to record payment. Please try again."
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -96,8 +110,8 @@ export function RecordPaymentDialog({
               <label className="block text-xs font-semibold text-[#14231f] uppercase tracking-wider mb-2">
                 Payment method
               </label>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                {(["bKash", "Nagad", "Bank Transfer", "Cash"] as const).map(
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                {(["bKash", "Nagad", "Bank Transfer", "Cash", "Other"] as const).map(
                   (m) => (
                     <button
                       key={m}
@@ -143,22 +157,30 @@ export function RecordPaymentDialog({
               />
             </div>
 
+            {errorMessage && (
+              <div className="text-xs text-[#9b3a1e] bg-[#fbe3da] p-3 rounded-xl">
+                {errorMessage}
+              </div>
+            )}
+
             {/* Submit Buttons */}
             <div className="flex items-center justify-end gap-3 pt-3 mt-1 border-t border-[#efeadd]">
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={onClose}
-                className="px-5 py-2.5 rounded-full border border-[#e1dbc9] text-sm font-semibold text-[#52625c] hover:bg-[#f6f3ec] transition-colors"
+                className="px-5 py-2.5 rounded-full border border-[#e1dbc9] text-sm font-semibold text-[#52625c] hover:bg-[#f6f3ec] transition-colors disabled:opacity-60"
               >
                 Cancel
               </button>
               <motion.button
                 type="submit"
+                disabled={isSaving}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
-                className="px-6 py-2.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold transition-all shadow-sm"
+                className="px-6 py-2.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold transition-all shadow-sm disabled:opacity-60"
               >
-                Save record to ledger
+                {isSaving ? "Saving..." : "Save record to ledger"}
               </motion.button>
             </div>
           </form>

@@ -10,6 +10,7 @@ export interface Listing {
   sqft: number;
   rent: number;
   propertyType: PropertyType;
+  status?: 'draft' | 'active' | 'rented' | 'paused' | 'archived';
   verified: boolean;
   saved?: boolean;
   availableFrom?: string;
@@ -23,6 +24,7 @@ export interface Listing {
   landlordName?: string;
   landlordPhone?: string;
   landlordEmail?: string;
+  landlordId?: string;
   landlordVerified?: boolean;
   amenities: {
     lift?: boolean;
@@ -104,6 +106,8 @@ export interface RentalAgreementState {
   }[];
 
   // Status & Lock
+  agreementId?: string;
+  landlordId?: string;
   isAcknowledged: boolean;
   landlordSigned: boolean;
   tenantSigned: boolean;

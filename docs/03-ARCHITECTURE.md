@@ -30,7 +30,7 @@
 | File storage | S3-compatible or Cloudinary | Photos, uploaded agreements, receipts, generated PDFs |
 | Blockchain | Solidity, Hardhat, ethers.js, EVM test/private chain | Tamper-evident anchors (hashes + events) |
 | AI | Gemini or OpenAI (configurable) | Term extraction, photo-difference suggestions, template parameter mapping, plain-language explanations |
-| Auth | JWT + RBAC; platform-managed wallets | Sessions and pseudonymous signing |
+| Auth | JWT + RBAC; platform-managed wallets | Sessions, pseudonymous signing, mandatory Email Verification gate, and NID Verification gate |
 | Notifications | node-cron, SMTP email, in-app | Reminders and event notices |
 | Reporting | Server-side PDF | Dispute timeline |
 
