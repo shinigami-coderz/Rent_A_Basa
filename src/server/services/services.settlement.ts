@@ -252,9 +252,38 @@ export async function generateSettlementStatement(
     throw new Error("Unauthorized: Only agreement participants can generate settlement statements");
   }
 
-  const proposal = await findLatestProposalForAgreement(agreementId);
+  let proposal = await findLatestProposalForAgreement(agreementId);
   if (!proposal) {
-    throw new Error("No deduction proposal found for this agreement");
+    if (agreement.status !== "locked") {
+      throw new Error(
+        `Cannot generate settlement on agreement with status: ${agreement.status}`
+      );
+    }
+
+    const depositBdt = Number(agreement.terms_json.depositBdt || 0);
+    const cleanPayload = {
+      agreementId,
+      depositBdt,
+      totalProposedBdt: 0,
+      items: [],
+    };
+    const cleanHash = `0x${crypto
+      .createHash("sha256")
+      .update(canonicalizeJson(cleanPayload), "utf8")
+      .digest("hex")}`;
+
+    proposal = await createDeductionProposal(
+      agreementId,
+      agreement.landlord_id,
+      agreement.tenant_id,
+      depositBdt,
+      {
+        landlordNotes:
+          "Clean move-out — full security deposit refund (no deductions claimed).",
+        items: [],
+      },
+      cleanHash
+    );
   }
 
   const existingSettlement = await findSettlementByAgreementId(agreementId);

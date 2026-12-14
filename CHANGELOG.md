@@ -27,6 +27,9 @@ in `Asia/Dhaka`.
 
 ### Changed
 
+- `src/server/db/repositories/repositories.settlement.ts`, `src/server/db/repositories/repositories.community.ts`: Finalizing a mutual deposit settlement now automatically re-opens the rented listing to `active`, removes the moved-out tenant from `community_members`, and stops `syncUserCommunitiesFromAgreementsAndListings` from re-enrolling `completed` agreements.
+- `src/server/services/services.settlement.ts`: Added clean move-out (zero-deduction full deposit refund) support in `generateSettlementStatement` when no deduction proposal exists on a `locked` agreement.
+- `src/services/profileService.ts`, `src/components/profile/SettlementDialog.tsx`, `src/app/profile/page.tsx`: Wired the full move-out settlement workflow into the Profile UI (landlord deduction proposals with ImageKit evidence upload, tenant per-item accept/dispute responses, statement generation, mutual signing, and settlement PDF download).
 - `src/server/validators/validators.auth.ts`, `src/server/services/services.auth.ts`: Assigned cryptographically random EVM wallet addresses at signup (with optional client-supplied `walletAddress`) instead of email-derived placeholder hashes (`OQ-03`).
 - `src/app/api/v1/listings/route.ts`, `src/server/services/services.listing.ts`: Restricted property listing creation strictly to NID-verified landlords (`OQ-05`).
 - `src/server/migrations/migrations.014_mutual_agreement_confirmation.sql`, `src/server/types/types.agreement.ts`, `src/server/db/repositories/repositories.agreement.ts`, `src/server/services/services.agreement.ts`, `src/app/api/v1/agreements/[id]/confirm/route.ts`: Enforced mutual landlord + tenant confirmation tracking (`landlord_confirmed_at`, `tenant_confirmed_at`) before advancing agreements from `draft` -> `pending_confirmation` -> `confirmed` and allowing ECDSA signatures (`OQ-06`).

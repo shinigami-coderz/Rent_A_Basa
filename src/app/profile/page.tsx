@@ -343,6 +343,8 @@ export default function ProfilePage() {
       <SettlementDialog
         isOpen={isSettlementOpen}
         agreementId={agreementId}
+        userRole={profile.role}
+        onSettled={() => setRetryTick((t) => t + 1)}
         onClose={() => setIsSettlementOpen(false)}
       />
 
