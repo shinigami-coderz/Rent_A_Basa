@@ -63,8 +63,20 @@ export function AgreementSummaryCard({
           <h3 className="font-serif text-[22px] font-semibold text-[#f6f3ec]">
             Summary
           </h3>
-          <span className="text-[12px] font-semibold bg-[#f1e4c8] text-[#7a4e00] px-3 py-1 rounded-full">
-            {isLocked ? 'Locked' : 'Draft'}
+          <span
+            className={`text-[12px] font-semibold px-3 py-1 rounded-full ${
+              isLocked
+                ? 'bg-[#dcebe4] text-[#0b5a49]'
+                : agreement.landlordSigned || tenantSigned
+                  ? 'bg-[#e6f0ff] text-[#1d4ed8]'
+                  : 'bg-[#f1e4c8] text-[#7a4e00]'
+            }`}
+          >
+            {isLocked
+              ? 'Locked'
+              : agreement.landlordSigned || tenantSigned
+                ? 'Signed'
+                : 'Draft'}
           </span>
         </div>
 
@@ -186,13 +198,13 @@ export function AgreementSummaryCard({
           </div>
         </div>
 
-        {/* MetaMask Wallet Connection (Sepolia Testnet) */}
+        {/* Signing Wallet Connection (Profile Default or MetaMask) */}
         {!isLocked && !currentUserSigned && onConnectWallet && (
           <div className="mb-4 rounded-2xl bg-[#f6f3ec] border border-[#e8e3d6] p-3.5 text-xs">
             <div className="flex items-center justify-between gap-2 mb-2">
               <span className="font-semibold text-[#14231f] flex items-center gap-1.5">
                 <Wallet className="w-3.5 h-3.5 text-[#0e6b57]" />
-                MetaMask (Sepolia)
+                Signing Wallet
               </span>
               {walletAddress && (
                 <span className="font-mono text-[11px] bg-[#dcebe4] text-[#0b5a49] px-2 py-0.5 rounded-full">
@@ -209,9 +221,12 @@ export function AgreementSummaryCard({
               {isConnectingWallet
                 ? 'Connecting MetaMask...'
                 : walletAddress
-                  ? 'Switch MetaMask Wallet'
-                  : 'Connect MetaMask to Sign'}
+                  ? 'Switch to / Change MetaMask'
+                  : 'Connect MetaMask'}
             </button>
+            <p className="text-[11px] text-[#52625c] mt-1.5">
+              No MetaMask? Your unique profile wallet signs automatically.
+            </p>
           </div>
         )}
 
