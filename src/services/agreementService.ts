@@ -5,6 +5,7 @@ import { apiRequest } from '@/lib/apiClient';
 import { authService } from '@/services/authService';
 import {
   connectMetaMaskWallet,
+  isMetaMaskInstalled,
   signAgreementWithMetaMask,
 } from '@/lib/web3';
 
@@ -375,6 +376,13 @@ class AgreementService {
     const items: AgreementHubItem[] = serverAgreements.map((a) => {
       const isLocked =
         a.status === 'locked' || a.status === 'active' || a.status === 'completed';
+      const landlordSigned = Boolean(a.landlord_signed_at) || isLocked;
+      const tenantSigned = Boolean(a.tenant_signed_at) || isLocked;
+      const resolvedStatus = isLocked
+        ? a.status || 'locked'
+        : landlordSigned || tenantSigned
+          ? 'awaiting_counterparty_signature'
+          : a.status || 'draft';
       return {
         key: `agr-${a.id}`,
         hrefId: a.id,
@@ -386,11 +394,11 @@ class AgreementService {
           'Rental Agreement',
         area: a.property_area || '',
         monthlyRent: Number(a.terms_json?.monthlyRentBdt || 0),
-        status: a.status || 'draft',
+        status: resolvedStatus,
         landlordName: a.landlord_name || a.terms_json?.landlordName,
         tenantName: a.tenant_name || a.terms_json?.tenantName,
-        landlordSigned: Boolean(a.landlord_signed_at) || isLocked,
-        tenantSigned: Boolean(a.tenant_signed_at) || isLocked,
+        landlordSigned,
+        tenantSigned,
         isLocked,
       };
     });
@@ -478,13 +486,23 @@ class AgreementService {
       resolved = hydrateFromServerAgreement(resolved, matchedServerAgreement);
     }
 
-    // 3. Apply saved local draft only if not locked on server
-    if (!resolved.isLocked && typeof window !== 'undefined') {
+    // 3. Apply saved local draft ONLY if neither party has signed and it is not locked;
+    //    otherwise purge any leftover local draft so a signed agreement never stays in draft.
+    const isSignedOrLocked =
+      resolved.isLocked || resolved.landlordSigned || resolved.tenantSigned;
+    if (typeof window !== 'undefined') {
       try {
-        const cached = localStorage.getItem(this.getStorageKey(cacheKey));
-        if (cached) {
-          const parsed = JSON.parse(cached) as RentalAgreementState;
-          resolved = { ...resolved, ...parsed, agreementId: resolved.agreementId };
+        if (isSignedOrLocked) {
+          localStorage.removeItem(this.getStorageKey(cacheKey));
+          if (resolved.agreementId) {
+            localStorage.removeItem(this.getStorageKey(resolved.agreementId));
+          }
+        } else {
+          const cached = localStorage.getItem(this.getStorageKey(cacheKey));
+          if (cached) {
+            const parsed = JSON.parse(cached) as RentalAgreementState;
+            resolved = { ...resolved, ...parsed, agreementId: resolved.agreementId };
+          }
         }
       } catch {
         // Ignore storage errors
@@ -501,6 +519,19 @@ class AgreementService {
   ): Promise<{ success: boolean }> {
     const cacheKey = propertyId || 'default';
     const current = (await this.getAgreement(propertyId)) ?? { ...initialAgreementState };
+    if (current.isLocked || current.landlordSigned || current.tenantSigned) {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(this.getStorageKey(cacheKey));
+          if (current.agreementId) {
+            localStorage.removeItem(this.getStorageKey(current.agreementId));
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      throw new Error('Signed or locked agreements cannot be saved as a draft.');
+    }
     const updated: RentalAgreementState = {
       ...current,
       ...data,
@@ -688,10 +719,15 @@ class AgreementService {
     }
 
     if (targetAgreementId) {
+      // 1. Check whether user has MetaMask active/installed; otherwise sign with profile default wallet
+      const currentUser = await authService.getCurrentUser();
+      const useMetaMask =
+        isMetaMaskInstalled() && currentUser?.wallet_source === 'metamask';
 
-      // 1. Connect MetaMask on Sepolia Testnet and bind wallet address to user profile
-      const { address } = await connectMetaMaskWallet();
-      await authService.updateProfile({ walletAddress: address });
+      if (useMetaMask) {
+        const { address } = await connectMetaMaskWallet();
+        await authService.updateProfile({ walletAddress: address });
+      }
 
       // 2. Fetch authoritative agreement status, agreement_hash & contract_address
       const detailRes = await apiRequest<{
@@ -716,17 +752,23 @@ class AgreementService {
 
         if (confirmRes.agreement?.status !== 'confirmed') {
           throw new Error(
-            'Your confirmation is recorded. Waiting for the other party to confirm the agreement terms before MetaMask signing.'
+            'Your confirmation is recorded. Waiting for the other party to confirm the agreement terms before signing.'
           );
         }
       }
 
-      // 3. Sign canonical digest in MetaMask
-      const { signature } = await signAgreementWithMetaMask({
-        agreementId: targetAgreementId,
-        agreementHash: detailRes.agreement.agreement_hash,
-        contractAddress: detailRes.agreement.contract_address || undefined,
-      });
+      // 3. Sign canonical digest via MetaMask or Profile Default Wallet
+      let signPayload: { signature?: string; useDefaultWallet?: boolean };
+      if (useMetaMask) {
+        const { signature } = await signAgreementWithMetaMask({
+          agreementId: targetAgreementId,
+          agreementHash: detailRes.agreement.agreement_hash,
+          contractAddress: detailRes.agreement.contract_address || undefined,
+        });
+        signPayload = { signature };
+      } else {
+        signPayload = { useDefaultWallet: true };
+      }
 
       // 4. Submit ECDSA signature to backend
       const res = await apiRequest<{
@@ -740,7 +782,7 @@ class AgreementService {
         };
       }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}/sign`, {
         method: 'POST',
-        body: JSON.stringify({ signature }),
+        body: JSON.stringify(signPayload),
       });
 
       const txHash =
@@ -763,8 +805,11 @@ class AgreementService {
       this.agreements.set(propertyId || 'default', updated);
       if (typeof window !== 'undefined') {
         try {
-          if (locked) {
+          if (locked || landlordSigned || tenantSigned) {
             localStorage.removeItem(this.getStorageKey(propertyId || 'default'));
+            if (updated.agreementId) {
+              localStorage.removeItem(this.getStorageKey(updated.agreementId));
+            }
           } else {
             localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
           }
