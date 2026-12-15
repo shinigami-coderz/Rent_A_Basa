@@ -19,8 +19,10 @@ import {
   DbVerificationRequest,
   SafeVerificationRequest,
   NidVerificationStatus,
+  UserWalletLink,
 } from "../../types/types.auth";
-import { decryptField, maskNidNumber } from "../../lib/lib.encryption";
+import { decryptField, encryptField, maskNidNumber } from "../../lib/lib.encryption";
+import { ethers } from "ethers";
 
 /**
  * Parameters required to register a new user account.
@@ -32,6 +34,9 @@ export interface CreateUserParams {
   passwordHash: string;
   role: UserRole;
   walletAddress: string;
+  defaultWalletAddress?: string;
+  defaultWalletPrivateKeyEncrypted?: Buffer | null;
+  walletSource?: "profile_default" | "metamask";
   disclaimerAcceptedAt: Date;
 }
 
@@ -49,6 +54,7 @@ export function toSafeUser(user: DbUser): SafeUser {
   delete sanitized.nid_front_photo_url;
   delete sanitized.nid_back_photo_url;
   delete sanitized.token_version;
+  delete sanitized.default_wallet_private_key_encrypted;
   return sanitized as unknown as SafeUser;
 }
 
@@ -61,12 +67,21 @@ export function toSafeUser(user: DbUser): SafeUser {
 export async function createUser(params: CreateUserParams): Promise<DbUser> {
   const sql = `
     INSERT INTO users (
-      name, email, phone, password_hash, role, wallet_address, disclaimer_accepted_at
+      name, email, phone, password_hash, role, wallet_address,
+      default_wallet_address, default_wallet_private_key_encrypted, wallet_source,
+      disclaimer_accepted_at
     ) VALUES (
-      $1, $2, $3, $4, $5, $6, $7
+      $1, $2, $3, $4, $5, $6,
+      $7, $8, $9,
+      $10
     )
     RETURNING *;
   `;
+
+  const normalizedWallet = params.walletAddress.toLowerCase().trim();
+  const normalizedDefault = (params.defaultWalletAddress || normalizedWallet)
+    .toLowerCase()
+    .trim();
 
   const values = [
     params.name,
@@ -74,7 +89,10 @@ export async function createUser(params: CreateUserParams): Promise<DbUser> {
     params.phone.trim(),
     params.passwordHash,
     params.role,
-    params.walletAddress.toLowerCase().trim(),
+    normalizedWallet,
+    normalizedDefault,
+    params.defaultWalletPrivateKeyEncrypted ?? null,
+    params.walletSource ?? "profile_default",
     params.disclaimerAcceptedAt,
   ];
 
@@ -629,8 +647,38 @@ export async function updateUserProfile(
     values.push(updates.avatarUrl);
   }
   if (updates.walletAddress !== undefined) {
-    fields.push(`wallet_address = $${idx++}`);
-    values.push(updates.walletAddress.toLowerCase().trim());
+    const normalizedNew = updates.walletAddress.toLowerCase().trim();
+    const current = await findUserById(userId);
+    if (current) {
+      const currentWallet = (current.wallet_address || "").toLowerCase().trim();
+      const defaultWallet = (current.default_wallet_address || currentWallet).toLowerCase().trim();
+      const isRestoringDefault = Boolean(defaultWallet && normalizedNew === defaultWallet);
+
+      fields.push(`wallet_address = $${idx++}`);
+      values.push(normalizedNew);
+      fields.push(`wallet_source = $${idx++}`);
+      values.push(isRestoringDefault ? "profile_default" : "metamask");
+
+      if (currentWallet && currentWallet !== normalizedNew) {
+        await query(
+          `
+          INSERT INTO user_wallet_links (
+            user_id, previous_address, new_address, default_wallet_address, link_type
+          ) VALUES ($1, $2, $3, $4, $5);
+          `,
+          [
+            userId,
+            currentWallet,
+            normalizedNew,
+            defaultWallet || currentWallet,
+            isRestoringDefault ? "profile_default_restore" : "metamask_switch",
+          ]
+        );
+      }
+    } else {
+      fields.push(`wallet_address = $${idx++}`);
+      values.push(normalizedNew);
+    }
   }
 
   if (fields.length === 0) {
@@ -646,4 +694,74 @@ export async function updateUserProfile(
 
   const result = await query<DbUser>(sql, values);
   return result.rows[0] || null;
+}
+
+/**
+ * Ensures the user has a profile default EVM wallet with an encrypted signing key.
+ * Lazily provisions one for legacy accounts created before Migration 018.
+ */
+export async function ensureDefaultWalletForUser(userId: string): Promise<{
+  user: DbUser;
+  defaultWalletAddress: string;
+  privateKey: string;
+}> {
+  const user = await findUserById(userId);
+  if (!user) {
+    throw new Error("User account not found");
+  }
+
+  if (user.default_wallet_address && user.default_wallet_private_key_encrypted) {
+    return {
+      user,
+      defaultWalletAddress: user.default_wallet_address.toLowerCase(),
+      privateKey: decryptField(user.default_wallet_private_key_encrypted),
+    };
+  }
+
+  const generated = ethers.Wallet.createRandom();
+  const address = generated.address.toLowerCase();
+  const encryptedKey = encryptField(generated.privateKey);
+
+  const shouldSetActive =
+    !user.wallet_address || user.wallet_source !== "metamask";
+
+  const res = await query<DbUser>(
+    `
+    UPDATE users
+    SET
+      default_wallet_address = $2,
+      default_wallet_private_key_encrypted = $3,
+      wallet_address = CASE WHEN $4 THEN $2 ELSE wallet_address END,
+      wallet_source = CASE WHEN $4 THEN 'profile_default' ELSE wallet_source END,
+      updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+    `,
+    [userId, address, encryptedKey, shouldSetActive]
+  );
+
+  return {
+    user: res.rows[0],
+    defaultWalletAddress: address,
+    privateKey: generated.privateKey,
+  };
+}
+
+/**
+ * Retrieves the wallet switch/link history for a user (newest first).
+ */
+export async function findWalletLinksByUserId(
+  userId: string
+): Promise<UserWalletLink[]> {
+  const res = await query<UserWalletLink>(
+    `
+    SELECT id, user_id, previous_address, new_address, default_wallet_address, link_type, linked_at
+    FROM user_wallet_links
+    WHERE user_id = $1
+    ORDER BY linked_at DESC
+    LIMIT 20;
+    `,
+    [userId]
+  );
+  return res.rows;
 }
