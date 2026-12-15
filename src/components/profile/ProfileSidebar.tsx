@@ -260,12 +260,14 @@ export function ProfileSidebar({
           </div>
         </div>
 
-        {/* MetaMask Wallet */}
+        {/* Signing Wallet (Profile Default or MetaMask) */}
         <div className="py-3.5 border-t border-[#efeadd]">
           <div className="text-[11px] font-semibold tracking-wider uppercase text-[#52625c] mb-1.5 flex items-center justify-between gap-2">
             <span className="flex items-center gap-1.5">
               <Wallet className="w-3.5 h-3.5 text-[#0e6b57]" />
-              MetaMask (Sepolia)
+              {profile.walletSource === "metamask"
+                ? "MetaMask (Sepolia)"
+                : "Profile Wallet"}
             </span>
             {profile.walletAddress && (
               <span className="text-[10px] font-mono text-[#0e6b57] bg-[#dcebe4] px-2 py-0.5 rounded-full">
@@ -273,19 +275,78 @@ export function ProfileSidebar({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            disabled={connectingWallet}
-            onClick={handleConnectWallet}
-            className="w-full py-2 px-3.5 rounded-full border border-[#0e6b57] text-[#0e6b57] hover:bg-[#dcebe4]/60 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
-          >
-            <Wallet className="w-3.5 h-3.5" />
-            {connectingWallet
-              ? "Connecting MetaMask..."
-              : profile.walletAddress
-                ? "Connect / Switch MetaMask"
-                : "Connect MetaMask"}
-          </button>
+
+          {profile.walletSource === "metamask" &&
+            profile.defaultWalletAddress &&
+            profile.defaultWalletAddress.toLowerCase() !==
+              profile.walletAddress?.toLowerCase() && (
+              <div className="text-[11px] text-[#52625c] mb-2">
+                Linked to default:{" "}
+                <span className="font-mono text-[#14231f]">
+                  {formatShortAddress(profile.defaultWalletAddress)}
+                </span>
+              </div>
+            )}
+
+          {profile.walletLinks && profile.walletLinks.length > 0 && (
+            <div className="text-[10px] text-[#52625c] bg-[#f6f3ec] rounded-xl px-2.5 py-1.5 mb-2">
+              Last switch:{" "}
+              <span className="font-mono">
+                {formatShortAddress(profile.walletLinks[0].previous_address)}
+              </span>{" "}
+              →{" "}
+              <span className="font-mono text-[#0e6b57]">
+                {formatShortAddress(profile.walletLinks[0].new_address)}
+              </span>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-1.5">
+            <button
+              type="button"
+              disabled={connectingWallet}
+              onClick={handleConnectWallet}
+              className="w-full py-2 px-3.5 rounded-full border border-[#0e6b57] text-[#0e6b57] hover:bg-[#dcebe4]/60 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+            >
+              <Wallet className="w-3.5 h-3.5" />
+              {connectingWallet
+                ? "Connecting MetaMask..."
+                : profile.walletSource === "metamask"
+                  ? "Switch MetaMask Account"
+                  : "Switch to MetaMask"}
+            </button>
+
+            {profile.walletSource === "metamask" &&
+              profile.defaultWalletAddress && (
+                <button
+                  type="button"
+                  disabled={connectingWallet}
+                  onClick={async () => {
+                    setWalletError(null);
+                    setConnectingWallet(true);
+                    try {
+                      const updated = await authService.updateProfile({
+                        useDefaultWallet: true,
+                      });
+                      if (updated.wallet_address) {
+                        onWalletUpdated?.(updated.wallet_address);
+                      }
+                    } catch (err) {
+                      setWalletError(
+                        err instanceof ApiError || err instanceof Error
+                          ? err.message
+                          : "Failed to restore default profile wallet."
+                      );
+                    } finally {
+                      setConnectingWallet(false);
+                    }
+                  }}
+                  className="w-full py-1.5 px-3 rounded-full text-[11px] font-medium text-[#52625c] hover:text-[#14231f] hover:bg-[#f6f3ec] transition-colors cursor-pointer"
+                >
+                  Use Default Profile Wallet
+                </button>
+              )}
+          </div>
           {walletError && (
             <p className="text-[11px] text-[#9b3a1e] mt-1.5">{walletError}</p>
           )}
