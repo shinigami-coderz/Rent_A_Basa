@@ -1,5 +1,14 @@
 import { apiRequest, ApiError } from "@/lib/apiClient";
 
+export interface WalletLinkRecord {
+  id: string;
+  previous_address: string;
+  new_address: string;
+  default_wallet_address?: string | null;
+  link_type: string;
+  linked_at: string;
+}
+
 export interface AuthUser {
   id: string;
   name: string;
@@ -7,6 +16,9 @@ export interface AuthUser {
   phone: string;
   role: "tenant" | "landlord" | "admin";
   wallet_address?: string;
+  default_wallet_address?: string | null;
+  wallet_source?: "profile_default" | "metamask";
+  walletLinks?: WalletLinkRecord[];
   avatar_url?: string | null;
   nid_verified?: boolean;
   nid_verification_status?: NidVerificationStatus;
@@ -101,8 +113,14 @@ export const authService = {
 
   async getCurrentUser(): Promise<AuthUser | null> {
     try {
-      const res = await apiRequest<{ user: AuthUser }>("/api/v1/auth/me");
-      return res.user;
+      const res = await apiRequest<{
+        user: AuthUser;
+        walletLinks?: WalletLinkRecord[];
+      }>("/api/v1/auth/me");
+      return {
+        ...res.user,
+        walletLinks: res.walletLinks ?? [],
+      };
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         return null;
@@ -116,12 +134,19 @@ export const authService = {
     phone?: string;
     avatarUrl?: string | null;
     walletAddress?: string;
+    useDefaultWallet?: true;
   }): Promise<AuthUser> {
-    const res = await apiRequest<{ user: AuthUser }>("/api/v1/auth/me", {
+    const res = await apiRequest<{
+      user: AuthUser;
+      walletLinks?: WalletLinkRecord[];
+    }>("/api/v1/auth/me", {
       method: "PATCH",
       body: JSON.stringify(payload),
     });
-    return res.user;
+    return {
+      ...res.user,
+      walletLinks: res.walletLinks ?? [],
+    };
   },
 
   async verifyEmailWithCode(email: string, code: string): Promise<void> {

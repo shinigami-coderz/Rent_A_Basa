@@ -25,15 +25,21 @@ import {
   apiValidationError,
 } from "@/server/lib/lib.response";
 
-const signatureSchema = z.object({
-  signature: z
-    .string()
-    .trim()
-    .regex(
-      /^0x[a-fA-F0-9]{130,132}$/,
-      "Signature must be a valid 65-byte ECDSA hex string"
-    ),
-});
+const signatureSchema = z
+  .object({
+    signature: z
+      .string()
+      .trim()
+      .regex(
+        /^0x[a-fA-F0-9]{130,132}$/,
+        "Signature must be a valid 65-byte ECDSA hex string"
+      )
+      .optional(),
+    useDefaultWallet: z.boolean().optional(),
+  })
+  .refine((d) => Boolean(d.signature) || d.useDefaultWallet === true, {
+    message: "Either a MetaMask signature or useDefaultWallet: true is required",
+  });
 
 export async function POST(
   req: NextRequest,
@@ -79,7 +85,9 @@ export async function POST(
     const signedAgreement = await signAgreementOnline(
       authUser.userId,
       id,
-      validation.data.signature,
+      validation.data.useDefaultWallet
+        ? "__USE_DEFAULT_WALLET__"
+        : validation.data.signature!,
       { ipAddress }
     );
 

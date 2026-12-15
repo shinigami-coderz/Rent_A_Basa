@@ -291,6 +291,11 @@ function AgreementContent() {
 
   // Handle Save Draft via Service Layer (persisted per property)
   const handleSaveDraft = async () => {
+    if (isEffectiveLocked || agreement.landlordSigned || tenantSigned) {
+      setSaveStatusMessage('Signed agreements cannot be saved as a draft');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+      return;
+    }
     try {
       const result = await agreementService.saveDraft(propertyId, {
         ...agreement,

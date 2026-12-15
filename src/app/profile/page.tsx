@@ -273,8 +273,9 @@ export default function ProfilePage() {
           }}
           onWalletUpdated={(walletAddress) => {
             setProfile((prev) => (prev ? { ...prev, walletAddress } : prev));
+            setRetryTick((t) => t + 1);
             setActionBanner(
-              `MetaMask wallet connected on Sepolia Testnet (${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}).`
+              `Signing wallet updated (${walletAddress.slice(0, 6)}...${walletAddress.slice(-4)}) and linked to your profile.`
             );
           }}
         />

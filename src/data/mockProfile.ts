@@ -3,6 +3,16 @@ export interface UserProfile {
   initials: string;
   avatarUrl?: string | null;
   walletAddress?: string;
+  defaultWalletAddress?: string | null;
+  walletSource?: "profile_default" | "metamask";
+  walletLinks?: Array<{
+    id: string;
+    previous_address: string;
+    new_address: string;
+    default_wallet_address?: string | null;
+    link_type: string;
+    linked_at: string;
+  }>;
   role: "tenant" | "landlord" | "admin";
   isVerified: boolean;
   phone: string;

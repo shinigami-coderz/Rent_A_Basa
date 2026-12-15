@@ -25,13 +25,21 @@ in `Asia/Dhaka`.
 
 ## [Unreleased]
 
+### Added
+
+- `src/server/migrations/migrations.018_profile_wallet_and_links.sql`, `src/server/types/types.auth.ts`, `src/server/db/repositories/repositories.user.ts`, `src/server/services/services.auth.ts`, `src/app/api/v1/auth/me/route.ts`, `src/app/api/v1/agreements/[id]/sign/route.ts`, `src/server/services/services.agreement.ts`, `src/services/authService.ts`, `src/services/agreementService.ts`, `src/components/profile/ProfileSidebar.tsx`, `src/components/agreement/AgreementSummaryCard.tsx`: Provisioned a unique per-profile default EVM wallet (with AES-256-GCM encrypted key) at signup for automatic signing when MetaMask is unavailable, enabled switching to/from MetaMask, and persisted address-switch links in `user_wallet_links`.
+
 ### Fixed
 
+- `next.config.ts`, `src/server/lib/lib.pdf.ts`: Added `serverExternalPackages: ["pdfkit"]` so Next.js/Vercel serverless builds preserve `pdfkit` built-in `.afm` font data files when generating Agreement and Settlement PDFs, and added null-safe fallbacks on itemized deduction fields.
+- `src/services/agreementService.ts`, `src/components/agreement/AgreementSummaryCard.tsx`, `src/app/agreement/page.tsx`: Automatically removed local `localStorage` draft entries once an agreement is signed or locked, prevented saving signed agreements back as drafts, and updated the summary/hub status badges to show `Signed` / `awaiting counterparty signature` instead of `Draft`.
 - `src/data/mockProfile.ts`, `src/services/profileService.ts`, `src/components/profile/ProfilePaymentHistory.tsx`, `src/components/profile/ReceiptDialog.tsx`, `src/app/profile/page.tsx`: Mapped tenant-submitted `pending_confirmation` payments to `Pending` instead of `Paid` until the landlord clicks `Accept` (`confirmed`), added `Disputed` re-submission support, and added loading/sync state on landlord `Accept` and `Dispute` buttons.
 - `src/lib/web3.ts`: `connectMetaMaskWallet` now requests `wallet_requestPermissions` (`{ eth_accounts: {} }`) before reading `eth_accounts` so switching MetaMask accounts opens the account picker instead of auto-selecting the first cached account.
 
 ### Changed
 
+- `src/components/community/CommunityChatView.tsx`: Removed the `Admin` badge shown next to the landlord's name in community chat messages.
+- `src/components/profile/ProfileCurrentTenancy.tsx`: Changed the "View agreement" button on Profile to link directly to `/agreement` (the agreements list/hub) instead of opening a specific `?propertyId=...` agreement.
 - `src/data/mockProfile.ts`, `src/services/profileService.ts`, `src/components/profile/ProfilePaymentHistory.tsx`, `src/components/profile/RecordPaymentDialog.tsx`, `src/app/profile/page.tsx`: Filtered tenant rent list to crossed/current months plus an Advance Payment selector for future months, and added a landlord "Your Tenants" selector showing only each tenant's paid/recorded months (with Cash and Advance badges).
 - `src/server/db/repositories/repositories.settlement.ts`, `src/server/db/repositories/repositories.community.ts`: Finalizing a mutual deposit settlement now automatically re-opens the rented listing to `active`, removes the moved-out tenant from `community_members`, and stops `syncUserCommunitiesFromAgreementsAndListings` from re-enrolling `completed` agreements.
 - `src/server/services/services.settlement.ts`: Added clean move-out (zero-deduction full deposit refund) support in `generateSettlementStatement` when no deduction proposal exists on a `locked` agreement.
