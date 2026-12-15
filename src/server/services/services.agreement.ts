@@ -28,7 +28,12 @@ import {
   recordSignature,
   updateAgreementChainStatus,
 } from "../db/repositories/repositories.agreement";
-import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
+import {
+  recordAuditLog,
+  findUserById,
+  ensureDefaultWalletForUser,
+  updateUserProfile,
+} from "../db/repositories/repositories.user";
 import { findListingById, updateListingStatus } from "../db/repositories/repositories.listing";
 import { ensureCommunityForListing } from "../db/repositories/repositories.community";
 import { isPlaceholderWalletAddress } from "./services.auth";
@@ -312,7 +317,41 @@ export async function signAgreementOnline(
   }
 
   // Mandatory ECDSA signature verification (fail-closed)
-  const signerUser = await findUserById(userId);
+  // If caller requests default profile wallet (no MetaMask), sign with their custodial key
+  let signerUser = await findUserById(userId);
+  let resolvedSignature = signature.trim();
+
+  const hexAgreementId = existing.id.startsWith("0x")
+    ? existing.id
+    : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
+
+  const manifest = getDeploymentManifest();
+  const boundDigest = getAgreementSigningDigest(
+    manifest.chainId,
+    manifest.contracts.AgreementRecord,
+    hexAgreementId,
+    existing.agreement_hash
+  );
+
+  if (resolvedSignature === "__USE_DEFAULT_WALLET__") {
+    const ensured = await ensureDefaultWalletForUser(userId);
+    if (
+      ensured.user.wallet_address?.toLowerCase() !==
+      ensured.defaultWalletAddress.toLowerCase()
+    ) {
+      signerUser =
+        (await updateUserProfile(userId, {
+          walletAddress: ensured.defaultWalletAddress,
+        })) ?? ensured.user;
+    } else {
+      signerUser = ensured.user;
+    }
+    const defaultSigner = new ethers.Wallet(ensured.privateKey);
+    resolvedSignature = await defaultSigner.signMessage(
+      ethers.getBytes(boundDigest)
+    );
+  }
+
   if (!signerUser?.wallet_address) {
     throw new Error("Signer wallet address is required before cryptographic signing");
   }
@@ -322,26 +361,14 @@ export async function signAgreementOnline(
     );
   }
 
-  if (!/^0x[a-fA-F0-9]{130,132}$/.test(signature.trim())) {
+  if (!/^0x[a-fA-F0-9]{130,132}$/.test(resolvedSignature)) {
     throw new Error("Invalid cryptographic signature format");
   }
 
   try {
-    const hexAgreementId = existing.id.startsWith("0x")
-      ? existing.id
-      : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
-
-    const manifest = getDeploymentManifest();
-    const boundDigest = getAgreementSigningDigest(
-      manifest.chainId,
-      manifest.contracts.AgreementRecord,
-      hexAgreementId,
-      existing.agreement_hash
-    );
-
     const recovered = ethers.recoverAddress(
       ethers.hashMessage(ethers.getBytes(boundDigest)),
-      signature.trim()
+      resolvedSignature
     );
 
     if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
@@ -359,7 +386,7 @@ export async function signAgreementOnline(
     throw new Error("Invalid cryptographic signature: failed ECDSA verification");
   }
 
-  const updated = await recordSignature(agreementId, role, signature);
+  const updated = await recordSignature(agreementId, role, resolvedSignature);
   if (!updated) {
     throw new Error("Failed to record agreement signature");
   }
@@ -382,9 +409,9 @@ export async function signAgreementOnline(
       const landlordUser = await findUserById(existing.landlord_id);
       const tenantUser = await findUserById(existing.tenant_id);
       const landlordSig =
-        role === "landlord" ? signature.trim() : existing.landlord_signature || "";
+        role === "landlord" ? resolvedSignature : existing.landlord_signature || "";
       const tenantSig =
-        role === "tenant" ? signature.trim() : existing.tenant_signature || "";
+        role === "tenant" ? resolvedSignature : existing.tenant_signature || "";
 
       if (
         landlordUser?.wallet_address &&

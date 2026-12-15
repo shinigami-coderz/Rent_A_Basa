@@ -314,14 +314,14 @@ export async function generateSettlementPdf(
             .fontSize(9)
             .font("Helvetica-Bold")
             .fillColor("#1E293B")
-            .text(`${i + 1}. [${item.area_name.toUpperCase()}] ${item.title} — BDT ${Number(item.amount_bdt).toLocaleString("en-BD", { minimumFractionDigits: 2 })}`);
+            .text(`${i + 1}. [${(item.area_name || "GENERAL").toUpperCase()}] ${item.title} — BDT ${Number(item.amount_bdt || 0).toLocaleString("en-BD", { minimumFractionDigits: 2 })}`);
 
           doc
             .fontSize(8.5)
             .font("Helvetica")
             .fillColor("#475569")
-            .text(`Description: ${item.description}`)
-            .text(`Evidence Attached: ${item.evidence_urls.length} photo(s) | Status: ${item.status.toUpperCase()}`);
+            .text(`Description: ${item.description || "—"}`)
+            .text(`Evidence Attached: ${item.evidence_urls?.length ?? 0} photo(s) | Status: ${(item.status || "proposed").toUpperCase()}`);
           doc.moveDown(0.3);
         }
       } else {

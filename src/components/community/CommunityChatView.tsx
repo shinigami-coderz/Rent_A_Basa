@@ -121,12 +121,6 @@ export function CommunityChatView({
                       {msg.senderName}
                     </strong>
 
-                    {isAdmin && (
-                      <span className="text-[11px] font-semibold bg-[#f1e4c8] text-[#7a4e00] px-2 py-0.5 rounded-full">
-                        Admin
-                      </span>
-                    )}
-
                     {isLandlord && (
                       <span className="text-[11px] font-semibold bg-[#dcebe4] text-[#0b5a49] px-2 py-0.5 rounded-full">
                         Landlord

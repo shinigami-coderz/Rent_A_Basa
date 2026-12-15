@@ -17,6 +17,8 @@ import {
   findUserById,
   toSafeUser,
   updateUserProfile,
+  ensureDefaultWalletForUser,
+  findWalletLinksByUserId,
 } from "@/server/db/repositories/repositories.user";
 import { recordAuditLog } from "@/server/db/repositories/repositories.audit";
 import { trustedMediaUrl } from "@/server/validators/validators.common";
@@ -34,18 +36,17 @@ export async function GET(req: NextRequest) {
       return apiUnauthorized("Authentication required or session revoked");
     }
 
-    // Retrieve fresh user record from database
-    const user = await findUserById(authUser.userId);
-    if (!user) {
-      return apiUnauthorized("Authentication failed: User account no longer exists");
-    }
+    // Ensure legacy accounts also have a profile default wallet, then return profile + wallet links
+    const { user: ensuredUser } = await ensureDefaultWalletForUser(authUser.userId);
+    const walletLinks = await findWalletLinksByUserId(authUser.userId);
 
     return NextResponse.json(
       {
         success: true,
         message: "Authenticated user profile retrieved successfully",
         data: {
-          user: toSafeUser(user),
+          user: toSafeUser(ensuredUser),
+          walletLinks,
         },
       },
       { status: 200 }
@@ -85,6 +86,7 @@ const updateProfileSchema = z.object({
     .trim()
     .regex(/^0x[a-fA-F0-9]{40}$/, "Invalid Ethereum wallet address")
     .optional(),
+  useDefaultWallet: z.literal(true).optional(),
 });
 
 export async function PATCH(req: NextRequest) {
@@ -104,18 +106,32 @@ export async function PATCH(req: NextRequest) {
       return apiValidationError(validation.error, "Invalid profile update payload", 422);
     }
 
-    const updated = await updateUserProfile(authUser.userId, validation.data);
+    let nextWalletAddress = validation.data.walletAddress;
+    if (validation.data.useDefaultWallet) {
+      const ensured = await ensureDefaultWalletForUser(authUser.userId);
+      nextWalletAddress = ensured.defaultWalletAddress;
+    }
+
+    const updated = await updateUserProfile(authUser.userId, {
+      name: validation.data.name,
+      phone: validation.data.phone,
+      avatarUrl: validation.data.avatarUrl,
+      walletAddress: nextWalletAddress,
+    });
     if (!updated) {
       return apiUnauthorized("User account no longer exists");
     }
 
+    const walletLinks = await findWalletLinksByUserId(authUser.userId);
+
     await recordAuditLog({
       userId: authUser.userId,
-      action: "PROFILE_UPDATED",
+      action: nextWalletAddress ? "WALLET_SWITCHED" : "PROFILE_UPDATED",
       entityType: "user",
       entityId: authUser.userId,
       payload: {
         updatedFields: Object.keys(validation.data),
+        ...(nextWalletAddress ? { activeWalletAddress: updated.wallet_address, walletSource: updated.wallet_source } : {}),
       },
     });
 
@@ -125,6 +141,7 @@ export async function PATCH(req: NextRequest) {
         message: "Profile updated successfully",
         data: {
           user: toSafeUser(updated),
+          walletLinks,
         },
       },
       { status: 200 }

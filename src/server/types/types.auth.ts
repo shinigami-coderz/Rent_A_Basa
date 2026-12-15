@@ -48,6 +48,15 @@ export interface DbUser {
   /** Pseudonymous EVM public wallet address for cryptographic signatures */
   wallet_address: string;
 
+  /** Unique default EVM wallet address created per profile at registration */
+  default_wallet_address?: string | null;
+
+  /** AES-256-GCM encrypted private key for custodial fallback signing when MetaMask is unavailable */
+  default_wallet_private_key_encrypted?: Buffer | null;
+
+  /** Active wallet source ('profile_default' or 'metamask') */
+  wallet_source?: "profile_default" | "metamask";
+
   /** Optional ImageKit HTTPS URL for user's profile avatar */
   avatar_url?: string | null;
 
@@ -107,9 +116,22 @@ export interface DbUser {
  * Safe user profile returned to client-side consumers and API responses.
  * Strictly omits the password_hash and internal verification security tokens.
  */
+export interface UserWalletLink {
+  id: string;
+  user_id: string;
+  previous_address: string;
+  new_address: string;
+  default_wallet_address: string | null;
+  link_type: "metamask_switch" | "profile_default_restore" | string;
+  linked_at: Date;
+}
+
 export type SafeUser = Omit<
   DbUser,
-  "password_hash" | "email_verification_token" | "password_reset_token"
+  | "password_hash"
+  | "email_verification_token"
+  | "password_reset_token"
+  | "default_wallet_private_key_encrypted"
 >;
 
 /**
