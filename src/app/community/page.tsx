@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, ArrowRight, Megaphone } from "lucide-react";
@@ -131,6 +131,10 @@ export default function CommunityPage() {
       isMounted = false;
     };
   }, [activeChannelId, currentUser?.id, retryTick]);
+
+  const handleCloseBroadcast = useCallback(() => {
+    setIsBroadcastOpen(false);
+  }, []);
 
   const activeChannel: CommunityChannelItem = channels.find(
     (c) => c.id === activeChannelId
@@ -372,7 +376,7 @@ export default function CommunityPage() {
               <BroadcastNoticeDialog
                 isOpen={isBroadcastOpen}
                 communityCount={communities.length}
-                onClose={() => setIsBroadcastOpen(false)}
+                onClose={handleCloseBroadcast}
                 onPublished={(count) => {
                   setSuccessBanner(
                     `Broadcast notice published to ${count} ${count === 1 ? "community" : "communities"}.`

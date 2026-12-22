@@ -291,6 +291,15 @@ function serializeCustomConditions(
     );
   }
   return custom.map((c) => {
+    // Preserve legacy plain-string rules without duplicating title as description
+    if (
+      c.description === c.title &&
+      c.stage === 'during_tenancy' &&
+      c.required &&
+      c.title.length <= 200
+    ) {
+      return c.title;
+    }
     const packed = JSON.stringify({
       t: c.title,
       d: c.description,

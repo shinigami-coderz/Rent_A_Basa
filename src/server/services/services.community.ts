@@ -325,10 +325,19 @@ export async function broadcastNoticeToAllCommunities(
           AND n.posted_by = $2
           AND n.title = $3
           AND n.body = $4
+          AND n.category = $5
+          AND n.pinned = $6
           AND n.created_at >= NOW() - INTERVAL '10 minutes'
         LIMIT 1;
         `,
-        [community.id, userId, broadcastTitle, validated.body]
+        [
+          community.id,
+          userId,
+          broadcastTitle,
+          validated.body,
+          validated.category,
+          Boolean(validated.pinned ?? true),
+        ]
       );
       if (existingRes.rows.length > 0) {
         inserted.push(existingRes.rows[0]);

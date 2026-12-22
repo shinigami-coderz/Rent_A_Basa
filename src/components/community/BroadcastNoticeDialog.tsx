@@ -25,12 +25,14 @@ export function BroadcastNoticeDialog({
     "urgent"
   );
   const [isBroadcasting, setIsBroadcasting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleInputRef = useRef<HTMLInputElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
+    setSubmitError(null);
     previousFocusRef.current = document.activeElement as HTMLElement | null;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -76,6 +78,7 @@ export function BroadcastNoticeDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !body.trim() || isBroadcasting) return;
+    setSubmitError(null);
     setIsBroadcasting(true);
     try {
       const res = await communityService.broadcastNotice({
@@ -90,9 +93,10 @@ export function BroadcastNoticeDialog({
       onPublished(res.count);
       onClose();
     } catch (err) {
-      onError(
-        err instanceof Error ? err.message : "Failed to broadcast notice."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to broadcast notice.";
+      setSubmitError(msg);
+      onError(msg);
     } finally {
       setIsBroadcasting(false);
     }
@@ -140,6 +144,14 @@ export function BroadcastNoticeDialog({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {submitError && (
+            <div
+              role="alert"
+              className="rounded-xl bg-[#fbe3da] text-[#9b3a1e] px-3.5 py-2.5 text-xs font-medium"
+            >
+              {submitError}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-[#52625c] mb-1.5">
               Category

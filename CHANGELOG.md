@@ -36,6 +36,7 @@ in `Asia/Dhaka`.
 
 ### Fixed
 
+- `src/app/community/page.tsx`, `src/components/community/BroadcastNoticeDialog.tsx`, `src/server/services/services.community.ts`, `src/services/agreementService.ts`: Stabilized `BroadcastNoticeDialog`'s `onClose` callback with `useCallback`, rendered broadcast errors inline inside the dialog while preserving drafts, matched `category` and `pinned` in the broadcast reuse query, and preserved legacy plain-string `customRules` during `serializeCustomConditions()`.
 - `src/server/db/repositories/repositories.listing.ts`: Excluded unsigned agreements containing `confirmed` `condition_logs` from `DELETE` in `deleteUnsignedListing()` so the immutable-evidence trigger is preserved and `agreements.property_id` safely falls back to `NULL` on listing removal.
 - `src/server/db/repositories/repositories.community.ts`, `src/server/migrations/migrations.019_dedupe_building_communities.sql`: Grouped apartments under the same landlord, building name, and area into one shared community in `ensureCommunityForListing()` and merged existing duplicate community rows.
 - `src/services/agreementService.ts`, `src/app/agreement/page.tsx`: Fixed custom conditions added in "Conditions to follow" not persisting to PostgreSQL because `saveDraft`/`finalizeAndLock` sent `specialConditions` instead of `agreementTermsSchema`'s `customRules` field (`rentIncrement` also aligned), added `hydrateCustomConditions()` to restore saved custom rules on load, and auto-saved drafts when a condition is added.
