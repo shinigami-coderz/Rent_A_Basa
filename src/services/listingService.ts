@@ -281,6 +281,12 @@ class ListingService {
     );
     return mapServerListingToFrontend(res.listing);
   }
+
+  async deleteListing(id: string): Promise<void> {
+    await apiRequest(`/api/v1/listings/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+  }
 }
 
 export const listingService = new ListingService();
