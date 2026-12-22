@@ -284,20 +284,35 @@ function serializeCustomConditions(
     'Identity verified',
     'Notice before moving out',
   ]);
-  return conditions
-    .filter((c) => !defaultTitles.has(c.title))
-    .slice(0, 20)
-    .map((c) => {
-      const packed = JSON.stringify({
-        t: c.title,
-        d: c.description,
-        s: c.stage,
-        r: c.required,
-      });
-      return packed.length <= 200
-        ? packed
-        : `${c.title}${c.description ? `: ${c.description}` : ''}`.slice(0, 200);
+  const custom = conditions.filter((c) => !defaultTitles.has(c.title));
+  if (custom.length > 20) {
+    throw new Error(
+      `At most 20 custom conditions are supported per agreement (currently ${custom.length}).`
+    );
+  }
+  return custom.map((c) => {
+    // Preserve legacy plain-string rules without duplicating title as description
+    if (
+      c.description === c.title &&
+      c.stage === 'during_tenancy' &&
+      c.required &&
+      c.title.length <= 200
+    ) {
+      return c.title;
+    }
+    const packed = JSON.stringify({
+      t: c.title,
+      d: c.description,
+      s: c.stage,
+      r: c.required,
     });
+    if (packed.length > 200) {
+      throw new Error(
+        `Condition "${c.title}" exceeds the 200-character storage limit (${packed.length}/200). Please shorten the title or description.`
+      );
+    }
+    return packed;
+  });
 }
 
 function hydrateCustomConditions(
@@ -320,7 +335,10 @@ function hydrateCustomConditions(
           s?: 'before_move_in' | 'during_tenancy';
           r?: boolean;
         };
-        if (parsed.t && !existingTitles.has(parsed.t)) {
+        if (parsed.t) {
+          if (existingTitles.has(parsed.t)) {
+            return;
+          }
           existingTitles.add(parsed.t);
           extra.push({
             id: `custom-${idx}-${parsed.t.slice(0, 12)}`,
@@ -334,7 +352,7 @@ function hydrateCustomConditions(
           return;
         }
       } catch {
-        // Fall through to plain string
+        // Fall through to plain string only for non-JSON values
       }
     }
     if (!existingTitles.has(trimmed)) {

@@ -166,9 +166,9 @@ export function ConditionsCard({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.2 }}
-              className="relative w-full max-w-md bg-white rounded-[28px] border border-[#e8e3d6] p-6 sm:p-7 shadow-xl z-10 text-left"
+              className="relative w-full max-w-md max-h-[90vh] flex flex-col bg-white rounded-[28px] border border-[#e8e3d6] p-6 sm:p-7 shadow-xl z-10 text-left"
             >
-              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#efeadd] mb-4">
+              <div className="flex items-start justify-between gap-3 pb-4 border-b border-[#efeadd] mb-4 shrink-0">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#fbe3da] text-[#9b3a1e] flex items-center justify-center shrink-0">
                     <AlertTriangle className="w-5 h-5" />
@@ -184,6 +184,7 @@ export function ConditionsCard({
                 </div>
                 <button
                   type="button"
+                  aria-label="Close delete confirmation"
                   onClick={() => setPendingDeleteCondition(null)}
                   className="p-1.5 rounded-full text-[#52625c] hover:bg-[#efeadd] cursor-pointer"
                 >
@@ -191,18 +192,18 @@ export function ConditionsCard({
                 </button>
               </div>
 
-              <div className="rounded-2xl bg-[#f6f3ec] border border-[#efeadd] p-3.5 mb-5">
+              <div className="rounded-2xl bg-[#f6f3ec] border border-[#efeadd] p-3.5 mb-5 overflow-y-auto flex-1 min-h-0">
                 <div className="text-sm font-semibold text-[#14231f]">
                   {pendingDeleteCondition.title}
                 </div>
                 {pendingDeleteCondition.description && (
-                  <div className="text-xs text-[#52625c] mt-1">
+                  <div className="text-xs text-[#52625c] mt-1 whitespace-pre-wrap break-words">
                     {pendingDeleteCondition.description}
                   </div>
                 )}
               </div>
 
-              <div className="flex justify-end gap-2.5">
+              <div className="flex justify-end gap-2.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => setPendingDeleteCondition(null)}

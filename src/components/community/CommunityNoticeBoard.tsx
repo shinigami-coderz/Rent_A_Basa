@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
@@ -9,12 +9,14 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Megaphone,
 } from "lucide-react";
 import { CommunityNotice } from "@/data/mockCommunity";
 
 interface CommunityNoticeBoardProps {
   notices: CommunityNotice[];
   canPostNotice?: boolean;
+  onOpenBroadcast?: () => void;
   onAddNotice: (
     notice: Omit<CommunityNotice, "id" | "createdAt">
   ) => Promise<boolean> | void;
@@ -22,16 +24,17 @@ interface CommunityNoticeBoardProps {
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
-function isWithinLast24Hours(notice: CommunityNotice): boolean {
+function isWithinLast24Hours(notice: CommunityNotice, nowMs: number): boolean {
   if (!notice.createdAt) return true;
   const parsed = new Date(notice.createdAt).getTime();
   if (Number.isNaN(parsed)) return true;
-  return Date.now() - parsed <= TWENTY_FOUR_HOURS_MS;
+  return nowMs - parsed <= TWENTY_FOUR_HOURS_MS;
 }
 
 export function CommunityNoticeBoard({
   notices,
   canPostNotice = false,
+  onOpenBroadcast,
   onAddNotice,
 }: CommunityNoticeBoardProps) {
   const [title, setTitle] = useState("");
@@ -43,9 +46,20 @@ export function CommunityNoticeBoard({
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [activeTab, setActiveTab] = useState<"recent" | "older">("recent");
   const [showOlderExpanded, setShowOlderExpanded] = useState(false);
+  const [isFormExpanded, setIsFormExpanded] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const recentNotices = notices.filter(isWithinLast24Hours);
-  const olderNotices = notices.filter((n) => !isWithinLast24Hours(n));
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 60_000);
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  const recentNotices = notices.filter((n) => isWithinLast24Hours(n, nowMs));
+  const olderNotices = notices.filter((n) => !isWithinLast24Hours(n, nowMs));
 
   const displayedNotices =
     activeTab === "older"
@@ -84,6 +98,18 @@ export function CommunityNoticeBoard({
 
   return (
     <aside className="w-full lg:w-[330px] shrink-0 flex flex-col gap-5">
+      {/* Admin Broadcast Trigger (top of right-side Notice Board column) */}
+      {onOpenBroadcast && (
+        <button
+          type="button"
+          onClick={onOpenBroadcast}
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-[#e0a030] hover:bg-[#eca939] text-[#14231f] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+        >
+          <Megaphone className="w-4 h-4" />
+          Broadcast to All Communities
+        </button>
+      )}
+
       {/* Notice Board Header */}
       <div className="flex items-center justify-between px-1">
         <div className="flex items-center gap-2.5 font-serif text-xl sm:text-2xl font-semibold text-[#14231f]">
@@ -95,66 +121,92 @@ export function CommunityNoticeBoard({
         </span>
       </div>
 
-      {/* Post a Notice Form Card (Admin only — positioned at the top of the column) */}
+      {/* Post a Notice Form Card (Admin only — collapsed initially, expands on click) */}
       {canPostNotice && (
-        <div className="bg-[#14231f] text-[#f6f3ec] rounded-[24px] p-6 flex flex-col gap-4 shadow-sm text-left">
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif text-lg font-semibold text-[#f6f3ec]">
-              Post a notice
-            </h3>
-            <span className="text-[11px] font-semibold bg-[#e0a030] text-[#14231f] px-2.5 py-0.5 rounded-full">
-              Admin only
-            </span>
-          </div>
-
-          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Notice Title"
-              className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#2a3f38] bg-[#1a2d28] text-[#f6f3ec] placeholder-[#b9c7c1]/60 focus:outline-none focus:border-[#9cc2b3] transition-colors"
-            />
-
-            <textarea
-              required
-              rows={3}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Write official notice details for residents..."
-              className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#2a3f38] bg-[#1a2d28] text-[#f6f3ec] placeholder-[#b9c7c1]/60 focus:outline-none focus:border-[#9cc2b3] resize-none transition-colors"
-            />
-
-            {/* Category Chips */}
-            <div className="flex items-center gap-2 pt-1">
-              {(["general", "urgent", "event"] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategory(cat)}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize transition-all cursor-pointer ${
-                    category === cat
-                      ? "bg-[#0e6b57] text-white shadow-xs"
-                      : "border border-[#2a3f38] text-[#b9c7c1] hover:text-white"
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+        <div className="bg-[#14231f] text-[#f6f3ec] rounded-[24px] p-5 sm:p-6 flex flex-col gap-4 shadow-sm text-left">
+          <button
+            type="button"
+            aria-expanded={isFormExpanded}
+            onClick={() => setIsFormExpanded((prev) => !prev)}
+            className="w-full flex items-center justify-between gap-2 text-left cursor-pointer"
+          >
+            <div className="flex items-center gap-2">
+              <PlusCircle className="w-4 h-4 text-[#e0a030] shrink-0" />
+              <h3 className="font-serif text-lg font-semibold text-[#f6f3ec]">
+                Post a notice
+              </h3>
             </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-semibold bg-[#e0a030] text-[#14231f] px-2.5 py-0.5 rounded-full">
+                Admin only
+              </span>
+              {isFormExpanded ? (
+                <ChevronUp className="w-4 h-4 text-[#b9c7c1]" />
+              ) : (
+                <ChevronDown className="w-4 h-4 text-[#b9c7c1]" />
+              )}
+            </div>
+          </button>
 
-            <motion.button
-              type="submit"
-              disabled={isPublishing}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="mt-2 w-full py-3 rounded-full bg-white text-[#14231f] hover:bg-[#f6f3ec] font-semibold text-sm transition-all shadow-sm cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
-            >
-              <PlusCircle className="w-4 h-4 text-[#0e6b57]" />
-              {isPublishing ? "Posting..." : "Post notice"}
-            </motion.button>
-          </form>
+          <AnimatePresence initial={false}>
+            {isFormExpanded && (
+              <motion.form
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: "auto" }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2 }}
+                onSubmit={handleSubmit}
+                className="flex flex-col gap-3 overflow-hidden"
+              >
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Notice Title"
+                  className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#2a3f38] bg-[#1a2d28] text-[#f6f3ec] placeholder-[#b9c7c1]/60 focus:outline-none focus:border-[#9cc2b3] transition-colors"
+                />
+
+                <textarea
+                  required
+                  rows={3}
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  placeholder="Write official notice details for residents..."
+                  className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#2a3f38] bg-[#1a2d28] text-[#f6f3ec] placeholder-[#b9c7c1]/60 focus:outline-none focus:border-[#9cc2b3] resize-none transition-colors"
+                />
+
+                {/* Category Chips */}
+                <div className="flex items-center gap-2 pt-1">
+                  {(["general", "urgent", "event"] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategory(cat)}
+                      className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize transition-all cursor-pointer ${
+                        category === cat
+                          ? "bg-[#0e6b57] text-white shadow-xs"
+                          : "border border-[#2a3f38] text-[#b9c7c1] hover:text-white"
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+
+                <motion.button
+                  type="submit"
+                  disabled={isPublishing}
+                  whileHover={{ scale: 1.02 }}
+                  whileTap={{ scale: 0.98 }}
+                  className="mt-2 w-full py-3 rounded-full bg-white text-[#14231f] hover:bg-[#f6f3ec] font-semibold text-sm transition-all shadow-sm cursor-pointer disabled:opacity-60 inline-flex items-center justify-center gap-1.5"
+                >
+                  <PlusCircle className="w-4 h-4 text-[#0e6b57]" />
+                  {isPublishing ? "Posting..." : "Post notice"}
+                </motion.button>
+              </motion.form>
+            )}
+          </AnimatePresence>
 
           <AnimatePresence>
             {showSuccessToast && (

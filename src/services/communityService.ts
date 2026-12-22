@@ -144,7 +144,14 @@ export const communityService = {
       communities: UserCommunitySummary[];
     }>("/api/v1/communities?mine=true");
 
-    const communities = listRes.communities || [];
+    const rawCommunities = listRes.communities || [];
+    const seenCommunityNames = new Set<string>();
+    const communities = rawCommunities.filter((c) => {
+      const key = c.name.trim().toLowerCase();
+      if (seenCommunityNames.has(key)) return false;
+      seenCommunityNames.add(key);
+      return true;
+    });
     const active =
       (selectedCommunityId
         ? communities.find((c) => c.id === selectedCommunityId)

@@ -216,12 +216,11 @@ export async function ensureCommunityForListing(params: {
          OR (
            admin_id = $2
            AND LOWER(TRIM(name)) = LOWER(TRIM($3))
-           AND LOWER(TRIM(area)) = LOWER(TRIM($4))
          )
       ORDER BY CASE WHEN listing_id = $1 THEN 0 ELSE 1 END, created_at ASC
       LIMIT 1;
       `,
-      [params.listingId, params.landlordId, params.name, params.area]
+      [params.listingId, params.landlordId, params.name]
     );
 
     let community = existingRes.rows[0];
@@ -285,11 +284,20 @@ export async function listCommunities(
   area?: string
 ): Promise<DbCommunity[]> {
   if (area) {
-    const sql = `SELECT * FROM communities WHERE area ILIKE $1 ORDER BY name ASC;`;
+    const sql = `
+      SELECT DISTINCT ON (LOWER(TRIM(name))) *
+      FROM communities
+      WHERE area ILIKE $1
+      ORDER BY LOWER(TRIM(name)) ASC, created_at ASC;
+    `;
     const result = await query<DbCommunity>(sql, [`%${area}%`]);
     return result.rows;
   }
-  const sql = `SELECT * FROM communities ORDER BY name ASC;`;
+  const sql = `
+    SELECT DISTINCT ON (LOWER(TRIM(name))) *
+    FROM communities
+    ORDER BY LOWER(TRIM(name)) ASC, created_at ASC;
+  `;
   const result = await query<DbCommunity>(sql);
   return result.rows;
 }

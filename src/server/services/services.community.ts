@@ -9,6 +9,7 @@
  * Follows naming convention: foldername.filename.extension
  */
 
+import { withTransaction } from "../db/db.client";
 import {
   createCommunity,
   findCommunityById,
@@ -306,32 +307,82 @@ export async function broadcastNoticeToAllCommunities(
     return { count: 0, notices: [] };
   }
 
-  const broadcastTitle = validated.title.startsWith("[Broadcast]")
-    ? validated.title
-    : `[Broadcast] ${validated.title}`;
+  const broadcastTitle = validated.title.trim().slice(0, 255);
 
-  const createdNotices: CommunityNoticeWithAuthor[] = [];
-  for (const community of allCommunities) {
-    const notice = await createNotice(community.id, userId, {
-      category: validated.category,
-      title: broadcastTitle,
-      body: validated.body,
-      pinned: validated.pinned ?? true,
-    });
-    createdNotices.push(notice);
-  }
+  const createdNotices = await withTransaction(async (client) => {
+    const inserted: CommunityNoticeWithAuthor[] = [];
+    for (const community of allCommunities) {
+      // Idempotency guard: reuse existing identical broadcast notice created recently
+      const existingRes = await client.query<CommunityNoticeWithAuthor>(
+        `
+        SELECT n.*, u.name AS posted_by_name, u.role AS posted_by_role
+        FROM community_notices n
+        JOIN users u ON u.id = n.posted_by
+        WHERE n.community_id = $1
+          AND n.posted_by = $2
+          AND n.title = $3
+          AND n.body = $4
+          AND n.category = $5
+          AND n.pinned = $6
+          AND n.created_at >= NOW() - INTERVAL '10 minutes'
+        LIMIT 1;
+        `,
+        [
+          community.id,
+          userId,
+          broadcastTitle,
+          validated.body,
+          validated.category,
+          Boolean(validated.pinned ?? true),
+        ]
+      );
+      if (existingRes.rows.length > 0) {
+        inserted.push(existingRes.rows[0]);
+        continue;
+      }
 
-  await recordAuditLog({
-    userId,
-    action: "COMMUNITY_BROADCAST_PUBLISHED",
-    entityType: "community_notice",
-    entityId: createdNotices[0]?.id || userId,
-    payload: {
-      communityCount: createdNotices.length,
-      category: validated.category,
-      title: broadcastTitle,
-    },
-    ipAddress: auditContext?.ipAddress,
+      const insertRes = await client.query<CommunityNoticeWithAuthor>(
+        `
+        WITH ins AS (
+          INSERT INTO community_notices (
+            community_id, posted_by, category, title, body, pinned
+          ) VALUES ($1, $2, $3, $4, $5, $6)
+          RETURNING *
+        )
+        SELECT ins.*, u.name AS posted_by_name, u.role AS posted_by_role
+        FROM ins
+        JOIN users u ON u.id = ins.posted_by;
+        `,
+        [
+          community.id,
+          userId,
+          validated.category,
+          broadcastTitle,
+          validated.body,
+          validated.pinned ?? true,
+        ]
+      );
+      inserted.push(insertRes.rows[0]);
+    }
+
+    await client.query(
+      `
+      INSERT INTO audit_logs (user_id, action, entity_type, entity_id, payload, ip_address)
+      VALUES ($1, 'COMMUNITY_BROADCAST_PUBLISHED', 'community_notice', $2, $3::jsonb, $4);
+      `,
+      [
+        userId,
+        inserted[0]?.id || userId,
+        JSON.stringify({
+          communityCount: inserted.length,
+          category: validated.category,
+          title: broadcastTitle,
+        }),
+        auditContext?.ipAddress || null,
+      ]
+    );
+
+    return inserted;
   });
 
   return { count: createdNotices.length, notices: createdNotices };

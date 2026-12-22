@@ -31,6 +31,16 @@ BEGIN
     SET community_id = rec.keep_id
     WHERE community_id = rec.dup_id;
 
+    INSERT INTO community_channels (community_id, name, key, description)
+    SELECT rec.keep_id, dc.name, dc.key, dc.description
+    FROM community_channels dc
+    WHERE dc.community_id = rec.dup_id
+      AND NOT EXISTS (
+        SELECT 1 FROM community_channels kc
+        WHERE kc.community_id = rec.keep_id
+          AND kc.key = dc.key
+      );
+
     UPDATE community_messages m
     SET channel_id = kc.id
     FROM community_channels dc
