@@ -31,6 +31,7 @@ in `Asia/Dhaka`.
 
 ### Fixed
 
+- `src/services/agreementService.ts`, `src/components/agreement/AgreementSummaryCard.tsx`: Removed the stale `localStorage`-only signing fallback in `finalizeAndLock` that falsely marked agreements as `isLocked: true` and `tenantSigned: true` when a landlord clicked Sign before any tenant initiated a persisted agreement, and ignored any `localStorage`-cached lock/signature flags on load.
 - `next.config.ts`, `src/server/lib/lib.pdf.ts`: Added `serverExternalPackages: ["pdfkit"]` so Next.js/Vercel serverless builds preserve `pdfkit` built-in `.afm` font data files when generating Agreement and Settlement PDFs, and added null-safe fallbacks on itemized deduction fields.
 - `src/services/agreementService.ts`, `src/components/agreement/AgreementSummaryCard.tsx`, `src/app/agreement/page.tsx`: Automatically removed local `localStorage` draft entries once an agreement is signed or locked, prevented saving signed agreements back as drafts, and updated the summary/hub status badges to show `Signed` / `awaiting counterparty signature` instead of `Draft`.
 - `src/data/mockProfile.ts`, `src/services/profileService.ts`, `src/components/profile/ProfilePaymentHistory.tsx`, `src/components/profile/ReceiptDialog.tsx`, `src/app/profile/page.tsx`: Mapped tenant-submitted `pending_confirmation` payments to `Pending` instead of `Paid` until the landlord clicks `Accept` (`confirmed`), added `Disputed` re-submission support, and added loading/sync state on landlord `Accept` and `Dispute` buttons.

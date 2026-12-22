@@ -501,7 +501,15 @@ class AgreementService {
           const cached = localStorage.getItem(this.getStorageKey(cacheKey));
           if (cached) {
             const parsed = JSON.parse(cached) as RentalAgreementState;
-            resolved = { ...resolved, ...parsed, agreementId: resolved.agreementId };
+            resolved = {
+              ...resolved,
+              ...parsed,
+              agreementId: resolved.agreementId,
+              // Never trust localStorage for lock/signature flags; server is authoritative
+              isLocked: resolved.isLocked,
+              landlordSigned: resolved.landlordSigned,
+              tenantSigned: resolved.tenantSigned,
+            };
           }
         }
       } catch {
@@ -827,44 +835,17 @@ class AgreementService {
       };
     }
 
-    // Fallback when agreement is not yet persisted as a DB UUID: still require MetaMask signature
-    const { address } = await connectMetaMaskWallet();
-    await authService.updateProfile({ walletAddress: address });
-    const { ethers } = await import('ethers');
-    const draftDigest = ethers.keccak256(
-      ethers.toUtf8Bytes(
-        JSON.stringify({
-          propertyAddress: data.propertyAddress,
-          monthlyRent: data.monthlyRent,
-          securityDeposit: data.securityDeposit,
-          startDate: data.startDate,
-          durationMonths: data.durationMonths,
-        })
-      )
-    );
-    const { signature } = await signAgreementWithMetaMask({
-      agreementId: propertyId || 'draft',
-      agreementHash: draftDigest,
-    });
-
-    const updated: RentalAgreementState = {
-      ...data,
-      isLocked: true,
-      tenantSigned: true,
-      blockchainTxHash: signature.slice(0, 66),
-    };
-
-    this.agreements.set(propertyId || 'default', updated);
-
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
+    // No persisted DB agreement exists yet (e.g. landlord opened agreement before any tenant initiated)
+    const activeUser = await authService.getCurrentUser();
+    if (activeUser?.role === 'landlord') {
+      throw new Error(
+        'No tenant has initiated an agreement for this property yet. Save your draft terms now; signing will unlock once a tenant starts the agreement from the listing.'
+      );
     }
 
-    return { success: true, txHash: signature.slice(0, 66), isLocked: true };
+    throw new Error(
+      'Unable to locate or create a persisted agreement for this property. Please open the agreement from a valid property listing.'
+    );
   }
 
   async verifyAgreement(agreementId: string): Promise<{
