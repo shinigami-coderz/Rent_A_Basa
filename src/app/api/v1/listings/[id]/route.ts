@@ -10,12 +10,19 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { authenticateRequest } from "@/server/lib/lib.auth";
+import { extractClientIp } from "@/server/lib/lib.rate-limiter";
 import { isValidUuid } from "@/server/validators/validators.common";
-import { getListingDetails } from "@/server/services/services.listing";
+import {
+  getListingDetails,
+  removeUnsignedListing,
+} from "@/server/services/services.listing";
 import {
   apiBadRequest,
+  apiError,
+  apiForbidden,
   apiNotFound,
   apiInternalError,
+  apiUnauthorized,
 } from "@/server/lib/lib.response";
 
 export async function GET(
@@ -70,5 +77,50 @@ export async function GET(
       error,
       "Failed to retrieve listing details"
     );
+  }
+}
+
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const authUser = await authenticateRequest(req);
+    if (!authUser) {
+      return apiUnauthorized("Authentication required to remove a listing");
+    }
+
+    const { id } = await params;
+    if (!id || !isValidUuid(id)) {
+      return apiBadRequest("Valid Listing UUID is required");
+    }
+
+    const ipAddress = extractClientIp(req).slice(0, 45);
+    await removeUnsignedListing(authUser.userId, authUser.role, id, {
+      ipAddress,
+    });
+
+    return NextResponse.json(
+      {
+        success: true,
+        message: "Listing removed successfully",
+      },
+      { status: 200 }
+    );
+  } catch (error: any) {
+    if (error.message?.includes("Unauthorized")) {
+      return apiForbidden(error.message);
+    }
+
+    if (error.message?.includes("not found")) {
+      return apiNotFound(error.message);
+    }
+
+    if (error.message?.includes("Cannot remove listing")) {
+      return apiError(error.message, 409, "CONFLICT");
+    }
+
+    console.error("[DELETE /api/v1/listings/[id]] Error:", error);
+    return apiInternalError(error, "Failed to remove listing");
   }
 }
