@@ -36,6 +36,8 @@ in `Asia/Dhaka`.
 
 ### Fixed
 
+- `src/server/services/services.community.ts`: Removed the automatic `[Broadcast]` prefix from broadcast notice titles.
+- `src/server/db/repositories/repositories.community.ts`, `src/services/communityService.ts`, `src/components/community/CommunityNoticeBoard.tsx`, `src/app/community/page.tsx`: Deduplicated same-named communities across `ensureCommunityForListing()`, `listCommunities()`, and `loadCommunityOverview()` so a building name appears only once, and moved the admin "Broadcast to All Communities" button to the top of the right-side Notice Board column.
 - `src/app/community/page.tsx`, `src/components/community/BroadcastNoticeDialog.tsx`, `src/server/services/services.community.ts`, `src/services/agreementService.ts`: Stabilized `BroadcastNoticeDialog`'s `onClose` callback with `useCallback`, rendered broadcast errors inline inside the dialog while preserving drafts, matched `category` and `pinned` in the broadcast reuse query, and preserved legacy plain-string `customRules` during `serializeCustomConditions()`.
 - `src/server/db/repositories/repositories.listing.ts`: Excluded unsigned agreements containing `confirmed` `condition_logs` from `DELETE` in `deleteUnsignedListing()` so the immutable-evidence trigger is preserved and `agreements.property_id` safely falls back to `NULL` on listing removal.
 - `src/server/db/repositories/repositories.community.ts`, `src/server/migrations/migrations.019_dedupe_building_communities.sql`: Grouped apartments under the same landlord, building name, and area into one shared community in `ensureCommunityForListing()` and merged existing duplicate community rows.
@@ -50,7 +52,7 @@ in `Asia/Dhaka`.
 
 ### Changed
 
-- `src/server/services/services.community.ts`, `src/app/community/page.tsx`, `src/components/community/CommunityNoticeBoard.tsx`: Restricted Notice Board posting strictly to platform admins (updated `handleAddNotice` role check as well; landlords can no longer post on the Notice Board), moved the Notice Board post form to the top of the column, and added `Recent 24h` / `Older` tabs with a "Show more" collapse toggle for notices older than 24 hours.
+- `src/server/services/services.community.ts`, `src/app/community/page.tsx`, `src/components/community/CommunityNoticeBoard.tsx`: Restricted Notice Board posting strictly to platform admins (updated `handleAddNotice` role check as well; landlords can no longer post on the Notice Board), moved the Notice Board post form to the top of the column (collapsed initially and expandable on click), and added `Recent 24h` / `Older` tabs with a "Show more" collapse toggle for notices older than 24 hours.
 - `src/server/db/repositories/repositories.agreement.ts`, `src/services/agreementService.ts`, `src/app/agreement/page.tsx`, `src/components/profile/ProfileCurrentTenancy.tsx`: Marked move-out settled agreements with a `✓ Move-Out Settled` badge on both Profile and Agreement Hub, and kept unsigned draft agreements visible until the property is signed/rented by any party.
 - `src/components/profile/ProfileCurrentTenancy.tsx`, `src/app/profile/page.tsx`: Passed `agreementId` to `ProfileCurrentTenancy` so clicking "View agreement" opens the specific agreement selected in the upper tenant/tenancy view (`/agreement?propertyId=<agreementId>`).
 - `src/components/community/CommunityChatView.tsx`: Removed the `Admin` badge shown next to the landlord's name in community chat messages.

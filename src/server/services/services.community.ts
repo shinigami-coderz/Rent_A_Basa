@@ -307,10 +307,7 @@ export async function broadcastNoticeToAllCommunities(
     return { count: 0, notices: [] };
   }
 
-  const rawTitle = validated.title.startsWith("[Broadcast]")
-    ? validated.title
-    : `[Broadcast] ${validated.title}`;
-  const broadcastTitle = rawTitle.slice(0, 255);
+  const broadcastTitle = validated.title.trim().slice(0, 255);
 
   const createdNotices = await withTransaction(async (client) => {
     const inserted: CommunityNoticeWithAuthor[] = [];

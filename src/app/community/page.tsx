@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, ArrowRight, Megaphone } from "lucide-react";
+import { Building2, ArrowRight } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import {
@@ -280,40 +280,24 @@ export default function CommunityPage() {
             />
 
             {(communities.length > 1 || currentUser.role === "admin") && (
-              <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5 flex items-center justify-between gap-3 flex-wrap">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#52625c] mr-1">
-                    {currentUser.role === "admin" ? "All Communities:" : "Apartment:"}
-                  </span>
-                  {communities.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      onClick={() => setSelectedCommunityId(c.id)}
-                      className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                        c.id === communityId
-                          ? "bg-[#14231f] text-[#f6f3ec]"
-                          : "bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]"
-                      }`}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
-
-                {currentUser.role === "admin" && (
+              <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5 flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[#52625c] mr-1">
+                  {currentUser.role === "admin" ? "All Communities:" : "Apartment:"}
+                </span>
+                {communities.map((c) => (
                   <button
+                    key={c.id}
                     type="button"
-                    onClick={() => {
-                      setErrorBanner(null);
-                      setIsBroadcastOpen(true);
-                    }}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#e0a030] hover:bg-[#eca939] text-[#14231f] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    onClick={() => setSelectedCommunityId(c.id)}
+                    className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                      c.id === communityId
+                        ? "bg-[#14231f] text-[#f6f3ec]"
+                        : "bg-white border border-[#e8e3d6] text-[#14231f] hover:bg-[#efeadd]"
+                    }`}
                   >
-                    <Megaphone className="w-3.5 h-3.5" />
-                    Broadcast to All Communities
+                    {c.name}
                   </button>
-                )}
+                ))}
               </div>
             )}
 
@@ -368,6 +352,14 @@ export default function CommunityPage() {
               <CommunityNoticeBoard
                 notices={notices}
                 canPostNotice={currentUser.role === "admin"}
+                onOpenBroadcast={
+                  currentUser.role === "admin"
+                    ? () => {
+                        setErrorBanner(null);
+                        setIsBroadcastOpen(true);
+                      }
+                    : undefined
+                }
                 onAddNotice={handleAddNotice}
               />
             </div>
