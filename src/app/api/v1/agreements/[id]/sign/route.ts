@@ -105,7 +105,11 @@ export async function POST(
       return apiForbidden(error.message);
     }
 
-    if (error.message?.includes("already locked") || error.message?.includes("already been recorded")) {
+    if (
+      error.message?.includes("already locked") ||
+      error.message?.includes("already been recorded") ||
+      error.message?.includes("already have an active or signed rental agreement")
+    ) {
       return apiError(error.message, 409, "CONFLICT");
     }
 
