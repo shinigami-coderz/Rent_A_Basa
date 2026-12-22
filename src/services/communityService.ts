@@ -25,6 +25,9 @@ interface ServerMessageRow {
   channel_id: string;
   user_id?: string;
   sender_id?: string;
+  author_name?: string;
+  author_role?: string;
+  unit_label?: string | null;
   sender_name?: string;
   user_name?: string;
   body?: string;
@@ -49,21 +52,42 @@ export function mapServerNotice(n: ServerNoticeRow): CommunityNotice {
   };
 }
 
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase() || "U";
+}
+
 export function mapServerMessage(
   m: ServerMessageRow,
   currentUserId?: string
 ): ChatMessage {
   const senderId = m.user_id ?? m.sender_id ?? "";
-  const senderName = m.user_name ?? m.sender_name ?? "Resident";
+  const senderName = m.author_name ?? m.user_name ?? m.sender_name ?? "Member";
+  const role: ChatMessage["senderRole"] =
+    m.author_role === "landlord"
+      ? "landlord"
+      : m.author_role === "admin"
+        ? "admin"
+        : "tenant";
+
   return {
     id: m.id,
     channelId: m.channel_id,
     senderId,
     senderName,
-    senderInitials: senderName.slice(0, 2).toUpperCase(),
-    senderFlat: "Resident",
-    senderRole: "tenant",
-    avatarBg: "bg-[#0e6b57]",
+    senderInitials: getInitials(senderName),
+    senderFlat:
+      m.unit_label || (role === "landlord" ? "Landlord" : role === "admin" ? "Admin" : "Tenant"),
+    senderRole: role,
+    avatarBg:
+      role === "landlord"
+        ? "bg-[#dcebe4]"
+        : role === "admin"
+          ? "bg-[#f1e4c8]"
+          : "bg-[#c9d9d1]",
     content: m.body ?? m.content ?? "",
     timestamp: new Date(m.created_at).toLocaleTimeString([], {
       hour: "2-digit",
@@ -82,6 +106,13 @@ export interface UserCommunitySummary {
   member_count?: number;
 }
 
+export interface CommunityMemberAvatar {
+  userId: string;
+  name: string;
+  initials: string;
+  role: string;
+}
+
 export const communityService = {
   async loadCommunityOverview(selectedCommunityId?: string): Promise<{
     user: AuthUser | null;
@@ -90,6 +121,7 @@ export const communityService = {
     buildingName: string;
     location: string;
     neighborCount: number;
+    members: CommunityMemberAvatar[];
     channels: CommunityChannelItem[];
     notices: CommunityNotice[];
   }> {
@@ -102,6 +134,7 @@ export const communityService = {
         buildingName: "No Community Joined",
         location: "Dhaka, Bangladesh",
         neighborCount: 0,
+        members: [],
         channels: [],
         notices: [],
       };
@@ -125,6 +158,7 @@ export const communityService = {
         buildingName: "No Community Joined",
         location: "Dhaka, Bangladesh",
         neighborCount: 0,
+        members: [],
         channels: [],
         notices: [],
       };
@@ -142,6 +176,12 @@ export const communityService = {
           name: string;
           description?: string;
         }>;
+        members?: Array<{
+          user_id: string;
+          name: string;
+          role: string;
+        }>;
+        memberCount?: number;
       }>(`/api/v1/communities/${encodeURIComponent(active.id)}`),
       apiRequest<{ notices: ServerNoticeRow[] }>(
         `/api/v1/communities/${encodeURIComponent(active.id)}/notices`
@@ -153,6 +193,13 @@ export const communityService = {
       }),
     ]);
 
+    const members: CommunityMemberAvatar[] = (detail.members || []).map((m) => ({
+      userId: m.user_id,
+      name: m.name,
+      initials: getInitials(m.name),
+      role: m.role,
+    }));
+
     return {
       user,
       communities,
@@ -161,8 +208,9 @@ export const communityService = {
       location:
         detail.community?.area || active.area || active.address || "Dhaka, Bangladesh",
       neighborCount: Number(
-        detail.community?.member_count ?? active.member_count ?? 1
+        detail.memberCount ?? detail.community?.member_count ?? active.member_count ?? members.length ?? 1
       ),
+      members,
       channels: (detail.channels || []).map((c) => ({
         id: c.id,
         name: c.name,
@@ -231,5 +279,26 @@ export const communityService = {
       }
     );
     return mapServerNotice(res.notice);
+  },
+
+  async broadcastNotice(noticeData: {
+    title: string;
+    content: string;
+    category: "general" | "urgent" | "event";
+    isPinned?: boolean;
+  }): Promise<{ count: number }> {
+    const res = await apiRequest<{ count: number }>(
+      "/api/v1/communities/broadcast",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          title: noticeData.title,
+          body: noticeData.content,
+          category: noticeData.category,
+          pinned: Boolean(noticeData.isPinned ?? true),
+        }),
+      }
+    );
+    return { count: Number(res.count || 0) };
   },
 };

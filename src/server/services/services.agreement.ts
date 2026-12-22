@@ -23,13 +23,19 @@ import {
   createAgreement,
   findAgreementById,
   findAgreementsForUser,
+  findActiveOrSignedTenancyForTenant,
   updateAgreementTerms,
   recordConfirmation,
   recordSignature,
   updateAgreementChainStatus,
 } from "../db/repositories/repositories.agreement";
-import { recordAuditLog, findUserById } from "../db/repositories/repositories.user";
-import { findListingById } from "../db/repositories/repositories.listing";
+import {
+  recordAuditLog,
+  findUserById,
+  ensureDefaultWalletForUser,
+  updateUserProfile,
+} from "../db/repositories/repositories.user";
+import { findListingById, updateListingStatus } from "../db/repositories/repositories.listing";
 import { ensureCommunityForListing } from "../db/repositories/repositories.community";
 import { isPlaceholderWalletAddress } from "./services.auth";
 import { hashAgreementTerms } from "../lib/lib.hasher";
@@ -73,11 +79,24 @@ export async function initiateAgreementDraft(
     throw new Error("Unauthorized: Initiator must be either the landlord or tenant");
   }
 
+  // Enforce single active/signed tenancy per tenant until move-out settlement is completed
+  const existingTenancy = await findActiveOrSignedTenancyForTenant(validated.tenantId);
+  if (existingTenancy) {
+    throw new Error(
+      "You already have an active or signed rental agreement on another property. Complete move-out settlement on your current tenancy before renting another home."
+    );
+  }
+
   if (validated.propertyId) {
     const listing = await findListingById(validated.propertyId);
     if (!listing || listing.author_id !== validated.landlordId) {
       throw new Error(
         "Unauthorized: Specified property listing does not exist or does not belong to the designated landlord"
+      );
+    }
+    if (listing.status !== "active") {
+      throw new Error(
+        `This property is not available for rent (current status: ${listing.status}).`
       );
     }
   }
@@ -301,13 +320,53 @@ export async function signAgreementOnline(
     if (existing.tenant_signed_at) {
       throw new Error("Tenant signature has already been recorded for this agreement");
     }
+    const existingTenancy = await findActiveOrSignedTenancyForTenant(userId, agreementId);
+    if (existingTenancy) {
+      throw new Error(
+        "You already have an active or signed rental agreement on another property. Complete move-out settlement on your current tenancy before signing a new agreement."
+      );
+    }
     role = "tenant";
   } else {
     throw new Error("Unauthorized: Signer is not a recognized party to this contract");
   }
 
   // Mandatory ECDSA signature verification (fail-closed)
-  const signerUser = await findUserById(userId);
+  // If caller requests default profile wallet (no MetaMask), sign with their custodial key
+  let signerUser = await findUserById(userId);
+  let resolvedSignature = signature.trim();
+
+  const hexAgreementId = existing.id.startsWith("0x")
+    ? existing.id
+    : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
+
+  const manifest = getDeploymentManifest();
+  const boundDigest = getAgreementSigningDigest(
+    manifest.chainId,
+    manifest.contracts.AgreementRecord,
+    hexAgreementId,
+    existing.agreement_hash
+  );
+
+  if (resolvedSignature === "__USE_DEFAULT_WALLET__") {
+    const ensured = await ensureDefaultWalletForUser(userId);
+    if (
+      ensured.user.wallet_address?.toLowerCase() !==
+      ensured.defaultWalletAddress.toLowerCase()
+    ) {
+      signerUser =
+        (await updateUserProfile(userId, {
+          walletAddress: ensured.defaultWalletAddress,
+        })) ?? ensured.user;
+    } else {
+      signerUser = ensured.user;
+    }
+    const defaultSigner = new ethers.Wallet(ensured.privateKey);
+    resolvedSignature = await defaultSigner.signMessage(
+      ethers.getBytes(boundDigest)
+    );
+  }
+
   if (!signerUser?.wallet_address) {
     throw new Error("Signer wallet address is required before cryptographic signing");
   }
@@ -317,26 +376,14 @@ export async function signAgreementOnline(
     );
   }
 
-  if (!/^0x[a-fA-F0-9]{130,132}$/.test(signature.trim())) {
+  if (!/^0x[a-fA-F0-9]{130,132}$/.test(resolvedSignature)) {
     throw new Error("Invalid cryptographic signature format");
   }
 
   try {
-    const hexAgreementId = existing.id.startsWith("0x")
-      ? existing.id
-      : ethers.keccak256(ethers.toUtf8Bytes(existing.id));
-
-    const manifest = getDeploymentManifest();
-    const boundDigest = getAgreementSigningDigest(
-      manifest.chainId,
-      manifest.contracts.AgreementRecord,
-      hexAgreementId,
-      existing.agreement_hash
-    );
-
     const recovered = ethers.recoverAddress(
       ethers.hashMessage(ethers.getBytes(boundDigest)),
-      signature.trim()
+      resolvedSignature
     );
 
     if (recovered.toLowerCase() !== signerUser.wallet_address.toLowerCase()) {
@@ -354,7 +401,7 @@ export async function signAgreementOnline(
     throw new Error("Invalid cryptographic signature: failed ECDSA verification");
   }
 
-  const updated = await recordSignature(agreementId, role, signature);
+  const updated = await recordSignature(agreementId, role, resolvedSignature);
   if (!updated) {
     throw new Error("Failed to record agreement signature");
   }
@@ -377,11 +424,17 @@ export async function signAgreementOnline(
       const landlordUser = await findUserById(existing.landlord_id);
       const tenantUser = await findUserById(existing.tenant_id);
       const landlordSig =
-        role === "landlord" ? signature.trim() : existing.landlord_signature || "";
+        role === "landlord" ? resolvedSignature : existing.landlord_signature || "";
       const tenantSig =
-        role === "tenant" ? signature.trim() : existing.tenant_signature || "";
+        role === "tenant" ? resolvedSignature : existing.tenant_signature || "";
 
-      if (landlordUser?.wallet_address && tenantUser?.wallet_address && landlordSig && tenantSig) {
+      if (
+        landlordUser?.wallet_address &&
+        tenantUser?.wallet_address &&
+        landlordUser.wallet_address.toLowerCase() !== tenantUser.wallet_address.toLowerCase() &&
+        landlordSig &&
+        tenantSig
+      ) {
         const startTs = Math.floor(new Date(existing.start_date).getTime() / 1000);
         const endTs = Math.floor(new Date(existing.end_date).getTime() / 1000);
         const templateIdx =
@@ -436,6 +489,7 @@ export async function signAgreementOnline(
   }
 
   if (isNowLocked && existing.property_id) {
+    await updateListingStatus(existing.property_id, existing.landlord_id, "rented");
     const listing = await findListingById(existing.property_id);
     await ensureCommunityForListing({
       listingId: existing.property_id,

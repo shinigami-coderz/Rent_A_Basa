@@ -10,6 +10,7 @@ export interface Listing {
   sqft: number;
   rent: number;
   propertyType: PropertyType;
+  status?: 'draft' | 'active' | 'rented' | 'paused' | 'archived';
   verified: boolean;
   saved?: boolean;
   availableFrom?: string;

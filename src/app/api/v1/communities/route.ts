@@ -40,9 +40,10 @@ export async function GET(req: NextRequest) {
     const area = searchParams.get("area") || undefined;
     const mineOnly = searchParams.get("mine") === "true";
 
-    const communities = mineOnly
-      ? await getUserCommunities(authUser.userId)
-      : await discoverCommunities(area);
+    const communities =
+      mineOnly && authUser.role !== "admin"
+        ? await getUserCommunities(authUser.userId)
+        : await discoverCommunities(area);
 
     return NextResponse.json(
       {

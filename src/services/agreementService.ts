@@ -5,6 +5,7 @@ import { apiRequest } from '@/lib/apiClient';
 import { authService } from '@/services/authService';
 import {
   connectMetaMaskWallet,
+  isMetaMaskInstalled,
   signAgreementWithMetaMask,
 } from '@/lib/web3';
 
@@ -227,6 +228,18 @@ interface ServerAgreementRow {
   id: string;
   property_id?: string | null;
   listing_id?: string;
+  landlord_id?: string;
+  landlord_name?: string;
+  landlord_email?: string;
+  landlord_phone?: string;
+  tenant_id?: string;
+  tenant_name?: string;
+  tenant_email?: string;
+  tenant_phone?: string;
+  property_title?: string;
+  property_area?: string;
+  listing_status?: string | null;
+  property_signed_by_another?: boolean;
   status?: string;
   chain_status?: string;
   chain_tx_hash?: string | null;
@@ -258,7 +271,85 @@ interface ServerAgreementRow {
     tenantName?: string;
     tenantPhone?: string;
     tenantEmail?: string;
+    customRules?: string[];
   };
+}
+
+function serializeCustomConditions(
+  conditions: RentalAgreementState['conditions']
+): string[] {
+  const defaultTitles = new Set([
+    'Deposit received',
+    'Move-in condition log signed',
+    'Identity verified',
+    'Notice before moving out',
+  ]);
+  return conditions
+    .filter((c) => !defaultTitles.has(c.title))
+    .slice(0, 20)
+    .map((c) => {
+      const packed = JSON.stringify({
+        t: c.title,
+        d: c.description,
+        s: c.stage,
+        r: c.required,
+      });
+      return packed.length <= 200
+        ? packed
+        : `${c.title}${c.description ? `: ${c.description}` : ''}`.slice(0, 200);
+    });
+}
+
+function hydrateCustomConditions(
+  baseConditions: RentalAgreementState['conditions'],
+  customRules?: string[]
+): RentalAgreementState['conditions'] {
+  if (!Array.isArray(customRules) || customRules.length === 0) {
+    return baseConditions;
+  }
+  const existingTitles = new Set(baseConditions.map((c) => c.title));
+  const extra: RentalAgreementState['conditions'] = [];
+  customRules.forEach((raw, idx) => {
+    const trimmed = (raw || '').trim();
+    if (!trimmed) return;
+    if (trimmed.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(trimmed) as {
+          t?: string;
+          d?: string;
+          s?: 'before_move_in' | 'during_tenancy';
+          r?: boolean;
+        };
+        if (parsed.t && !existingTitles.has(parsed.t)) {
+          existingTitles.add(parsed.t);
+          extra.push({
+            id: `custom-${idx}-${parsed.t.slice(0, 12)}`,
+            title: parsed.t,
+            description: parsed.d || parsed.t,
+            stage:
+              parsed.s === 'before_move_in' ? 'before_move_in' : 'during_tenancy',
+            required: parsed.r ?? true,
+            accepted: true,
+          });
+          return;
+        }
+      } catch {
+        // Fall through to plain string
+      }
+    }
+    if (!existingTitles.has(trimmed)) {
+      existingTitles.add(trimmed);
+      extra.push({
+        id: `custom-${idx}-${trimmed.slice(0, 12)}`,
+        title: trimmed,
+        description: trimmed,
+        stage: 'during_tenancy',
+        required: true,
+        accepted: true,
+      });
+    }
+  });
+  return [...baseConditions, ...extra];
 }
 
 function hydrateFromServerAgreement(
@@ -266,17 +357,25 @@ function hydrateFromServerAgreement(
   matched: ServerAgreementRow
 ): RentalAgreementState {
   const t = matched.terms_json || {};
-  const isLocked = matched.status === 'locked' || matched.status === 'active';
+  const isLocked =
+    matched.status === 'locked' ||
+    matched.status === 'active' ||
+    matched.status === 'completed';
   return {
     ...base,
     agreementId: matched.id,
-    landlordName: t.landlordName || base.landlordName,
-    landlordPhone: t.landlordPhone || base.landlordPhone,
-    landlordEmail: t.landlordEmail || base.landlordEmail,
-    tenantName: t.tenantName || base.tenantName,
-    tenantPhone: t.tenantPhone || base.tenantPhone,
-    tenantEmail: t.tenantEmail || base.tenantEmail,
-    propertyAddress: t.propertyAddress || base.propertyAddress,
+    landlordId: matched.landlord_id || base.landlordId,
+    landlordName: matched.landlord_name || t.landlordName || base.landlordName,
+    landlordPhone: matched.landlord_phone || t.landlordPhone || base.landlordPhone,
+    landlordEmail: matched.landlord_email || t.landlordEmail || base.landlordEmail,
+    tenantName: matched.tenant_name || t.tenantName || base.tenantName,
+    tenantPhone: matched.tenant_phone || t.tenantPhone || base.tenantPhone,
+    tenantEmail: matched.tenant_email || t.tenantEmail || base.tenantEmail,
+    propertyAddress:
+      t.propertyAddress ||
+      (matched.property_title
+        ? `${matched.property_title}${matched.property_area ? `, ${matched.property_area}` : ''}`
+        : base.propertyAddress),
     floorUnit: t.floorUnit || base.floorUnit,
     propertyType: t.propertyType || base.propertyType,
     bedrooms: t.bedrooms ? String(t.bedrooms) : base.bedrooms,
@@ -294,7 +393,9 @@ function hydrateFromServerAgreement(
     repeatEveryMonths: t.repeatEveryMonths ?? base.repeatEveryMonths,
     firstIncreaseDate: t.firstIncreaseDate || base.firstIncreaseDate,
     rentCap: t.rentCap ?? base.rentCap,
+    conditions: hydrateCustomConditions(base.conditions, t.customRules),
     isLocked,
+    isAcknowledged: isLocked || base.isAcknowledged,
     landlordSigned: Boolean(matched.landlord_signed_at) || isLocked,
     tenantSigned: Boolean(matched.tenant_signed_at) || isLocked,
     blockchainTxHash:
@@ -309,24 +410,186 @@ class AgreementService {
     return `rent_a_basa_agreement_${propertyId || 'default'}`;
   }
 
+  async getActiveTenantTenancy(): Promise<{
+    agreementId: string;
+    propertyId?: string | null;
+  } | null> {
+    try {
+      const res = await apiRequest<{ agreements: ServerAgreementRow[] }>(
+        '/api/v1/agreements'
+      );
+      const active = (res.agreements || []).find(
+        (a) =>
+          a.status === 'locked' ||
+          a.status === 'active' ||
+          (Boolean(a.tenant_signed_at) &&
+            a.status !== 'completed' &&
+            a.status !== 'terminated')
+      );
+      if (!active) return null;
+      return {
+        agreementId: active.id,
+        propertyId: active.property_id || active.listing_id || null,
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  async listUserAgreementsAndProperties(user: {
+    id: string;
+    role: 'tenant' | 'landlord' | 'admin';
+  }): Promise<
+    Array<{
+      key: string;
+      hrefId: string;
+      agreementId?: string;
+      listingId?: string;
+      title: string;
+      area: string;
+      monthlyRent: number;
+      status: string;
+      landlordName?: string;
+      tenantName?: string;
+      landlordSigned: boolean;
+      tenantSigned: boolean;
+      isLocked: boolean;
+    }>
+  > {
+    let serverAgreements: ServerAgreementRow[] = [];
+    try {
+      const res = await apiRequest<{ agreements: ServerAgreementRow[] }>('/api/v1/agreements');
+      serverAgreements = res.agreements || [];
+    } catch {
+      serverAgreements = [];
+    }
+
+    type AgreementHubItem = {
+      key: string;
+      hrefId: string;
+      agreementId?: string;
+      listingId?: string;
+      title: string;
+      area: string;
+      monthlyRent: number;
+      status: string;
+      landlordName?: string;
+      tenantName?: string;
+      landlordSigned: boolean;
+      tenantSigned: boolean;
+      isLocked: boolean;
+    };
+
+    const visibleServerAgreements = serverAgreements.filter((a) => {
+      const isSignedOrLocked =
+        a.status === 'locked' ||
+        a.status === 'active' ||
+        a.status === 'completed' ||
+        a.status === 'terminated' ||
+        Boolean(a.landlord_signed_at) ||
+        Boolean(a.tenant_signed_at);
+      if (isSignedOrLocked) return true;
+      // Keep unsigned drafts visible until the property is signed/rented by someone
+      if (a.listing_status === 'rented' || a.property_signed_by_another) {
+        return false;
+      }
+      return true;
+    });
+
+    const items: AgreementHubItem[] = visibleServerAgreements.map((a) => {
+      const isLocked =
+        a.status === 'locked' || a.status === 'active' || a.status === 'completed';
+      const landlordSigned = Boolean(a.landlord_signed_at) || isLocked;
+      const tenantSigned = Boolean(a.tenant_signed_at) || isLocked;
+      const resolvedStatus = isLocked
+        ? a.status || 'locked'
+        : landlordSigned || tenantSigned
+          ? 'awaiting_counterparty_signature'
+          : a.status || 'draft';
+      return {
+        key: `agr-${a.id}`,
+        hrefId: a.id,
+        agreementId: a.id,
+        listingId: a.property_id || a.listing_id || undefined,
+        title:
+          a.property_title ||
+          a.terms_json?.propertyAddress ||
+          'Rental Agreement',
+        area: a.property_area || '',
+        monthlyRent: Number(a.terms_json?.monthlyRentBdt || 0),
+        status: resolvedStatus,
+        landlordName: a.landlord_name || a.terms_json?.landlordName,
+        tenantName: a.tenant_name || a.terms_json?.tenantName,
+        landlordSigned,
+        tenantSigned,
+        isLocked,
+      };
+    });
+
+    if (user.role === 'landlord') {
+      try {
+        const allListings = await listingService.getListings();
+        const myListings = allListings.filter((l) => l.landlordId === user.id);
+        const coveredListingIds = new Set(
+          items
+            .filter(
+              (i) => i.status !== 'completed' && i.status !== 'terminated'
+            )
+            .map((i) => i.listingId)
+            .filter(Boolean)
+        );
+        for (const l of myListings) {
+          if (!coveredListingIds.has(l.id)) {
+            items.push({
+              key: `lst-${l.id}`,
+              hrefId: l.id,
+              agreementId: undefined,
+              listingId: l.id,
+              title: l.title,
+              area: l.area,
+              monthlyRent: l.rent,
+              status: l.status === 'rented' ? 'rented' : 'no_agreement',
+              landlordName: l.landlordName,
+              tenantName: undefined,
+              landlordSigned: false,
+              tenantSigned: false,
+              isLocked: l.status === 'rented',
+            });
+          }
+        }
+      } catch {
+        // Ignore listing fetch error
+      }
+    }
+
+    return items;
+  }
+
   async getAgreement(propertyId: string = ''): Promise<RentalAgreementState | null> {
     const cacheKey = propertyId || 'default';
 
     // 1. Check backend agreements first (real user agreements)
     let matchedServerAgreement: ServerAgreementRow | undefined;
+    let serverAgreementsList: ServerAgreementRow[] = [];
     try {
       const listRes = await apiRequest<{
         agreements: ServerAgreementRow[];
       }>('/api/v1/agreements');
+      serverAgreementsList = listRes.agreements || [];
       if (propertyId) {
-        matchedServerAgreement = listRes.agreements?.find(
-          (a) =>
-            a.id === propertyId ||
-            a.property_id === propertyId ||
-            a.listing_id === propertyId
-        );
-      } else if (listRes.agreements?.length) {
-        matchedServerAgreement = listRes.agreements[0];
+        matchedServerAgreement =
+          serverAgreementsList.find((a) => a.id === propertyId) ??
+          serverAgreementsList.find(
+            (a) =>
+              (a.property_id === propertyId || a.listing_id === propertyId) &&
+              a.status !== 'completed' &&
+              a.status !== 'terminated'
+          );
+      } else if (serverAgreementsList.length) {
+        matchedServerAgreement =
+          serverAgreementsList.find(
+            (a) => a.status !== 'completed' && a.status !== 'terminated'
+          ) ?? serverAgreementsList[0];
       }
     } catch {
       // Unauthenticated or no agreements yet
@@ -350,6 +613,27 @@ class AgreementService {
         null;
     }
 
+    // If opened by listingId (not exact agreement.id) and the listing is currently 'active'
+    // (re-listed after move-out), do not lock it with a previous tenancy's locked/completed agreement.
+    if (
+      matchedServerAgreement &&
+      propertyId &&
+      matchedServerAgreement.id !== propertyId &&
+      listing?.status === 'active' &&
+      (matchedServerAgreement.status === 'locked' ||
+        matchedServerAgreement.status === 'active' ||
+        matchedServerAgreement.status === 'completed' ||
+        matchedServerAgreement.status === 'terminated')
+    ) {
+      matchedServerAgreement = serverAgreementsList.find(
+        (a) =>
+          (a.property_id === propertyId || a.listing_id === propertyId) &&
+          (a.status === 'draft' ||
+            a.status === 'pending_confirmation' ||
+            a.status === 'confirmed')
+      );
+    }
+
     let resolved: RentalAgreementState = listing
       ? { ...createAgreementForListing(listing), agreementId: undefined }
       : { ...initialAgreementState };
@@ -358,13 +642,35 @@ class AgreementService {
       resolved = hydrateFromServerAgreement(resolved, matchedServerAgreement);
     }
 
-    // 3. Apply saved local draft only if not locked on server
-    if (!resolved.isLocked && typeof window !== 'undefined') {
+    // 4. Apply saved local draft ONLY if neither party has signed and it is not locked;
+    //    otherwise purge any leftover local draft so a signed agreement never stays in draft.
+    const isSignedOrLocked =
+      resolved.isLocked || resolved.landlordSigned || resolved.tenantSigned;
+    if (typeof window !== 'undefined') {
       try {
-        const cached = localStorage.getItem(this.getStorageKey(cacheKey));
-        if (cached) {
-          const parsed = JSON.parse(cached) as RentalAgreementState;
-          resolved = { ...resolved, ...parsed, agreementId: resolved.agreementId };
+        if (isSignedOrLocked) {
+          localStorage.removeItem(this.getStorageKey(cacheKey));
+          if (resolved.agreementId) {
+            localStorage.removeItem(this.getStorageKey(resolved.agreementId));
+          }
+        } else {
+          const cached = localStorage.getItem(this.getStorageKey(cacheKey));
+          if (cached) {
+            const parsed = JSON.parse(cached) as RentalAgreementState;
+            resolved = {
+              ...resolved,
+              ...parsed,
+              agreementId: resolved.agreementId,
+              // Never trust localStorage for party identity or lock/signature flags
+              tenantName: resolved.tenantName,
+              tenantPhone: resolved.tenantPhone,
+              tenantEmail: resolved.tenantEmail,
+              blockchainTxHash: resolved.blockchainTxHash,
+              isLocked: resolved.isLocked,
+              landlordSigned: resolved.landlordSigned,
+              tenantSigned: resolved.tenantSigned,
+            };
+          }
         }
       } catch {
         // Ignore storage errors
@@ -381,6 +687,19 @@ class AgreementService {
   ): Promise<{ success: boolean }> {
     const cacheKey = propertyId || 'default';
     const current = (await this.getAgreement(propertyId)) ?? { ...initialAgreementState };
+    if (current.isLocked || current.landlordSigned || current.tenantSigned) {
+      if (typeof window !== 'undefined') {
+        try {
+          localStorage.removeItem(this.getStorageKey(cacheKey));
+          if (current.agreementId) {
+            localStorage.removeItem(this.getStorageKey(current.agreementId));
+          }
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      throw new Error('Signed or locked agreements cannot be saved as a draft.');
+    }
     const updated: RentalAgreementState = {
       ...current,
       ...data,
@@ -427,7 +746,7 @@ class AgreementService {
           noticePeriodDays: Math.min(180, Math.max(30, Number(updated.noticePeriodDays || 60))),
           startDate: updated.startDate || new Date().toISOString().slice(0, 10),
           endDate,
-          rentIncrementPolicy,
+          rentIncrement: rentIncrementPolicy,
           utilities: {
             electricity: updated.utilities.electricity ? 'landlord' : 'tenant',
             water: updated.utilities.water ? 'landlord' : 'tenant',
@@ -435,11 +754,7 @@ class AgreementService {
             serviceCharge: updated.utilities.serviceCharge ? 'landlord' : 'tenant',
             internet: updated.utilities.internet ? 'landlord' : 'tenant',
           },
-          petsAllowed: Boolean(updated.houseRules.petsAllowed),
-          sublettingAllowed: Boolean(updated.houseRules.sublettingAllowed),
-          specialConditions: updated.conditions
-            .filter((c) => c.accepted)
-            .map((c) => c.title),
+          customRules: serializeCustomConditions(updated.conditions),
         }),
       });
     }
@@ -458,7 +773,14 @@ class AgreementService {
   async finalizeAndLock(
     propertyId: string = '',
     data: RentalAgreementState
-  ): Promise<{ success: boolean; txHash: string; isLocked?: boolean }> {
+  ): Promise<{
+    success: boolean;
+    txHash: string;
+    isLocked?: boolean;
+    agreementId?: string;
+    landlordSigned?: boolean;
+    tenantSigned?: boolean;
+  }> {
     const uuidRegex =
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     let targetAgreementId =
@@ -527,7 +849,7 @@ class AgreementService {
                 noticePeriodDays: Math.min(180, Math.max(30, Number(data.noticePeriodDays || 60))),
                 startDate: data.startDate || new Date().toISOString().slice(0, 10),
                 endDate,
-                rentIncrementPolicy,
+                rentIncrement: rentIncrementPolicy,
                 utilities: {
                   electricity: data.utilities.electricity ? 'landlord' : 'tenant',
                   water: data.utilities.water ? 'landlord' : 'tenant',
@@ -535,29 +857,39 @@ class AgreementService {
                   serviceCharge: data.utilities.serviceCharge ? 'landlord' : 'tenant',
                   internet: data.utilities.internet ? 'landlord' : 'tenant',
                 },
-                petsAllowed: Boolean(data.houseRules.petsAllowed),
-                sublettingAllowed: Boolean(data.houseRules.sublettingAllowed),
-                specialConditions: data.conditions
-                  .filter((c) => c.accepted)
-                  .map((c) => c.title),
+                customRules: serializeCustomConditions(data.conditions),
               },
             }),
           });
           targetAgreementId = createdRes.agreement.id;
         }
       } catch (createErr) {
-        // Re-throw real backend validation/NID errors; otherwise fall back to MetaMask draft sign
-        if (createErr instanceof Error && createErr.message.includes('NID')) {
+        // Re-throw real backend validation/role/NID/availability errors
+        if (
+          createErr instanceof Error &&
+          (createErr.message.includes('NID') ||
+            createErr.message.includes('tenant') ||
+            createErr.message.includes('landlord') ||
+            createErr.message.includes('not available') ||
+            createErr.message.includes('rented') ||
+            createErr.message.includes('already have an active') ||
+            createErr.message.includes('move-out settlement'))
+        ) {
           throw createErr;
         }
       }
     }
 
     if (targetAgreementId) {
+      // 1. Check whether user has MetaMask active/installed; otherwise sign with profile default wallet
+      const currentUser = await authService.getCurrentUser();
+      const useMetaMask =
+        isMetaMaskInstalled() && currentUser?.wallet_source === 'metamask';
 
-      // 1. Connect MetaMask on Sepolia Testnet and bind wallet address to user profile
-      const { address } = await connectMetaMaskWallet();
-      await authService.updateProfile({ walletAddress: address });
+      if (useMetaMask) {
+        const { address } = await connectMetaMaskWallet();
+        await authService.updateProfile({ walletAddress: address });
+      }
 
       // 2. Fetch authoritative agreement status, agreement_hash & contract_address
       const detailRes = await apiRequest<{
@@ -582,92 +914,92 @@ class AgreementService {
 
         if (confirmRes.agreement?.status !== 'confirmed') {
           throw new Error(
-            'Your confirmation is recorded. Waiting for the other party to confirm the agreement terms before MetaMask signing.'
+            'Your confirmation is recorded. Waiting for the other party to confirm the agreement terms before signing.'
           );
         }
       }
 
-      // 3. Sign canonical digest in MetaMask
-      const { signature } = await signAgreementWithMetaMask({
-        agreementId: targetAgreementId,
-        agreementHash: detailRes.agreement.agreement_hash,
-        contractAddress: detailRes.agreement.contract_address || undefined,
-      });
+      // 3. Sign canonical digest via MetaMask or Profile Default Wallet
+      let signPayload: { signature?: string; useDefaultWallet?: boolean };
+      if (useMetaMask) {
+        const { signature } = await signAgreementWithMetaMask({
+          agreementId: targetAgreementId,
+          agreementHash: detailRes.agreement.agreement_hash,
+          contractAddress: detailRes.agreement.contract_address || undefined,
+        });
+        signPayload = { signature };
+      } else {
+        signPayload = { useDefaultWallet: true };
+      }
 
       // 4. Submit ECDSA signature to backend
       const res = await apiRequest<{
         agreement?: {
           id: string;
           status?: string;
+          landlord_signed_at?: string | null;
+          tenant_signed_at?: string | null;
           chain_tx_hash?: string | null;
           blockchain_tx_hash?: string | null;
         };
       }>(`/api/v1/agreements/${encodeURIComponent(targetAgreementId)}/sign`, {
         method: 'POST',
-        body: JSON.stringify({ signature }),
+        body: JSON.stringify(signPayload),
       });
 
       const txHash =
         res.agreement?.chain_tx_hash || res.agreement?.blockchain_tx_hash || '';
       const locked =
-        res.agreement?.status === 'locked' || res.agreement?.status === 'active';
+        res.agreement?.status === 'locked' ||
+        res.agreement?.status === 'active' ||
+        res.agreement?.status === 'completed';
+      const landlordSigned = Boolean(res.agreement?.landlord_signed_at) || locked;
+      const tenantSigned = Boolean(res.agreement?.tenant_signed_at) || locked;
 
       const updated: RentalAgreementState = {
         ...data,
         agreementId: res.agreement?.id || targetAgreementId,
         isLocked: locked,
-        tenantSigned: true,
+        landlordSigned,
+        tenantSigned,
         ...(txHash ? { blockchainTxHash: txHash } : {}),
       };
       this.agreements.set(propertyId || 'default', updated);
       if (typeof window !== 'undefined') {
         try {
-          localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
+          if (locked || landlordSigned || tenantSigned) {
+            localStorage.removeItem(this.getStorageKey(propertyId || 'default'));
+            if (updated.agreementId) {
+              localStorage.removeItem(this.getStorageKey(updated.agreementId));
+            }
+          } else {
+            localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
+          }
         } catch {
           // Ignore storage errors
         }
       }
-      return { success: true, txHash, isLocked: locked };
+      return {
+        success: true,
+        txHash,
+        isLocked: locked,
+        agreementId: updated.agreementId,
+        landlordSigned,
+        tenantSigned,
+      };
     }
 
-    // Fallback when agreement is not yet persisted as a DB UUID: still require MetaMask signature
-    const { address } = await connectMetaMaskWallet();
-    await authService.updateProfile({ walletAddress: address });
-    const { ethers } = await import('ethers');
-    const draftDigest = ethers.keccak256(
-      ethers.toUtf8Bytes(
-        JSON.stringify({
-          propertyAddress: data.propertyAddress,
-          monthlyRent: data.monthlyRent,
-          securityDeposit: data.securityDeposit,
-          startDate: data.startDate,
-          durationMonths: data.durationMonths,
-        })
-      )
+    // No persisted DB agreement exists yet (e.g. landlord opened agreement before any tenant initiated)
+    const activeUser = await authService.getCurrentUser();
+    if (activeUser?.role === 'landlord') {
+      throw new Error(
+        'No tenant has initiated an agreement for this property yet. Save your draft terms now; signing will unlock once a tenant starts the agreement from the listing.'
+      );
+    }
+
+    throw new Error(
+      'Unable to locate or create a persisted agreement for this property. Please open the agreement from a valid property listing.'
     );
-    const { signature } = await signAgreementWithMetaMask({
-      agreementId: propertyId || 'draft',
-      agreementHash: draftDigest,
-    });
-
-    const updated: RentalAgreementState = {
-      ...data,
-      isLocked: true,
-      tenantSigned: true,
-      blockchainTxHash: signature.slice(0, 66),
-    };
-
-    this.agreements.set(propertyId || 'default', updated);
-
-    if (typeof window !== 'undefined') {
-      try {
-        localStorage.setItem(this.getStorageKey(propertyId || 'default'), JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
-    }
-
-    return { success: true, txHash: signature.slice(0, 66), isLocked: true };
   }
 
   async verifyAgreement(agreementId: string): Promise<{

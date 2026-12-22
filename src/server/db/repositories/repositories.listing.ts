@@ -289,3 +289,59 @@ export async function updateListingStatus(
   const result = await query<DbListing>(sql, [status, id, authorId]);
   return result.rows[0] || null;
 }
+
+/**
+ * Checks whether any agreement associated with this listing has been signed
+ * by either party or reached a locked/active/completed state.
+ */
+export async function hasSignedAgreementForListing(
+  listingId: string
+): Promise<boolean> {
+  const res = await query<{ id: string }>(
+    `
+    SELECT id
+    FROM agreements
+    WHERE property_id = $1
+      AND (
+        landlord_signed_at IS NOT NULL
+        OR tenant_signed_at IS NOT NULL
+        OR status IN ('locked', 'active', 'completed')
+      )
+    LIMIT 1;
+    `,
+    [listingId]
+  );
+  return res.rows.length > 0;
+}
+
+/**
+ * Deletes an unsigned listing along with any unsigned draft agreements
+ * and its auto-created community.
+ */
+export async function deleteUnsignedListing(
+  listingId: string
+): Promise<boolean> {
+  return withTransaction(async (client) => {
+    await client.query(
+      `
+      DELETE FROM agreements
+      WHERE property_id = $1
+        AND landlord_signed_at IS NULL
+        AND tenant_signed_at IS NULL
+        AND status NOT IN ('locked', 'active', 'completed');
+      `,
+      [listingId]
+    );
+
+    await client.query(`DELETE FROM communities WHERE listing_id = $1;`, [
+      listingId,
+    ]);
+
+    const delRes = await client.query<{ id: string }>(
+      `DELETE FROM listings WHERE id = $1 RETURNING id;`,
+      [listingId]
+    );
+
+    return delRes.rows.length > 0;
+  });
+}

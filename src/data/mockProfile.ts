@@ -3,6 +3,16 @@ export interface UserProfile {
   initials: string;
   avatarUrl?: string | null;
   walletAddress?: string;
+  defaultWalletAddress?: string | null;
+  walletSource?: "profile_default" | "metamask";
+  walletLinks?: Array<{
+    id: string;
+    previous_address: string;
+    new_address: string;
+    default_wallet_address?: string | null;
+    link_type: string;
+    linked_at: string;
+  }>;
   role: "tenant" | "landlord" | "admin";
   isVerified: boolean;
   phone: string;
@@ -21,7 +31,9 @@ export interface PaymentMonthRecord {
   dueDate: string;
   paidDate?: string;
   amount: number;
-  status: "paid" | "paid_late" | "upcoming" | "overdue";
+  status: "paid" | "paid_late" | "pending" | "upcoming" | "overdue" | "disputed";
+  rawStatus?: string;
+  isAdvance?: boolean;
   paymentMethod?: "bKash" | "Nagad" | "Bank Transfer" | "Cash" | "Other";
   txReference?: string;
   receiptFingerprint?: string;

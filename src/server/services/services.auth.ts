@@ -129,8 +129,15 @@ export async function registerUser(
   // 3. Hash password using bcrypt (12 rounds)
   const passwordHash = await hashPassword(input.password);
 
-  // 4. Use client-supplied EVM wallet address or generate a random address
-  const walletAddress = (input.walletAddress?.trim() || generateRandomWalletAddress()).toLowerCase();
+  // 4. Always generate a unique profile default EVM wallet + encrypted signing key
+  const generatedWallet = ethers.Wallet.createRandom();
+  const defaultWalletAddress = generatedWallet.address.toLowerCase();
+  const defaultWalletPrivateKeyEncrypted = encryptField(generatedWallet.privateKey);
+  const suppliedWallet = input.walletAddress?.trim().toLowerCase();
+  const walletAddress = suppliedWallet || defaultWalletAddress;
+  const walletSource: "profile_default" | "metamask" = suppliedWallet
+    ? "metamask"
+    : "profile_default";
 
   // 5. Persist user record in PostgreSQL
   const newUser = await createUser({
@@ -140,6 +147,9 @@ export async function registerUser(
     passwordHash,
     role: input.role,
     walletAddress,
+    defaultWalletAddress,
+    defaultWalletPrivateKeyEncrypted,
+    walletSource,
     disclaimerAcceptedAt: new Date(),
   });
 

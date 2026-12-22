@@ -75,9 +75,33 @@ export async function connectMetaMaskWallet(): Promise<{
     );
   }
 
-  const accounts = (await ethereum.request({
-    method: "eth_requestAccounts",
+  // Request fresh eth_accounts permissions so MetaMask always opens the
+  // account selector instead of silently returning the first cached account.
+  try {
+    await ethereum.request({
+      method: "wallet_requestPermissions",
+      params: [{ eth_accounts: {} }],
+    });
+  } catch (err: unknown) {
+    const code = (err as { code?: number })?.code;
+    if (code === 4001) {
+      throw new Error("MetaMask account selection was cancelled.");
+    }
+    // Fall back to eth_requestAccounts only if wallet_requestPermissions is unsupported
+    if (code !== -32601) {
+      throw err;
+    }
+  }
+
+  let accounts = (await ethereum.request({
+    method: "eth_accounts",
   })) as string[];
+
+  if (!accounts || accounts.length === 0) {
+    accounts = (await ethereum.request({
+      method: "eth_requestAccounts",
+    })) as string[];
+  }
 
   if (!accounts || accounts.length === 0) {
     throw new Error("No MetaMask account was selected.");

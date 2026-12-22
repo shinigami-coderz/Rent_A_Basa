@@ -15,6 +15,8 @@ import {
   findListingById,
   findListings,
   updateListingStatus,
+  hasSignedAgreementForListing,
+  deleteUnsignedListing,
 } from "../db/repositories/repositories.listing";
 import { findUserById, recordAuditLog } from "../db/repositories/repositories.user";
 import { ensureCommunityForListing } from "../db/repositories/repositories.community";
@@ -159,4 +161,53 @@ export async function changeListingStatus(
   });
 
   return updated;
+}
+
+/**
+ * Removes a listing only if no agreement for it has been signed by any party.
+ */
+export async function removeUnsignedListing(
+  userId: string,
+  userRole: string,
+  listingId: string,
+  auditContext?: { ipAddress?: string }
+): Promise<void> {
+  const existing = await findListingById(listingId);
+  if (!existing) {
+    throw new Error(`Listing with ID '${listingId}' not found`);
+  }
+
+  if (existing.author_id !== userId && userRole !== "admin") {
+    throw new Error("Unauthorized: Only the listing landlord can remove this listing");
+  }
+
+  if (existing.status === "rented") {
+    throw new Error(
+      "Cannot remove listing: this property is currently rented under a signed agreement."
+    );
+  }
+
+  const hasSigned = await hasSignedAgreementForListing(listingId);
+  if (hasSigned) {
+    throw new Error(
+      "Cannot remove listing: an agreement for this property has already been signed by a party."
+    );
+  }
+
+  const deleted = await deleteUnsignedListing(listingId);
+  if (!deleted) {
+    throw new Error("Failed to remove listing");
+  }
+
+  await recordAuditLog({
+    userId,
+    action: "LISTING_REMOVED",
+    entityType: "listing",
+    entityId: listingId,
+    payload: {
+      title: existing.title,
+      previousStatus: existing.status,
+    },
+    ipAddress: auditContext?.ipAddress,
+  });
 }

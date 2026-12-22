@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ShieldAlert, Clock } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, Clock, Search, X } from 'lucide-react';
 import { Navbar, Footer } from '@/components/layout';
 import { authService, type NidVerificationStatus } from '@/services/authService';
 import { connectMetaMaskWallet } from '@/lib/web3';
@@ -38,6 +38,10 @@ function AgreementContent() {
   // Service-driven agreement state (unique per propertyId)
   const [agreement, setAgreement] = useState<RentalAgreementState>(initialAgreementState);
   const [needsPropertySelection, setNeedsPropertySelection] = useState(false);
+  const [agreementHubItems, setAgreementHubItems] = useState<
+    Awaited<ReturnType<typeof agreementService.listUserAgreementsAndProperties>>
+  >([]);
+  const [roleBlockedMessage, setRoleBlockedMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [authChecking, setAuthChecking] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -59,10 +63,17 @@ function AgreementContent() {
 
   // Dialog & Modal UI states (replacing native browser popups)
   const [isAddConditionOpen, setIsAddConditionOpen] = useState(false);
+  const [editingCondition, setEditingCondition] = useState<
+    RentalAgreementState['conditions'][number] | null
+  >(null);
   const [isValidationAlertOpen, setIsValidationAlertOpen] = useState(false);
   const [validationAlertTitle, setValidationAlertTitle] = useState('Acknowledgment Required');
   const [validationAlertMessage, setValidationAlertMessage] = useState('');
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  const [hubSearch, setHubSearch] = useState('');
+  const [hubStatusFilter, setHubStatusFilter] = useState<
+    'all' | 'active' | 'draft' | 'completed'
+  >('all');
 
   // Require authenticated user and load agreement data
   useEffect(() => {
@@ -84,6 +95,24 @@ function AgreementContent() {
         setWalletAddress(user.wallet_address ?? null);
         setAuthChecking(false);
 
+        if (!propertyId) {
+          const hubItems = await agreementService.listUserAgreementsAndProperties({
+            id: user.id,
+            role: user.role,
+          });
+          if (!isMounted) return;
+          if (hubItems.length > 0) {
+            setAgreementHubItems(hubItems);
+            setNeedsPropertySelection(false);
+            setLoading(false);
+            return;
+          }
+          setAgreementHubItems([]);
+          setNeedsPropertySelection(true);
+          setLoading(false);
+          return;
+        }
+
         const [verStatus, data] = await Promise.all([
           authService.getVerificationStatus(),
           agreementService.getAgreement(propertyId),
@@ -99,6 +128,37 @@ function AgreementContent() {
             return;
           }
           setNeedsPropertySelection(false);
+          if (user.role === 'admin') {
+            setRoleBlockedMessage('Administrator accounts cannot enter rental agreements.');
+            setLoading(false);
+            return;
+          }
+          if (
+            user.role === 'landlord' &&
+            data.landlordId &&
+            data.landlordId !== user.id
+          ) {
+            setRoleBlockedMessage(
+              'Landlord accounts cannot rent another owner’s property. Please sign in with a Tenant account to rent this home.'
+            );
+            setLoading(false);
+            return;
+          }
+          if (user.role === 'tenant' && !data.isLocked) {
+            const activeTenancy = await agreementService.getActiveTenantTenancy();
+            if (
+              activeTenancy &&
+              activeTenancy.agreementId !== data.agreementId &&
+              activeTenancy.propertyId !== propertyId
+            ) {
+              setRoleBlockedMessage(
+                'You already have an active or signed rental agreement on another property. Complete move-out settlement on your current tenancy before renting another home.'
+              );
+              setLoading(false);
+              return;
+            }
+          }
+          setRoleBlockedMessage(null);
           const isOwnerLandlord =
             user.role === 'landlord' &&
             (!data.landlordId || data.landlordId === user.id);
@@ -157,13 +217,15 @@ function AgreementContent() {
   ]);
   const isTenant = userRole === 'tenant';
   const isLandlord = userRole === 'landlord';
+  const currentUserSigned = isLandlord ? agreement.landlordSigned : tenantSigned;
+  const isEffectiveLocked = isLocked || currentUserSigned;
 
   // Helper to update specific fields in agreement state (role-scoped)
   const updateField = <K extends keyof RentalAgreementState>(
     field: K,
     value: RentalAgreementState[K]
   ) => {
-    if (isLocked) return;
+    if (isEffectiveLocked) return;
     if (isTenant && !tenantOnlyFields.has(field)) return;
     if (isLandlord && tenantOnlyFields.has(field)) return;
     setAgreement((prev) => {
@@ -199,7 +261,7 @@ function AgreementContent() {
 
   // Helper for utility toggles (landlord/admin only)
   const toggleUtility = (key: keyof RentalAgreementState['utilities']) => {
-    if (isLocked || isTenant) return;
+    if (isEffectiveLocked || isTenant) return;
     setAgreement((prev) => ({
       ...prev,
       utilities: { ...prev.utilities, [key]: !prev.utilities[key] },
@@ -208,7 +270,7 @@ function AgreementContent() {
 
   // Helper for house rules toggles (landlord/admin only)
   const toggleRule = (key: keyof RentalAgreementState['houseRules']) => {
-    if (isLocked || isTenant) return;
+    if (isEffectiveLocked || isTenant) return;
     setAgreement((prev) => ({
       ...prev,
       houseRules: { ...prev.houseRules, [key]: !prev.houseRules[key] },
@@ -217,7 +279,7 @@ function AgreementContent() {
 
   // Helper for conditions toggle
   const toggleCondition = (id: string) => {
-    if (isLocked) return;
+    if (isEffectiveLocked) return;
     setAgreement((prev) => ({
       ...prev,
       conditions: prev.conditions.map((c) =>
@@ -250,6 +312,11 @@ function AgreementContent() {
 
   // Handle Save Draft via Service Layer (persisted per property)
   const handleSaveDraft = async () => {
+    if (isEffectiveLocked || agreement.landlordSigned || tenantSigned) {
+      setSaveStatusMessage('Signed agreements cannot be saved as a draft');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+      return;
+    }
     try {
       const result = await agreementService.saveDraft(propertyId, {
         ...agreement,
@@ -327,11 +394,32 @@ function AgreementContent() {
         isAcknowledged: true,
       });
       if (result.success) {
-        setIsLocked(true);
-        setTenantSigned(true);
+        const lockedNow = Boolean(result.isLocked);
+        setIsLocked(lockedNow);
+        if (result.tenantSigned !== undefined) {
+          setTenantSigned(result.tenantSigned);
+        }
+        setAgreement((prev) => ({
+          ...prev,
+          ...(result.agreementId ? { agreementId: result.agreementId } : {}),
+          ...(result.landlordSigned !== undefined
+            ? { landlordSigned: result.landlordSigned }
+            : {}),
+          isLocked: lockedNow,
+        }));
         if (result.txHash) setBlockchainHash(result.txHash);
-        setSaveStatusMessage('Agreement locked & anchored on blockchain');
-        setTimeout(() => setSaveStatusMessage(null), 4000);
+        if (lockedNow && (result.agreementId || agreement.agreementId)) {
+          const targetId = result.agreementId || agreement.agreementId!;
+          const verify = await agreementService.verifyAgreement(targetId);
+          setChainStatus(verify.chainStatus);
+          if (verify.chainTxHash) setBlockchainHash(verify.chainTxHash);
+        }
+        setSaveStatusMessage(
+          lockedNow
+            ? 'Agreement locked & anchored on blockchain'
+            : 'Your signature is recorded! Waiting for the other party to sign and lock.'
+        );
+        setTimeout(() => setSaveStatusMessage(null), 5000);
       }
     } catch (err) {
       setValidationAlertTitle('Agreement Notice');
@@ -346,23 +434,74 @@ function AgreementContent() {
     }
   };
 
-  // Handle Add Condition via Dialog UI (landlords/admins only; tenants cannot add conditions)
-  const handleAddConditionSubmit = (newCondData: {
+  // Handle Add or Edit Condition via Dialog UI (landlords/admins only; tenants cannot add/edit conditions)
+  const handleAddConditionSubmit = async (newCondData: {
     title: string;
     description: string;
     stage: 'before_move_in' | 'during_tenancy';
     required: boolean;
   }) => {
     if (userRole === 'tenant') return;
-    const newCond = {
-      id: `c-${Date.now()}`,
-      ...newCondData,
-      accepted: true,
+    const nextConditions = editingCondition
+      ? agreement.conditions.map((c) =>
+          c.id === editingCondition.id ? { ...c, ...newCondData } : c
+        )
+      : [
+          ...agreement.conditions,
+          {
+            id: `c-${Date.now()}`,
+            ...newCondData,
+            accepted: true,
+          },
+        ];
+    const nextAgreement = {
+      ...agreement,
+      conditions: nextConditions,
     };
-    setAgreement((prev) => ({
-      ...prev,
-      conditions: [...prev.conditions, newCond],
-    }));
+    const wasEdit = Boolean(editingCondition);
+    setEditingCondition(null);
+    setAgreement(nextAgreement);
+
+    try {
+      await agreementService.saveDraft(propertyId, {
+        ...nextAgreement,
+        isAcknowledged,
+      });
+      setSaveStatusMessage(
+        wasEdit ? 'Condition updated & saved' : 'Condition added & saved'
+      );
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    } catch {
+      setSaveStatusMessage(
+        wasEdit
+          ? 'Condition updated locally; click Save draft to sync'
+          : 'Condition added locally; click Save draft to sync'
+      );
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    }
+  };
+
+  const handleDeleteCondition = async (conditionId: string) => {
+    if (userRole === 'tenant' || isEffectiveLocked) return;
+    const nextConditions = agreement.conditions.filter(
+      (c) => c.id !== conditionId
+    );
+    const nextAgreement = {
+      ...agreement,
+      conditions: nextConditions,
+    };
+    setAgreement(nextAgreement);
+    try {
+      await agreementService.saveDraft(propertyId, {
+        ...nextAgreement,
+        isAcknowledged,
+      });
+      setSaveStatusMessage('Condition removed & saved');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    } catch {
+      setSaveStatusMessage('Condition removed locally; click Save draft to sync');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    }
   };
 
   if (authError) {
@@ -403,6 +542,213 @@ function AgreementContent() {
     );
   }
 
+  if (roleBlockedMessage) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signOut" />
+        <main className="max-w-[760px] w-full mx-auto px-6 sm:px-10 pt-16 pb-28 flex-1">
+          <div className="bg-white border border-[#e8e3d6] rounded-[32px] p-8 sm:p-12 text-center shadow-xs">
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#14231f] mb-3">
+              Role-Based Access Restricted
+            </h1>
+            <p className="text-sm sm:text-base text-[#52625c] leading-relaxed max-w-lg mx-auto mb-7">
+              {roleBlockedMessage}
+            </p>
+            <Link
+              href="/listings"
+              className="inline-flex items-center justify-center px-6 py-3 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-sm font-semibold transition-colors"
+            >
+              Back to Listings
+            </Link>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
+  if (!propertyId && agreementHubItems.length > 0) {
+    return (
+      <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
+        <Navbar authAction="signOut" />
+        <main className="max-w-[1040px] w-full mx-auto px-6 sm:px-10 pt-10 pb-24 flex-1">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <span className="inline-block text-xs font-semibold uppercase tracking-wider text-[#0e6b57] mb-1">
+                {userRole === 'landlord' ? 'Landlord Agreements' : 'Your Agreements'}
+              </span>
+              <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-[#14231f]">
+                Rental Agreements &amp; Properties
+              </h1>
+              <p className="text-sm text-[#52625c] mt-1">
+                Select a property or agreement below to review terms, sign with MetaMask, or view locked records.
+              </p>
+            </div>
+            <Link
+              href="/listings"
+              className="px-5 py-2.5 rounded-full bg-white border border-[#e8e3d6] text-xs font-semibold text-[#14231f] hover:bg-[#efeadd]"
+            >
+              Browse Listings
+            </Link>
+          </div>
+
+          <div className="bg-white border border-[#e8e3d6] rounded-[24px] p-4 mb-6 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[#52625c] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={hubSearch}
+                onChange={(e) => setHubSearch(e.target.value)}
+                placeholder="Search by tenant name, landlord, property title, or area..."
+                className="w-full pl-10 pr-9 py-2.5 text-sm rounded-full bg-[#f6f3ec] border border-[#e8e3d6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e6b57]/20 text-[#14231f]"
+              />
+              {hubSearch && (
+                <button
+                  type="button"
+                  onClick={() => setHubSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52625c] hover:text-[#14231f] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(
+                [
+                  { key: 'all', label: 'All' },
+                  { key: 'active', label: 'Active / Locked' },
+                  { key: 'draft', label: 'Draft / Pending' },
+                  { key: 'completed', label: 'Move-Out Settled' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setHubStatusFilter(tab.key)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    hubStatusFilter === tab.key
+                      ? 'bg-[#0e6b57] text-white'
+                      : 'bg-[#f6f3ec] text-[#52625c] hover:bg-[#efeadd]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(() => {
+            const q = hubSearch.trim().toLowerCase();
+            const filteredItems = agreementHubItems.filter((item) => {
+              if (hubStatusFilter === 'completed' && item.status !== 'completed') {
+                return false;
+              }
+              if (
+                hubStatusFilter === 'active' &&
+                (!item.isLocked || item.status === 'completed')
+              ) {
+                return false;
+              }
+              if (
+                hubStatusFilter === 'draft' &&
+                (item.isLocked || item.status === 'completed')
+              ) {
+                return false;
+              }
+              if (!q) return true;
+              return (
+                item.title.toLowerCase().includes(q) ||
+                (item.area || '').toLowerCase().includes(q) ||
+                (item.tenantName || '').toLowerCase().includes(q) ||
+                (item.landlordName || '').toLowerCase().includes(q) ||
+                item.status.toLowerCase().includes(q)
+              );
+            });
+
+            if (filteredItems.length === 0) {
+              return (
+                <div className="bg-white border border-[#e8e3d6] rounded-[28px] p-10 text-center">
+                  <p className="text-sm text-[#52625c] mb-4">
+                    No agreements match your current search or filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHubSearch('');
+                      setHubStatusFilter('all');
+                    }}
+                    className="px-5 py-2 rounded-full bg-[#0e6b57] text-white text-xs font-semibold cursor-pointer hover:bg-[#0b5a49]"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              );
+            }
+
+            return (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {filteredItems.map((item) => (
+              <Link
+                key={item.key}
+                href={`/agreement?propertyId=${encodeURIComponent(item.hrefId)}`}
+                className="block bg-white border border-[#e8e3d6] hover:border-[#0e6b57] rounded-[28px] p-6 shadow-xs transition-all"
+              >
+                <div className="flex items-start justify-between gap-3 mb-3">
+                  <div>
+                    <h2 className="font-serif text-xl font-semibold text-[#14231f]">
+                      {item.title}
+                    </h2>
+                    {item.area && (
+                      <p className="text-xs text-[#52625c] mt-0.5">{item.area}</p>
+                    )}
+                  </div>
+                  <span
+                    className={`text-[11px] font-semibold px-3 py-1 rounded-full shrink-0 ${
+                      item.status === 'completed'
+                        ? 'bg-[#e6f0ff] text-[#1d4ed8] border border-[#bfdbfe]'
+                        : item.isLocked
+                          ? 'bg-[#dcebe4] text-[#0b5a49]'
+                          : item.status === 'confirmed'
+                            ? 'bg-[#f1e4c8] text-[#7a4e00]'
+                            : 'bg-[#f6f3ec] text-[#52625c] border border-[#e8e3d6]'
+                    }`}
+                  >
+                    {item.status === 'completed'
+                      ? '✓ Move-Out Settled'
+                      : item.isLocked
+                        ? 'Locked & Anchored'
+                        : item.status === 'no_agreement'
+                          ? 'No Agreement Yet'
+                          : item.status.replace(/_/g, ' ')}
+                  </span>
+                </div>
+
+                <div className="text-sm font-bold text-[#14231f] mb-3">
+                  ৳ {item.monthlyRent.toLocaleString()} / month
+                </div>
+
+                <div className="text-xs text-[#52625c] pt-3 border-t border-[#efeadd] flex flex-wrap justify-between gap-2">
+                  <span>
+                    Landlord: <strong className="text-[#14231f]">{item.landlordName || '—'}</strong>{' '}
+                    ({item.landlordSigned ? 'Signed' : 'Awaiting'})
+                  </span>
+                  <span>
+                    Tenant: <strong className="text-[#14231f]">{item.tenantName || 'Open'}</strong>{' '}
+                    ({item.tenantSigned ? 'Signed' : 'Awaiting'})
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+            );
+          })()}
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+
   if (needsPropertySelection) {
     return (
       <div className="min-h-screen bg-[#f6f3ec] text-[#14231f] flex flex-col font-sans">
@@ -436,7 +782,8 @@ function AgreementContent() {
       {/* Header matching Agreement.dc.html */}
       <AgreementHeader
         propertyAddress={agreement.propertyAddress}
-        isLocked={isLocked}
+        isLocked={isEffectiveLocked}
+        showBackToList={true}
         saveStatusMessage={saveStatusMessage}
         onSaveDraft={handleSaveDraft}
         onPreviewPdf={() => setIsPdfPreviewOpen(true)}
@@ -490,13 +837,13 @@ function AgreementContent() {
             <LandlordTermsSummaryCard
               agreement={agreement}
               incrementExplanation={incrementExplanation}
-              isLocked={isLocked}
+              isLocked={isEffectiveLocked}
               onChangeTenantField={(field, val) => updateField(field, val)}
             />
           ) : (
             <>
               <PartiesCard
-                isLocked={isLocked}
+                isLocked={isEffectiveLocked}
                 userRole={userRole}
                 landlordName={agreement.landlordName}
                 landlordPhone={agreement.landlordPhone}
@@ -508,7 +855,7 @@ function AgreementContent() {
               />
 
               <PropertyCard
-                isLocked={isLocked}
+                isLocked={isEffectiveLocked}
                 propertyAddress={agreement.propertyAddress}
                 floorUnit={agreement.floorUnit}
                 propertyType={agreement.propertyType}
@@ -517,7 +864,7 @@ function AgreementContent() {
               />
 
               <TermRentCard
-                isLocked={isLocked}
+                isLocked={isEffectiveLocked}
                 startDate={agreement.startDate}
                 durationMonths={agreement.durationMonths}
                 monthlyRent={agreement.monthlyRent}
@@ -530,7 +877,7 @@ function AgreementContent() {
               />
 
               <RentIncrementCard
-                isLocked={isLocked}
+                isLocked={isEffectiveLocked}
                 incrementType={agreement.incrementType}
                 increaseAmount={agreement.increaseAmount}
                 increasePercentage={agreement.increasePercentage}
@@ -543,7 +890,7 @@ function AgreementContent() {
               />
 
               <UtilitiesRulesCard
-                isLocked={isLocked}
+                isLocked={isEffectiveLocked}
                 utilities={agreement.utilities}
                 houseRules={agreement.houseRules}
                 additionalNotes={agreement.additionalNotes}
@@ -555,21 +902,30 @@ function AgreementContent() {
           )}
 
           <ConditionsCard
-            isLocked={isLocked}
+            isLocked={isEffectiveLocked}
             canAddCondition={userRole !== 'tenant'}
             conditions={agreement.conditions}
             onToggleCondition={toggleCondition}
             onAddCondition={() => {
               if (userRole !== 'tenant') {
+                setEditingCondition(null);
                 setIsAddConditionOpen(true);
               }
             }}
+            onEditCondition={(cond) => {
+              if (userRole !== 'tenant') {
+                setEditingCondition(cond);
+                setIsAddConditionOpen(true);
+              }
+            }}
+            onDeleteCondition={handleDeleteCondition}
           />
         </div>
 
         {/* Right Sticky Summary Sidebar */}
         <AgreementSummaryCard
           agreement={agreement}
+          userRole={userRole}
           isLocked={isLocked}
           tenantSigned={tenantSigned}
           isAcknowledged={isAcknowledged}
@@ -590,7 +946,11 @@ function AgreementContent() {
       {/* Modal Dialog UI Components (Zero Native JS Popups) */}
       <AddConditionDialog
         isOpen={isAddConditionOpen}
-        onClose={() => setIsAddConditionOpen(false)}
+        initialCondition={editingCondition}
+        onClose={() => {
+          setIsAddConditionOpen(false);
+          setEditingCondition(null);
+        }}
         onAdd={handleAddConditionSubmit}
       />
 

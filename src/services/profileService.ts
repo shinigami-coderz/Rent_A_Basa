@@ -8,15 +8,33 @@ import type {
 
 export interface ServerAgreementSummary {
   id: string;
+  landlord_id?: string;
+  tenant_id?: string;
+  property_id?: string | null;
   listing_id?: string;
+  property_title?: string;
+  property_area?: string;
+  landlord_name?: string;
+  tenant_name?: string;
   status?: string;
   terms_json?: {
     monthlyRentBdt?: number;
     depositBdt?: number;
     startDate?: string;
     endDate?: string;
+    propertyAddress?: string;
   };
+  chain_tx_hash?: string | null;
   blockchain_tx_hash?: string | null;
+}
+
+export interface TenantAgreementItem {
+  agreementId: string;
+  tenantName: string;
+  landlordName: string;
+  propertyTitle: string;
+  tenancy: TenancyDetails;
+  payments: PaymentMonthRecord[];
 }
 
 export interface ServerPaymentRow {
@@ -72,28 +90,60 @@ export function mapServerPaymentToRecord(
   p: ServerPaymentRow,
   idx: number
 ): PaymentMonthRecord {
-  const label = p.month_label || `Month ${idx + 1}`;
-  const dueYear = p.due_date
-    ? Number(p.due_date.slice(0, 4))
-    : new Date().getFullYear();
+  const parsedDue = p.due_date ? new Date(p.due_date) : null;
+  const validDue = parsedDue && !Number.isNaN(parsedDue.getTime()) ? parsedDue : null;
+  const label =
+    p.month_label ||
+    (validDue
+      ? validDue.toLocaleDateString("en-GB", { month: "long", year: "numeric" })
+      : `Month ${idx + 1}`);
+  const monthShort = validDue
+    ? validDue.toLocaleDateString("en-GB", { month: "short" })
+    : label.slice(0, 3);
+  const dueYear = validDue ? validDue.getFullYear() : new Date().getFullYear();
 
   let status: PaymentMonthRecord["status"] = "upcoming";
-  if (p.status === "confirmed" || p.status === "recorded" || p.status === "pending_confirmation") {
+  if (p.status === "confirmed") {
     status = "paid";
+  } else if (p.status === "pending_confirmation" || p.status === "recorded") {
+    status = "pending";
+  } else if (p.status === "disputed") {
+    status = "disputed";
   } else if (p.status === "overdue") {
     status = "overdue";
   } else if (p.status === "paid_late") {
     status = "paid_late";
   }
 
+  const parsedPaid = p.paid_at ? new Date(p.paid_at) : null;
+  const validPaid =
+    parsedPaid && !Number.isNaN(parsedPaid.getTime()) ? parsedPaid : null;
+  const now = new Date();
+  const isFutureMonth = validDue
+    ? validDue.getFullYear() > now.getFullYear() ||
+      (validDue.getFullYear() === now.getFullYear() &&
+        validDue.getMonth() > now.getMonth())
+    : false;
+  const isPaidBeforeDueMonth =
+    validDue && validPaid
+      ? validPaid.getFullYear() < validDue.getFullYear() ||
+        (validPaid.getFullYear() === validDue.getFullYear() &&
+          validPaid.getMonth() < validDue.getMonth())
+      : false;
+  const isAdvance =
+    (status === "paid" || status === "paid_late" || status === "pending") &&
+    (isFutureMonth || isPaidBeforeDueMonth);
+
   return {
     id: p.id,
     month: label,
-    monthShort: label.slice(0, 3),
+    monthShort,
     year: dueYear,
-    dueDate: p.due_date ? p.due_date.slice(0, 10) : "—",
+    dueDate: p.due_date ? String(p.due_date).slice(0, 10) : "—",
     amount: Number(p.amount_bdt),
     status,
+    rawStatus: p.status,
+    isAdvance,
     paidDate: p.paid_at ? p.paid_at.slice(0, 10) : undefined,
     paymentMethod: mapPaymentMethodToLabel(p.payment_method),
     txReference: p.transaction_reference || p.reference_note || undefined,
@@ -116,6 +166,9 @@ export function buildUserProfile(user: AuthUser): UserProfile {
     initials: initials || "U",
     avatarUrl: user.avatar_url ?? null,
     walletAddress: user.wallet_address,
+    defaultWalletAddress: user.default_wallet_address ?? null,
+    walletSource: user.wallet_source ?? "profile_default",
+    walletLinks: user.walletLinks ?? [],
     role: user.role,
     isVerified: Boolean(user.is_active ?? true),
     phone: user.phone,
@@ -146,6 +199,7 @@ export const profileService = {
     agreementId: string | null;
     tenancy: TenancyDetails;
     payments: PaymentMonthRecord[];
+    landlordTenants: TenantAgreementItem[];
   }> {
     const user = await authService.getCurrentUser();
     if (!user) {
@@ -155,15 +209,74 @@ export const profileService = {
         agreementId: null,
         tenancy: emptyTenancyDetails,
         payments: [],
+        landlordTenants: [],
       };
     }
 
     const profile = buildUserProfile(user);
-    const data = await apiRequest<{ agreements: ServerAgreementSummary[] }>(
-      "/api/v1/agreements"
-    );
+    const [data, commRes] = await Promise.all([
+      apiRequest<{ agreements: ServerAgreementSummary[] }>("/api/v1/agreements"),
+      apiRequest<{ communities?: Array<{ name?: string }> }>(
+        "/api/v1/communities?mine=true"
+      ).catch(() => ({ communities: [] })),
+    ]);
 
-    const activeAgreement = data.agreements?.[0];
+    if (commRes.communities?.[0]?.name) {
+      profile.communityName = commRes.communities[0].name;
+    }
+
+    const allAgreements = data.agreements || [];
+
+    const buildTenancy = (ag: ServerAgreementSummary): TenancyDetails => {
+      const resolvedTxHash = ag.chain_tx_hash || ag.blockchain_tx_hash;
+      return {
+        propertyTitle: ag.property_title || `Agreement #${ag.id.slice(0, 8)}`,
+        listingId: ag.property_id || ag.listing_id || "",
+        monthlyRent: Number(ag.terms_json?.monthlyRentBdt || 0),
+        startDate: ag.terms_json?.startDate || "—",
+        endDate: ag.terms_json?.endDate || "—",
+        depositAmount: Number(ag.terms_json?.depositBdt || 0),
+        depositStatus: resolvedTxHash
+          ? "Recorded on-chain"
+          : "Recorded in agreement",
+        blockchainHash: resolvedTxHash || "Pending anchor",
+        agreementStatus: ag.status || "active",
+      };
+    };
+
+    let landlordTenants: TenantAgreementItem[] = [];
+    if (user.role === "landlord") {
+      const relevantAgreements = allAgreements.filter(
+        (a) =>
+          (a.status === "locked" ||
+            a.status === "active" ||
+            a.status === "completed") &&
+          (!a.landlord_id || a.landlord_id === user.id)
+      );
+      landlordTenants = await Promise.all(
+        relevantAgreements.map(async (ag) => {
+          const payData = await apiRequest<{ payments: ServerPaymentRow[] }>(
+            `/api/v1/agreements/${encodeURIComponent(ag.id)}/payments`
+          ).catch(() => ({ payments: [] }));
+          return {
+            agreementId: ag.id,
+            tenantName: ag.tenant_name || `Tenant (${ag.id.slice(0, 6)})`,
+            landlordName: ag.landlord_name || user.name,
+            propertyTitle:
+              ag.property_title || `Agreement #${ag.id.slice(0, 8)}`,
+            tenancy: buildTenancy(ag),
+            payments: (payData.payments || []).map(mapServerPaymentToRecord),
+          };
+        })
+      );
+    }
+
+    const activeAgreement =
+      allAgreements.find(
+        (a) => a.status === "locked" || a.status === "active"
+      ) ??
+      allAgreements.find((a) => a.status === "completed") ??
+      allAgreements[0];
     if (!activeAgreement) {
       return {
         user,
@@ -171,22 +284,37 @@ export const profileService = {
         agreementId: null,
         tenancy: emptyTenancyDetails,
         payments: [],
+        landlordTenants,
       };
     }
 
-    const tenancy: TenancyDetails = {
-      propertyTitle: `Agreement #${activeAgreement.id.slice(0, 8)}`,
-      listingId: activeAgreement.listing_id || "",
-      monthlyRent: Number(activeAgreement.terms_json?.monthlyRentBdt || 0),
-      startDate: activeAgreement.terms_json?.startDate || "—",
-      endDate: activeAgreement.terms_json?.endDate || "—",
-      depositAmount: Number(activeAgreement.terms_json?.depositBdt || 0),
-      depositStatus: activeAgreement.blockchain_tx_hash
-        ? "Recorded on-chain"
-        : "Recorded in draft",
-      blockchainHash: activeAgreement.blockchain_tx_hash || "Pending anchor",
-      agreementStatus: activeAgreement.status || "active",
-    };
+    if (activeAgreement.landlord_name) {
+      profile.landlordName = activeAgreement.landlord_name;
+    }
+    if (
+      activeAgreement.terms_json?.propertyAddress ||
+      activeAgreement.property_title
+    ) {
+      profile.currentAddress =
+        activeAgreement.terms_json?.propertyAddress ||
+        `${activeAgreement.property_title}${
+          activeAgreement.property_area ? `, ${activeAgreement.property_area}` : ""
+        }`;
+    }
+
+    const firstLandlordItem = landlordTenants[0];
+    if (user.role === "landlord" && firstLandlordItem) {
+      return {
+        user,
+        profile,
+        agreementId: firstLandlordItem.agreementId,
+        tenancy: firstLandlordItem.tenancy,
+        payments: firstLandlordItem.payments,
+        landlordTenants,
+      };
+    }
+
+    const tenancy = buildTenancy(activeAgreement);
 
     const payData = await apiRequest<{ payments: ServerPaymentRow[] }>(
       `/api/v1/agreements/${encodeURIComponent(activeAgreement.id)}/payments`
@@ -199,6 +327,7 @@ export const profileService = {
       agreementId: activeAgreement.id,
       tenancy,
       payments,
+      landlordTenants,
     };
   },
 
@@ -285,25 +414,100 @@ export const profileService = {
   },
 
   async loadSettlement(agreementId: string): Promise<{
-    proposal: unknown;
-    settlement: { id?: string } | null;
+    proposal: {
+      id: string;
+      status: string;
+      deposit_bdt: string | number;
+      total_deductions_bdt: string | number;
+      refund_to_tenant_bdt: string | number;
+      disputed_amount_bdt: string | number;
+      landlord_notes?: string | null;
+      tenant_response_notes?: string | null;
+      items: Array<{
+        id: string;
+        area_name: string;
+        title: string;
+        description: string;
+        amount_bdt: string | number;
+        evidence_urls: string[];
+        status: "proposed" | "accepted" | "disputed";
+        tenant_response?: "accepted" | "disputed" | null;
+        tenant_comment?: string | null;
+      }>;
+    } | null;
+    settlement: {
+      id: string;
+      status: "pending_signatures" | "settled";
+      deposit_bdt: string | number;
+      retained_by_landlord_bdt: string | number;
+      refund_to_tenant_bdt: string | number;
+      disputed_amount_bdt: string | number;
+      settlement_hash: string;
+      landlord_signed_at?: string | null;
+      tenant_signed_at?: string | null;
+    } | null;
   }> {
-    return apiRequest<{
-      proposal: unknown;
-      settlement: { id?: string } | null;
-    }>(`/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`);
+    return apiRequest(
+      `/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`
+    );
   },
 
-  async respondToDeduction(
+  async proposeDeductions(
+    agreementId: string,
+    payload: {
+      landlordNotes?: string;
+      items: Array<{
+        areaName: string;
+        title: string;
+        description: string;
+        amountBdt: number;
+        evidenceUrls: string[];
+      }>;
+    }
+  ) {
+    return apiRequest<{ proposal: unknown }>(
+      `/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    );
+  },
+
+  async respondToDeductions(
     proposalId: string,
-    response: "agreed" | "disputed",
-    tenantNotes?: string
-  ): Promise<void> {
-    await apiRequest(
+    responses: Array<{
+      itemId: string;
+      response: "accepted" | "disputed";
+      comment?: string;
+    }>,
+    tenantResponseNotes?: string
+  ) {
+    return apiRequest<{ proposal: unknown }>(
       `/api/v1/deduction-proposals/${encodeURIComponent(proposalId)}/respond`,
       {
         method: "POST",
-        body: JSON.stringify({ response, tenantNotes }),
+        body: JSON.stringify({ responses, tenantResponseNotes }),
+      }
+    );
+  },
+
+  async generateSettlement(agreementId: string) {
+    return apiRequest<{ settlement: unknown }>(
+      `/api/v1/agreements/${encodeURIComponent(agreementId)}/settlement/generate`,
+      {
+        method: "POST",
+        body: JSON.stringify({}),
+      }
+    );
+  },
+
+  async signSettlement(settlementId: string) {
+    return apiRequest<{ settlement: unknown }>(
+      `/api/v1/settlements/${encodeURIComponent(settlementId)}/sign`,
+      {
+        method: "POST",
+        body: JSON.stringify({}),
       }
     );
   },
