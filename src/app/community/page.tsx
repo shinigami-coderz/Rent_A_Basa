@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Building2, ArrowRight, Megaphone, X } from "lucide-react";
+import { Building2, ArrowRight, Megaphone } from "lucide-react";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
 import {
@@ -11,6 +11,7 @@ import {
   CommunityChannelsSidebar,
   CommunityChatView,
   CommunityNoticeBoard,
+  BroadcastNoticeDialog,
 } from "@/components/community";
 import type { ChatMessage, CommunityNotice } from "@/data/mockCommunity";
 import type { AuthUser } from "@/services/authService";
@@ -43,12 +44,6 @@ export default function CommunityPage() {
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
-  const [broadcastTitle, setBroadcastTitle] = useState("");
-  const [broadcastBody, setBroadcastBody] = useState("");
-  const [broadcastCategory, setBroadcastCategory] = useState<
-    "general" | "urgent" | "event"
-  >("urgent");
-  const [isBroadcasting, setIsBroadcasting] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -70,10 +65,18 @@ export default function CommunityPage() {
         setNeighborCount(overview.neighborCount);
         setMembers(overview.members);
         setChannels(overview.channels);
-        setMessages([]);
         if (overview.channels.length > 0) {
-          setActiveChannelId(overview.channels[0].id);
+          setActiveChannelId((prev) => {
+            const stillExists =
+              prev && overview.channels.some((c) => c.id === prev);
+            if (stillExists) {
+              return prev;
+            }
+            setMessages([]);
+            return overview.channels[0].id;
+          });
         } else {
+          setMessages([]);
           setActiveChannelId("");
         }
         setNotices(overview.notices);
@@ -127,7 +130,7 @@ export default function CommunityPage() {
     return () => {
       isMounted = false;
     };
-  }, [activeChannelId, currentUser?.id]);
+  }, [activeChannelId, currentUser?.id, retryTick]);
 
   const activeChannel: CommunityChannelItem = channels.find(
     (c) => c.id === activeChannelId
@@ -365,142 +368,19 @@ export default function CommunityPage() {
               />
             </div>
 
-            {isBroadcastOpen && currentUser.role === "admin" && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                <div
-                  onClick={() => setIsBroadcastOpen(false)}
-                  className="fixed inset-0 bg-black/50 backdrop-blur-xs"
-                />
-                <div className="relative w-full max-w-lg bg-white rounded-[28px] border border-[#e8e3d6] p-6 sm:p-8 shadow-xl z-10 text-left">
-                  <div className="flex items-start justify-between pb-4 border-b border-[#efeadd] mb-5">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-[#fff4d9] text-[#8a5700] flex items-center justify-center">
-                        <Megaphone className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="font-serif text-xl font-bold text-[#14231f]">
-                          Broadcast to All Communities
-                        </h3>
-                        <p className="text-xs text-[#52625c]">
-                          Publish an official announcement across all {communities.length} communities
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setIsBroadcastOpen(false)}
-                      className="p-2 text-[#52625c] hover:text-[#14231f] rounded-full hover:bg-[#f6f3ec] cursor-pointer"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      if (!broadcastTitle.trim() || !broadcastBody.trim() || isBroadcasting) {
-                        return;
-                      }
-                      setIsBroadcasting(true);
-                      setErrorBanner(null);
-                      try {
-                        const res = await communityService.broadcastNotice({
-                          title: broadcastTitle.trim(),
-                          content: broadcastBody.trim(),
-                          category: broadcastCategory,
-                          isPinned: true,
-                        });
-                        setIsBroadcastOpen(false);
-                        setBroadcastTitle("");
-                        setBroadcastBody("");
-                        setBroadcastCategory("urgent");
-                        setSuccessBanner(
-                          `Broadcast notice published to ${res.count} ${res.count === 1 ? "community" : "communities"}.`
-                        );
-                        setRetryTick((t) => t + 1);
-                      } catch (err) {
-                        setErrorBanner(
-                          err instanceof Error
-                            ? err.message
-                            : "Failed to broadcast notice."
-                        );
-                      } finally {
-                        setIsBroadcasting(false);
-                      }
-                    }}
-                    className="space-y-4"
-                  >
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#52625c] mb-1.5">
-                        Category
-                      </label>
-                      <div className="flex gap-2">
-                        {(["urgent", "general", "event"] as const).map((cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setBroadcastCategory(cat)}
-                            className={`flex-1 py-2 rounded-full text-xs font-semibold capitalize border cursor-pointer ${
-                              broadcastCategory === cat
-                                ? "bg-[#0e6b57] text-white border-[#0e6b57]"
-                                : "bg-[#f6f3ec] text-[#14231f] border-[#e8e3d6]"
-                            }`}
-                          >
-                            {cat}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#52625c] mb-1.5">
-                        Broadcast Title
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        minLength={3}
-                        value={broadcastTitle}
-                        onChange={(e) => setBroadcastTitle(e.target.value)}
-                        placeholder="e.g. Scheduled Platform Maintenance Notice"
-                        className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white focus:outline-none text-[#14231f]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-[#52625c] mb-1.5">
-                        Message Body
-                      </label>
-                      <textarea
-                        required
-                        minLength={5}
-                        rows={4}
-                        value={broadcastBody}
-                        onChange={(e) => setBroadcastBody(e.target.value)}
-                        placeholder="Write the broadcast announcement for all apartment communities..."
-                        className="w-full text-sm px-4 py-2.5 rounded-xl border border-[#e1dbc9] bg-[#f6f3ec] focus:bg-white focus:outline-none text-[#14231f]"
-                      />
-                    </div>
-
-                    <div className="flex justify-end gap-2.5 pt-3 border-t border-[#efeadd]">
-                      <button
-                        type="button"
-                        onClick={() => setIsBroadcastOpen(false)}
-                        className="px-5 py-2.5 rounded-full border border-[#e1dbc9] text-xs font-semibold text-[#14231f] hover:bg-[#f6f3ec] cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={isBroadcasting}
-                        className="px-6 py-2.5 rounded-full bg-[#0e6b57] hover:bg-[#0b5a49] text-white text-xs font-semibold disabled:opacity-60 cursor-pointer"
-                      >
-                        {isBroadcasting ? "Broadcasting..." : "Publish Broadcast"}
-                      </button>
-                    </div>
-                  </form>
-                </div>
-              </div>
+            {currentUser.role === "admin" && (
+              <BroadcastNoticeDialog
+                isOpen={isBroadcastOpen}
+                communityCount={communities.length}
+                onClose={() => setIsBroadcastOpen(false)}
+                onPublished={(count) => {
+                  setSuccessBanner(
+                    `Broadcast notice published to ${count} ${count === 1 ? "community" : "communities"}.`
+                  );
+                  setRetryTick((t) => t + 1);
+                }}
+                onError={(msg) => setErrorBanner(msg)}
+              />
             )}
           </>
         )}

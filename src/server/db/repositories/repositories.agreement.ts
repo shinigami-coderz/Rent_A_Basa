@@ -101,6 +101,7 @@ export async function findAgreementById(
         SELECT 1 FROM agreements a2
         WHERE a2.property_id = a.property_id
           AND a2.id <> a.id
+          AND a2.status NOT IN ('completed', 'terminated')
           AND (
             a2.status IN ('locked', 'active')
             OR a2.landlord_signed_at IS NOT NULL
@@ -146,6 +147,7 @@ export async function findAgreementsForUser(
         SELECT 1 FROM agreements a2
         WHERE a2.property_id = a.property_id
           AND a2.id <> a.id
+          AND a2.status NOT IN ('completed', 'terminated')
           AND (
             a2.status IN ('locked', 'active')
             OR a2.landlord_signed_at IS NOT NULL

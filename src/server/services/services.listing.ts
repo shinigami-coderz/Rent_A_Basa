@@ -15,7 +15,6 @@ import {
   findListingById,
   findListings,
   updateListingStatus,
-  hasSignedAgreementForListing,
   deleteUnsignedListing,
 } from "../db/repositories/repositories.listing";
 import { findUserById, recordAuditLog } from "../db/repositories/repositories.user";
@@ -187,27 +186,11 @@ export async function removeUnsignedListing(
     );
   }
 
-  const hasSigned = await hasSignedAgreementForListing(listingId);
-  if (hasSigned) {
-    throw new Error(
-      "Cannot remove listing: an agreement for this property has already been signed by a party."
-    );
-  }
-
-  const deleted = await deleteUnsignedListing(listingId);
+  const deleted = await deleteUnsignedListing(listingId, {
+    userId,
+    ipAddress: auditContext?.ipAddress,
+  });
   if (!deleted) {
     throw new Error("Failed to remove listing");
   }
-
-  await recordAuditLog({
-    userId,
-    action: "LISTING_REMOVED",
-    entityType: "listing",
-    entityId: listingId,
-    payload: {
-      title: existing.title,
-      previousStatus: existing.status,
-    },
-    ipAddress: auditContext?.ipAddress,
-  });
 }

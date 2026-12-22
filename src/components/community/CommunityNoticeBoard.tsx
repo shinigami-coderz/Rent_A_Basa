@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Bell,
@@ -22,11 +22,11 @@ interface CommunityNoticeBoardProps {
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
 
-function isWithinLast24Hours(notice: CommunityNotice): boolean {
+function isWithinLast24Hours(notice: CommunityNotice, nowMs: number): boolean {
   if (!notice.createdAt) return true;
   const parsed = new Date(notice.createdAt).getTime();
   if (Number.isNaN(parsed)) return true;
-  return Date.now() - parsed <= TWENTY_FOUR_HOURS_MS;
+  return nowMs - parsed <= TWENTY_FOUR_HOURS_MS;
 }
 
 export function CommunityNoticeBoard({
@@ -43,9 +43,19 @@ export function CommunityNoticeBoard({
   const [showSuccessToast, setShowSuccessToast] = useState(false);
   const [activeTab, setActiveTab] = useState<"recent" | "older">("recent");
   const [showOlderExpanded, setShowOlderExpanded] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
-  const recentNotices = notices.filter(isWithinLast24Hours);
-  const olderNotices = notices.filter((n) => !isWithinLast24Hours(n));
+  useEffect(() => {
+    const intervalId = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 60_000);
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, []);
+
+  const recentNotices = notices.filter((n) => isWithinLast24Hours(n, nowMs));
+  const olderNotices = notices.filter((n) => !isWithinLast24Hours(n, nowMs));
 
   const displayedNotices =
     activeTab === "older"

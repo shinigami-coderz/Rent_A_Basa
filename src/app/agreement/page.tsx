@@ -146,6 +146,7 @@ function AgreementContent() {
           }
           if (user.role === 'tenant' && !data.isLocked) {
             const activeTenancy = await agreementService.getActiveTenantTenancy();
+            if (!isMounted) return;
             if (
               activeTenancy &&
               activeTenancy.agreementId !== data.agreementId &&
