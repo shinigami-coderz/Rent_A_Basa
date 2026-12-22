@@ -27,6 +27,7 @@ in `Asia/Dhaka`.
 
 ### Added
 
+- `src/components/listings/CreateListingDialog.tsx`: Added multi-image upload (up to 10 photos) with thumbnail previews, Cover badge, and per-image removal so listings display switchable carousel images on listing cards (matching the landing page `PlaceCard`).
 - `src/app/api/v1/communities/broadcast/route.ts`, `src/app/api/v1/communities/route.ts`, `src/server/services/services.community.ts`, `src/services/communityService.ts`, `src/components/community/CommunityChatView.tsx`, `src/app/community/page.tsx`: Enabled platform admins to view all communities, blocked admins from posting community chat messages, allowed admins to post notices to any community, and added a "Broadcast to All Communities" endpoint and modal (`POST /api/v1/communities/broadcast`).
 - `src/components/agreement/ConditionsCard.tsx`, `src/components/agreement/AddConditionDialog.tsx`, `src/app/agreement/page.tsx`: Added Edit and Delete actions (with a confirmation modal) for landlords on "Conditions to follow" items with automatic draft persistence.
 - `src/app/agreement/page.tsx`: Added search and status filtering (`All`, `Active / Locked`, `Draft / Pending`, `Move-Out Settled`) on the `/agreement` hub by tenant name, landlord name, property title, area, and status.
