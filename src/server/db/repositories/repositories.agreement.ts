@@ -95,7 +95,18 @@ export async function findAgreementById(
       t.phone as tenant_phone,
       t.wallet_address as tenant_wallet,
       p.title as property_title,
-      p.area as property_area
+      p.area as property_area,
+      p.status as listing_status,
+      EXISTS (
+        SELECT 1 FROM agreements a2
+        WHERE a2.property_id = a.property_id
+          AND a2.id <> a.id
+          AND (
+            a2.status IN ('locked', 'active')
+            OR a2.landlord_signed_at IS NOT NULL
+            OR a2.tenant_signed_at IS NOT NULL
+          )
+      ) AS property_signed_by_another
     FROM agreements a
     JOIN users l ON a.landlord_id = l.id
     JOIN users t ON a.tenant_id = t.id
@@ -129,7 +140,18 @@ export async function findAgreementsForUser(
       t.phone as tenant_phone,
       t.wallet_address as tenant_wallet,
       p.title as property_title,
-      p.area as property_area
+      p.area as property_area,
+      p.status as listing_status,
+      EXISTS (
+        SELECT 1 FROM agreements a2
+        WHERE a2.property_id = a.property_id
+          AND a2.id <> a.id
+          AND (
+            a2.status IN ('locked', 'active')
+            OR a2.landlord_signed_at IS NOT NULL
+            OR a2.tenant_signed_at IS NOT NULL
+          )
+      ) AS property_signed_by_another
     FROM agreements a
     JOIN users l ON a.landlord_id = l.id
     JOIN users t ON a.tenant_id = t.id
@@ -382,5 +404,35 @@ export async function updateAgreementChainStatus(
     contractAddress || null,
     id,
   ]);
+  return result.rows[0] || null;
+}
+
+/**
+ * Checks whether a tenant already has an active, locked, or tenant-signed
+ * agreement on another property that has not yet completed move-out settlement.
+ */
+export async function findActiveOrSignedTenancyForTenant(
+  tenantId: string,
+  excludeAgreementId?: string
+): Promise<{ id: string; property_id: string | null; status: string } | null> {
+  const sql = `
+    SELECT id, property_id, status
+    FROM agreements
+    WHERE tenant_id = $1
+      AND ($2::uuid IS NULL OR id <> $2::uuid)
+      AND (
+        status IN ('locked', 'active')
+        OR (
+          tenant_signed_at IS NOT NULL
+          AND status NOT IN ('completed', 'terminated')
+        )
+      )
+    LIMIT 1;
+  `;
+  const result = await query<{
+    id: string;
+    property_id: string | null;
+    status: string;
+  }>(sql, [tenantId, excludeAgreementId || null]);
   return result.rows[0] || null;
 }
