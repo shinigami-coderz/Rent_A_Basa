@@ -262,6 +262,13 @@ export function AgreementSummaryCard({
           </div>
         )}
 
+        {/* Waiting for tenant notice (Landlord before tenant initiates) */}
+        {!isLocked && userRole === 'landlord' && !agreement.agreementId && (
+          <div className="mb-4 rounded-2xl bg-[#f6f3ec] border border-[#e8e3d6] p-3.5 text-xs text-[#52625c]">
+            No tenant has initiated this agreement yet. Save your draft terms now; signing unlocks once a tenant starts the agreement.
+          </div>
+        )}
+
         {/* Finalize Button */}
         {!isLocked ? (
           currentUserSigned ? (
@@ -275,19 +282,23 @@ export function AgreementSummaryCard({
           ) : (
             <button
               type="button"
-              disabled={isFinalizing || !allRequiredConditionsAccepted}
+              disabled={
+                isFinalizing ||
+                !allRequiredConditionsAccepted ||
+                (userRole === 'landlord' && !agreement.agreementId)
+              }
               onClick={onFinalize}
               className="w-full text-center font-semibold text-[16px] bg-[#0e6b57] hover:bg-[#0b5a49] active:scale-98 text-white border-0 rounded-full py-4 px-6 cursor-pointer transition-all shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isFinalizing ? (
                 <span className="flex items-center justify-center gap-2">
                   <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                  Signing with MetaMask...
+                  Signing Agreement...
                 </span>
               ) : userRole === 'landlord' ? (
-                'Sign as Landlord (MetaMask)'
+                'Sign as Landlord'
               ) : (
-                'Sign as Tenant (MetaMask)'
+                'Sign as Tenant'
               )}
             </button>
           )

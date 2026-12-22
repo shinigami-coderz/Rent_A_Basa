@@ -20,6 +20,7 @@ import {
 import { createAgreementDraftSchema } from "@/server/validators/validators.agreement";
 import {
   apiBadRequest,
+  apiError,
   apiForbidden,
   apiInternalError,
   apiUnauthorized,
@@ -133,6 +134,10 @@ export async function POST(req: NextRequest) {
 
     if (error.message?.includes("distinct user accounts")) {
       return apiBadRequest(error.message);
+    }
+
+    if (error.message?.includes("already have an active or signed rental agreement")) {
+      return apiError(error.message, 409, "CONFLICT");
     }
 
     console.error("[POST /api/v1/agreements] Error:", error);

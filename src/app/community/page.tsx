@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Building2, ArrowRight } from "lucide-react";
@@ -11,6 +11,7 @@ import {
   CommunityChannelsSidebar,
   CommunityChatView,
   CommunityNoticeBoard,
+  BroadcastNoticeDialog,
 } from "@/components/community";
 import type { ChatMessage, CommunityNotice } from "@/data/mockCommunity";
 import type { AuthUser } from "@/services/authService";
@@ -41,6 +42,8 @@ export default function CommunityPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [retryTick, setRetryTick] = useState(0);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+  const [successBanner, setSuccessBanner] = useState<string | null>(null);
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -62,10 +65,18 @@ export default function CommunityPage() {
         setNeighborCount(overview.neighborCount);
         setMembers(overview.members);
         setChannels(overview.channels);
-        setMessages([]);
         if (overview.channels.length > 0) {
-          setActiveChannelId(overview.channels[0].id);
+          setActiveChannelId((prev) => {
+            const stillExists =
+              prev && overview.channels.some((c) => c.id === prev);
+            if (stillExists) {
+              return prev;
+            }
+            setMessages([]);
+            return overview.channels[0].id;
+          });
         } else {
+          setMessages([]);
           setActiveChannelId("");
         }
         setNotices(overview.notices);
@@ -119,7 +130,11 @@ export default function CommunityPage() {
     return () => {
       isMounted = false;
     };
-  }, [activeChannelId, currentUser?.id]);
+  }, [activeChannelId, currentUser?.id, retryTick]);
+
+  const handleCloseBroadcast = useCallback(() => {
+    setIsBroadcastOpen(false);
+  }, []);
 
   const activeChannel: CommunityChannelItem = channels.find(
     (c) => c.id === activeChannelId
@@ -167,8 +182,8 @@ export default function CommunityPage() {
   const handleAddNotice = async (
     noticeData: Omit<CommunityNotice, "id" | "createdAt">
   ): Promise<boolean> => {
-    if (currentUser?.role !== "landlord") {
-      setErrorBanner("Only landlords can post official building notices.");
+    if (currentUser?.role !== "admin") {
+      setErrorBanner("Only platform administrators can post official notices.");
       return false;
     }
     if (!communityId) {
@@ -264,10 +279,10 @@ export default function CommunityPage() {
               members={members}
             />
 
-            {communities.length > 1 && (
+            {(communities.length > 1 || currentUser.role === "admin") && (
               <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5 flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-semibold uppercase tracking-wider text-[#52625c] mr-1">
-                  Apartment:
+                  {currentUser.role === "admin" ? "All Communities:" : "Apartment:"}
                 </span>
                 {communities.map((c) => (
                   <button
@@ -283,6 +298,21 @@ export default function CommunityPage() {
                     {c.name}
                   </button>
                 ))}
+              </div>
+            )}
+
+            {successBanner && (
+              <div className="max-w-[1240px] mx-auto px-6 sm:px-10 mb-5">
+                <div className="rounded-2xl bg-[#dcebe4] text-[#0b5a49] px-4 py-3 text-xs font-medium flex items-center justify-between">
+                  <span>{successBanner}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSuccessBanner(null)}
+                    className="font-semibold underline cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
               </div>
             )}
 
@@ -305,20 +335,49 @@ export default function CommunityPage() {
                 channel={activeChannel}
                 messages={messages}
                 canSendMessage={
+                  currentUser.role !== "admin" &&
                   !(
                     activeChannel.name.toLowerCase().includes("notice") &&
                     currentUser.role !== "landlord"
                   )
+                }
+                readOnlyReason={
+                  currentUser.role === "admin"
+                    ? "Platform administrators cannot post chat messages in communities. Use the Notice Board or Broadcast to All Communities."
+                    : undefined
                 }
                 onSendMessage={handleSendMessage}
               />
 
               <CommunityNoticeBoard
                 notices={notices}
-                canPostNotice={currentUser.role === "landlord"}
+                canPostNotice={currentUser.role === "admin"}
+                onOpenBroadcast={
+                  currentUser.role === "admin"
+                    ? () => {
+                        setErrorBanner(null);
+                        setIsBroadcastOpen(true);
+                      }
+                    : undefined
+                }
                 onAddNotice={handleAddNotice}
               />
             </div>
+
+            {currentUser.role === "admin" && (
+              <BroadcastNoticeDialog
+                isOpen={isBroadcastOpen}
+                communityCount={communities.length}
+                onClose={handleCloseBroadcast}
+                onPublished={(count) => {
+                  setSuccessBanner(
+                    `Broadcast notice published to ${count} ${count === 1 ? "community" : "communities"}.`
+                  );
+                  setRetryTick((t) => t + 1);
+                }}
+                onError={(msg) => setErrorBanner(msg)}
+              />
+            )}
           </>
         )}
       </main>

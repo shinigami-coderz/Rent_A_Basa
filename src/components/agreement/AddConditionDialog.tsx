@@ -1,14 +1,21 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Plus, AlertCircle } from 'lucide-react';
+import { X, Plus, Pencil, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
 export interface AddConditionDialogProps {
   isOpen: boolean;
+  initialCondition?: {
+    id: string;
+    title: string;
+    description: string;
+    stage: 'before_move_in' | 'during_tenancy';
+    required: boolean;
+  } | null;
   onClose: () => void;
   onAdd: (condition: {
     title: string;
@@ -20,10 +27,11 @@ export interface AddConditionDialogProps {
 
 /**
  * AddConditionDialog Component
- * Modern modal dialog replacing native JS prompt() to add custom tenancy conditions.
+ * Modern modal dialog replacing native JS prompt() to add or edit tenancy conditions.
  */
 export function AddConditionDialog({
   isOpen,
+  initialCondition,
   onClose,
   onAdd,
 }: AddConditionDialogProps) {
@@ -32,6 +40,22 @@ export function AddConditionDialog({
   const [stage, setStage] = useState<'before_move_in' | 'during_tenancy'>('during_tenancy');
   const [required, setRequired] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    if (initialCondition) {
+      setTitle(initialCondition.title);
+      setDescription(initialCondition.description);
+      setStage(initialCondition.stage);
+      setRequired(initialCondition.required);
+    } else {
+      setTitle('');
+      setDescription('');
+      setStage('during_tenancy');
+      setRequired(false);
+    }
+  }, [isOpen, initialCondition]);
 
   if (!isOpen) return null;
 
@@ -80,14 +104,20 @@ export function AddConditionDialog({
           <div className="flex items-center justify-between pb-4 border-b border-[#efeadd] mb-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-[#dcebe4] text-[#0b5a49] flex items-center justify-center">
-                <Plus className="w-5 h-5" />
+                {initialCondition ? (
+                  <Pencil className="w-4 h-4" />
+                ) : (
+                  <Plus className="w-5 h-5" />
+                )}
               </div>
               <div>
                 <h3 className="font-serif text-xl font-bold text-[#14231f]">
-                  Add a condition
+                  {initialCondition ? 'Edit condition' : 'Add a condition'}
                 </h3>
                 <p className="text-xs text-[#52625c]">
-                  Specify a custom rule or handover requirement
+                  {initialCondition
+                    ? 'Update the rule or handover requirement'
+                    : 'Specify a custom rule or handover requirement'}
                 </p>
               </div>
             </div>
@@ -203,7 +233,7 @@ export function AddConditionDialog({
                 variant="default"
                 className="rounded-full px-6 py-2.5 text-xs font-semibold bg-[#0e6b57] hover:bg-[#0b5a49]"
               >
-                Add Condition
+                {initialCondition ? 'Save Changes' : 'Add Condition'}
               </Button>
             </div>
           </form>
