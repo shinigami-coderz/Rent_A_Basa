@@ -4,7 +4,7 @@ import React, { useState, useEffect, useMemo, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
-import { CheckCircle2, ShieldAlert, Clock } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, Clock, Search, X } from 'lucide-react';
 import { Navbar, Footer } from '@/components/layout';
 import { authService, type NidVerificationStatus } from '@/services/authService';
 import { connectMetaMaskWallet } from '@/lib/web3';
@@ -63,10 +63,17 @@ function AgreementContent() {
 
   // Dialog & Modal UI states (replacing native browser popups)
   const [isAddConditionOpen, setIsAddConditionOpen] = useState(false);
+  const [editingCondition, setEditingCondition] = useState<
+    RentalAgreementState['conditions'][number] | null
+  >(null);
   const [isValidationAlertOpen, setIsValidationAlertOpen] = useState(false);
   const [validationAlertTitle, setValidationAlertTitle] = useState('Acknowledgment Required');
   const [validationAlertMessage, setValidationAlertMessage] = useState('');
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  const [hubSearch, setHubSearch] = useState('');
+  const [hubStatusFilter, setHubStatusFilter] = useState<
+    'all' | 'active' | 'draft' | 'completed'
+  >('all');
 
   // Require authenticated user and load agreement data
   useEffect(() => {
@@ -136,6 +143,21 @@ function AgreementContent() {
             );
             setLoading(false);
             return;
+          }
+          if (user.role === 'tenant' && !data.isLocked) {
+            const activeTenancy = await agreementService.getActiveTenantTenancy();
+            if (!isMounted) return;
+            if (
+              activeTenancy &&
+              activeTenancy.agreementId !== data.agreementId &&
+              activeTenancy.propertyId !== propertyId
+            ) {
+              setRoleBlockedMessage(
+                'You already have an active or signed rental agreement on another property. Complete move-out settlement on your current tenancy before renting another home.'
+              );
+              setLoading(false);
+              return;
+            }
           }
           setRoleBlockedMessage(null);
           const isOwnerLandlord =
@@ -413,23 +435,74 @@ function AgreementContent() {
     }
   };
 
-  // Handle Add Condition via Dialog UI (landlords/admins only; tenants cannot add conditions)
-  const handleAddConditionSubmit = (newCondData: {
+  // Handle Add or Edit Condition via Dialog UI (landlords/admins only; tenants cannot add/edit conditions)
+  const handleAddConditionSubmit = async (newCondData: {
     title: string;
     description: string;
     stage: 'before_move_in' | 'during_tenancy';
     required: boolean;
   }) => {
     if (userRole === 'tenant') return;
-    const newCond = {
-      id: `c-${Date.now()}`,
-      ...newCondData,
-      accepted: true,
+    const nextConditions = editingCondition
+      ? agreement.conditions.map((c) =>
+          c.id === editingCondition.id ? { ...c, ...newCondData } : c
+        )
+      : [
+          ...agreement.conditions,
+          {
+            id: `c-${Date.now()}`,
+            ...newCondData,
+            accepted: true,
+          },
+        ];
+    const nextAgreement = {
+      ...agreement,
+      conditions: nextConditions,
     };
-    setAgreement((prev) => ({
-      ...prev,
-      conditions: [...prev.conditions, newCond],
-    }));
+    const wasEdit = Boolean(editingCondition);
+    setEditingCondition(null);
+    setAgreement(nextAgreement);
+
+    try {
+      await agreementService.saveDraft(propertyId, {
+        ...nextAgreement,
+        isAcknowledged,
+      });
+      setSaveStatusMessage(
+        wasEdit ? 'Condition updated & saved' : 'Condition added & saved'
+      );
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    } catch {
+      setSaveStatusMessage(
+        wasEdit
+          ? 'Condition updated locally; click Save draft to sync'
+          : 'Condition added locally; click Save draft to sync'
+      );
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    }
+  };
+
+  const handleDeleteCondition = async (conditionId: string) => {
+    if (userRole === 'tenant' || isEffectiveLocked) return;
+    const nextConditions = agreement.conditions.filter(
+      (c) => c.id !== conditionId
+    );
+    const nextAgreement = {
+      ...agreement,
+      conditions: nextConditions,
+    };
+    setAgreement(nextAgreement);
+    try {
+      await agreementService.saveDraft(propertyId, {
+        ...nextAgreement,
+        isAcknowledged,
+      });
+      setSaveStatusMessage('Condition removed & saved');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    } catch {
+      setSaveStatusMessage('Condition removed locally; click Save draft to sync');
+      setTimeout(() => setSaveStatusMessage(null), 3000);
+    }
   };
 
   if (authError) {
@@ -520,8 +593,103 @@ function AgreementContent() {
             </Link>
           </div>
 
+          <div className="bg-white border border-[#e8e3d6] rounded-[24px] p-4 mb-6 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+            <div className="relative flex-1">
+              <Search className="w-4 h-4 text-[#52625c] absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={hubSearch}
+                onChange={(e) => setHubSearch(e.target.value)}
+                placeholder="Search by tenant name, landlord, property title, or area..."
+                className="w-full pl-10 pr-9 py-2.5 text-sm rounded-full bg-[#f6f3ec] border border-[#e8e3d6] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0e6b57]/20 text-[#14231f]"
+              />
+              {hubSearch && (
+                <button
+                  type="button"
+                  onClick={() => setHubSearch('')}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-[#52625c] hover:text-[#14231f] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {(
+                [
+                  { key: 'all', label: 'All' },
+                  { key: 'active', label: 'Active / Locked' },
+                  { key: 'draft', label: 'Draft / Pending' },
+                  { key: 'completed', label: 'Move-Out Settled' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setHubStatusFilter(tab.key)}
+                  className={`px-3.5 py-2 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
+                    hubStatusFilter === tab.key
+                      ? 'bg-[#0e6b57] text-white'
+                      : 'bg-[#f6f3ec] text-[#52625c] hover:bg-[#efeadd]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(() => {
+            const q = hubSearch.trim().toLowerCase();
+            const filteredItems = agreementHubItems.filter((item) => {
+              if (hubStatusFilter === 'completed' && item.status !== 'completed') {
+                return false;
+              }
+              if (
+                hubStatusFilter === 'active' &&
+                (!item.isLocked || item.status === 'completed')
+              ) {
+                return false;
+              }
+              if (
+                hubStatusFilter === 'draft' &&
+                (item.isLocked || item.status === 'completed')
+              ) {
+                return false;
+              }
+              if (!q) return true;
+              return (
+                item.title.toLowerCase().includes(q) ||
+                (item.area || '').toLowerCase().includes(q) ||
+                (item.tenantName || '').toLowerCase().includes(q) ||
+                (item.landlordName || '').toLowerCase().includes(q) ||
+                item.status.toLowerCase().includes(q)
+              );
+            });
+
+            if (filteredItems.length === 0) {
+              return (
+                <div className="bg-white border border-[#e8e3d6] rounded-[28px] p-10 text-center">
+                  <p className="text-sm text-[#52625c] mb-4">
+                    No agreements match your current search or filter.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHubSearch('');
+                      setHubStatusFilter('all');
+                    }}
+                    className="px-5 py-2 rounded-full bg-[#0e6b57] text-white text-xs font-semibold cursor-pointer hover:bg-[#0b5a49]"
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              );
+            }
+
+            return (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {agreementHubItems.map((item) => (
+            {filteredItems.map((item) => (
               <Link
                 key={item.key}
                 href={`/agreement?propertyId=${encodeURIComponent(item.hrefId)}`}
@@ -538,18 +706,22 @@ function AgreementContent() {
                   </div>
                   <span
                     className={`text-[11px] font-semibold px-3 py-1 rounded-full shrink-0 ${
-                      item.isLocked
-                        ? 'bg-[#dcebe4] text-[#0b5a49]'
-                        : item.status === 'confirmed'
-                          ? 'bg-[#f1e4c8] text-[#7a4e00]'
-                          : 'bg-[#f6f3ec] text-[#52625c] border border-[#e8e3d6]'
+                      item.status === 'completed'
+                        ? 'bg-[#e6f0ff] text-[#1d4ed8] border border-[#bfdbfe]'
+                        : item.isLocked
+                          ? 'bg-[#dcebe4] text-[#0b5a49]'
+                          : item.status === 'confirmed'
+                            ? 'bg-[#f1e4c8] text-[#7a4e00]'
+                            : 'bg-[#f6f3ec] text-[#52625c] border border-[#e8e3d6]'
                     }`}
                   >
-                    {item.isLocked
-                      ? 'Locked & Anchored'
-                      : item.status === 'no_agreement'
-                        ? 'No Agreement Yet'
-                        : item.status.replace(/_/g, ' ')}
+                    {item.status === 'completed'
+                      ? '✓ Move-Out Settled'
+                      : item.isLocked
+                        ? 'Locked & Anchored'
+                        : item.status === 'no_agreement'
+                          ? 'No Agreement Yet'
+                          : item.status.replace(/_/g, ' ')}
                   </span>
                 </div>
 
@@ -570,6 +742,8 @@ function AgreementContent() {
               </Link>
             ))}
           </div>
+            );
+          })()}
         </main>
         <Footer />
       </div>
@@ -735,9 +909,17 @@ function AgreementContent() {
             onToggleCondition={toggleCondition}
             onAddCondition={() => {
               if (userRole !== 'tenant') {
+                setEditingCondition(null);
                 setIsAddConditionOpen(true);
               }
             }}
+            onEditCondition={(cond) => {
+              if (userRole !== 'tenant') {
+                setEditingCondition(cond);
+                setIsAddConditionOpen(true);
+              }
+            }}
+            onDeleteCondition={handleDeleteCondition}
           />
         </div>
 
@@ -765,7 +947,11 @@ function AgreementContent() {
       {/* Modal Dialog UI Components (Zero Native JS Popups) */}
       <AddConditionDialog
         isOpen={isAddConditionOpen}
-        onClose={() => setIsAddConditionOpen(false)}
+        initialCondition={editingCondition}
+        onClose={() => {
+          setIsAddConditionOpen(false);
+          setEditingCondition(null);
+        }}
         onAdd={handleAddConditionSubmit}
       />
 

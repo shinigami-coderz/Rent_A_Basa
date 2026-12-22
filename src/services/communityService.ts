@@ -144,7 +144,14 @@ export const communityService = {
       communities: UserCommunitySummary[];
     }>("/api/v1/communities?mine=true");
 
-    const communities = listRes.communities || [];
+    const rawCommunities = listRes.communities || [];
+    const seenCommunityNames = new Set<string>();
+    const communities = rawCommunities.filter((c) => {
+      const key = c.name.trim().toLowerCase();
+      if (seenCommunityNames.has(key)) return false;
+      seenCommunityNames.add(key);
+      return true;
+    });
     const active =
       (selectedCommunityId
         ? communities.find((c) => c.id === selectedCommunityId)
@@ -279,5 +286,26 @@ export const communityService = {
       }
     );
     return mapServerNotice(res.notice);
+  },
+
+  async broadcastNotice(noticeData: {
+    title: string;
+    content: string;
+    category: "general" | "urgent" | "event";
+    isPinned?: boolean;
+  }): Promise<{ count: number }> {
+    const res = await apiRequest<{ count: number }>(
+      "/api/v1/communities/broadcast",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          title: noticeData.title,
+          body: noticeData.content,
+          category: noticeData.category,
+          pinned: Boolean(noticeData.isPinned ?? true),
+        }),
+      }
+    );
+    return { count: Number(res.count || 0) };
   },
 };

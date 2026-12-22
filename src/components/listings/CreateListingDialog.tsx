@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Upload, CheckCircle2, ShieldAlert, Clock } from "lucide-react";
@@ -36,9 +36,35 @@ export function CreateListingDialog({
   const [bedrooms, setBedrooms] = useState("2");
   const [bathrooms, setBathrooms] = useState("2");
   const [availableFrom, setAvailableFrom] = useState("2026-12-01");
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoFiles, setPhotoFiles] = useState<File[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const photoPreviews = useMemo(
+    () =>
+      photoFiles.map((file) => ({
+        file,
+        previewUrl: URL.createObjectURL(file),
+      })),
+    [photoFiles]
+  );
+
+  useEffect(() => {
+    return () => {
+      for (const item of photoPreviews) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
+    };
+  }, [photoPreviews]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -96,25 +122,20 @@ export function CreateListingDialog({
     setError(null);
     setSubmitting(true);
     try {
-      const photos: Array<{
-        imagekitFileId: string;
-        url: string;
-        thumbnailUrl?: string;
-        sortOrder: number;
-      }> = [];
-
-      if (photoFile) {
-        const uploaded = await uploadService.uploadFileDirect(
-          photoFile,
-          "/rent_a_basa/listings"
-        );
-        photos.push({
-          imagekitFileId: uploaded.fileId,
-          url: uploaded.url,
-          thumbnailUrl: uploaded.thumbnailUrl,
-          sortOrder: 0,
-        });
-      }
+      const photos = await Promise.all(
+        photoFiles.map(async (file, idx) => {
+          const uploaded = await uploadService.uploadFileDirect(
+            file,
+            "/rent_a_basa/listings"
+          );
+          return {
+            imagekitFileId: uploaded.fileId,
+            url: uploaded.url,
+            thumbnailUrl: uploaded.thumbnailUrl,
+            sortOrder: idx,
+          };
+        })
+      );
 
       const created = await listingService.createListing({
         title: title.trim(),
@@ -131,6 +152,7 @@ export function CreateListingDialog({
         photos,
       });
 
+      setPhotoFiles([]);
       onCreated(created);
       onClose();
     } catch (err) {
@@ -313,22 +335,64 @@ export function CreateListingDialog({
               </div>
               <div>
                 <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">
-                  Property Photo (ImageKit)
+                  Property Photos (Multiple · ImageKit)
                 </label>
-                <label className="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-[#0e6b57] bg-[#f6f3ec] text-xs font-medium text-[#0e6b57] cursor-pointer">
+                <label className="flex items-center gap-2 px-4 py-2 rounded-xl border border-dashed border-[#0e6b57] bg-[#f6f3ec] text-xs font-medium text-[#0e6b57] cursor-pointer hover:bg-[#dcebe4]/40 transition-colors">
                   <Upload className="w-4 h-4 shrink-0" />
                   <span className="truncate">
-                    {photoFile ? photoFile.name : "Choose image file..."}
+                    {photoFiles.length > 0
+                      ? `${photoFiles.length} photo${photoFiles.length > 1 ? "s" : ""} selected (add more...)`
+                      : "Choose multiple images..."}
                   </span>
                   <input
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp"
                     className="hidden"
-                    onChange={(e) => setPhotoFile(e.target.files?.[0] || null)}
+                    onChange={(e) => {
+                      const picked = Array.from(e.target.files || []);
+                      if (picked.length > 0) {
+                        setPhotoFiles((prev) => [...prev, ...picked].slice(0, 10));
+                      }
+                      e.target.value = "";
+                    }}
                   />
                 </label>
               </div>
             </div>
+
+            {photoPreviews.length > 0 && (
+              <div className="grid grid-cols-4 sm:grid-cols-5 gap-2.5">
+                {photoPreviews.map((item, idx) => (
+                  <div
+                    key={`${item.file.name}-${idx}`}
+                    className="relative group aspect-square rounded-xl overflow-hidden border border-[#e1dbc9] bg-[#f6f3ec]"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={item.previewUrl}
+                      alt={item.file.name}
+                      className="w-full h-full object-cover"
+                    />
+                    {idx === 0 && (
+                      <span className="absolute bottom-1 left-1 text-[9px] font-semibold bg-[#0e6b57] text-white px-1.5 py-0.5 rounded-full">
+                        Cover
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      aria-label={`Remove ${item.file.name}`}
+                      onClick={() =>
+                        setPhotoFiles((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/65 text-white flex items-center justify-center hover:bg-[#9b3a1e] cursor-pointer"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[#14231f] mb-1">

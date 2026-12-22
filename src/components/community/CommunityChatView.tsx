@@ -9,6 +9,7 @@ interface CommunityChatViewProps {
   channel: CommunityChannel;
   messages: ChatMessage[];
   canSendMessage?: boolean;
+  readOnlyReason?: string;
   onSendMessage: (channelId: string, content: string) => Promise<boolean> | void;
 }
 
@@ -16,6 +17,7 @@ export function CommunityChatView({
   channel,
   messages,
   canSendMessage = true,
+  readOnlyReason,
   onSendMessage,
 }: CommunityChatViewProps) {
   const [inputText, setInputText] = useState("");
@@ -184,7 +186,11 @@ export function CommunityChatView({
         </form>
       ) : (
         <div className="p-4 sm:p-5 border-t border-[#efeadd] bg-[#f6f3ec] text-center text-xs sm:text-sm text-[#52625c] shrink-0">
-          Only the apartment landlord can post in <strong>#{channel.name}</strong>. Use another channel to message residents.
+          {readOnlyReason || (
+            <>
+              Only the apartment landlord can post in <strong>#{channel.name}</strong>. Use another channel to message residents.
+            </>
+          )}
         </div>
       )}
     </div>

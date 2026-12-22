@@ -273,11 +273,10 @@ export const profileService = {
 
     const activeAgreement =
       allAgreements.find(
-        (a) =>
-          a.status === "locked" ||
-          a.status === "active" ||
-          a.status === "completed"
-      ) ?? allAgreements[0];
+        (a) => a.status === "locked" || a.status === "active"
+      ) ??
+      allAgreements.find((a) => a.status === "completed") ??
+      allAgreements[0];
     if (!activeAgreement) {
       return {
         user,

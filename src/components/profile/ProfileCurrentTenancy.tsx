@@ -7,12 +7,14 @@ import { FileText, Camera, ShieldCheck } from "lucide-react";
 import { TenancyDetails } from "@/data/mockProfile";
 
 interface ProfileCurrentTenancyProps {
+  agreementId?: string | null;
   tenancy: TenancyDetails;
   onOpenConditionLog: () => void;
   onOpenSettlement?: () => void;
 }
 
 export function ProfileCurrentTenancy({
+  agreementId,
   tenancy,
   onOpenConditionLog,
   onOpenSettlement,
@@ -25,9 +27,18 @@ export function ProfileCurrentTenancy({
       className="bg-[#14231f] text-[#f6f3ec] rounded-[32px] p-8 sm:p-10 shadow-[0_24px_60px_rgba(20,35,31,0.07)] flex flex-wrap gap-7 items-center justify-between text-left"
     >
       <div className="flex-1 min-w-[280px]">
-        <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#e0a030] mb-2.5">
+        <div className="inline-flex items-center gap-2 text-xs font-semibold tracking-wider uppercase text-[#e0a030] mb-2.5 flex-wrap">
           <ShieldCheck className="w-3.5 h-3.5" />
-          Current tenancy
+          <span>
+            {tenancy.agreementStatus === "completed"
+              ? "Previous tenancy"
+              : "Current tenancy"}
+          </span>
+          {tenancy.agreementStatus === "completed" && (
+            <span className="normal-case tracking-normal text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#dcebe4] text-[#0b5a49]">
+              ✓ Move-Out Settled
+            </span>
+          )}
         </div>
         <div className="font-serif font-semibold text-2xl sm:text-[28px] text-[#f6f3ec] mb-1.5">
           ৳ {tenancy.monthlyRent.toLocaleString()} / month
@@ -43,7 +54,13 @@ export function ProfileCurrentTenancy({
       <div className="flex items-center gap-3.5 flex-wrap">
         <motion.div whileHover={{ scale: 1.03 }} whileTap={{ scale: 0.97 }}>
           <Link
-            href="/agreement"
+            href={
+              agreementId
+                ? `/agreement?propertyId=${encodeURIComponent(agreementId)}`
+                : tenancy.listingId
+                  ? `/agreement?propertyId=${encodeURIComponent(tenancy.listingId)}`
+                  : "/agreement"
+            }
             className="inline-flex items-center gap-2 bg-white text-[#14231f] hover:bg-[#f6f3ec] px-6 py-3.5 rounded-full font-semibold text-sm sm:text-[15px] shadow-sm transition-all"
           >
             <FileText className="w-4 h-4 text-[#0e6b57]" />

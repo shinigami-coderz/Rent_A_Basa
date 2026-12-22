@@ -417,6 +417,7 @@ export default function ProfilePage() {
           />
 
           <ProfileCurrentTenancy
+            agreementId={agreementId}
             tenancy={tenancy}
             onOpenConditionLog={() => setIsConditionLogOpen(true)}
             onOpenSettlement={() => setIsSettlementOpen(true)}

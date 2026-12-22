@@ -9,6 +9,7 @@
  * Follows naming convention: foldername.filename.extension
  */
 
+import { withTransaction } from "../db/db.client";
 import {
   createCommunity,
   findCommunityById,
@@ -165,6 +166,13 @@ export async function sendChannelMessage(
 ): Promise<CommunityMessageWithAuthor> {
   const validated = postCommunityMessageSchema.parse(input);
 
+  const user = await findUserById(userId);
+  if (user?.role === "admin") {
+    throw new Error(
+      "Unauthorized: Platform administrators cannot post chat messages in communities. Use official notices or broadcast instead."
+    );
+  }
+
   const channel = await findChannelById(channelId);
   if (!channel) {
     throw new Error(`Channel with ID '${channelId}' not found`);
@@ -205,8 +213,9 @@ export async function getChannelMessages(
     throw new Error(`Channel with ID '${channelId}' not found`);
   }
 
+  const user = await findUserById(userId);
   const member = await findCommunityMember(channel.community_id, userId);
-  if (!member) {
+  if (!member && user?.role !== "admin") {
     throw new Error("Unauthorized: You must be a registered member of this community to view messages");
   }
 
@@ -255,12 +264,8 @@ export async function publishNotice(
   }
 
   const user = await findUserById(userId);
-  const member = await findCommunityMember(communityId, userId);
-  const isLandlordForCommunity =
-    user?.role === "landlord" &&
-    (community.admin_id === userId || Boolean(member));
-  if (!user || !isLandlordForCommunity) {
-    throw new Error("Unauthorized: Only the apartment landlord can publish official notices");
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Only platform administrators can publish official notices");
   }
 
   const notice = await createNotice(communityId, userId, validated);
@@ -280,6 +285,107 @@ export async function publishNotice(
   });
 
   return notice;
+}
+
+/**
+ * Broadcasts a special official notice across ALL apartment communities.
+ * Restricted strictly to platform administrators.
+ */
+export async function broadcastNoticeToAllCommunities(
+  userId: string,
+  input: CreateCommunityNoticeInput,
+  auditContext?: { ipAddress?: string }
+): Promise<{ count: number; notices: CommunityNoticeWithAuthor[] }> {
+  const validated = createCommunityNoticeSchema.parse(input);
+  const user = await findUserById(userId);
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Only platform administrators can broadcast to all communities");
+  }
+
+  const allCommunities = await listCommunities();
+  if (allCommunities.length === 0) {
+    return { count: 0, notices: [] };
+  }
+
+  const broadcastTitle = validated.title.trim().slice(0, 255);
+
+  const createdNotices = await withTransaction(async (client) => {
+    const inserted: CommunityNoticeWithAuthor[] = [];
+    for (const community of allCommunities) {
+      // Idempotency guard: reuse existing identical broadcast notice created recently
+      const existingRes = await client.query<CommunityNoticeWithAuthor>(
+        `
+        SELECT n.*, u.name AS posted_by_name, u.role AS posted_by_role
+        FROM community_notices n
+        JOIN users u ON u.id = n.posted_by
+        WHERE n.community_id = $1
+          AND n.posted_by = $2
+          AND n.title = $3
+          AND n.body = $4
+          AND n.category = $5
+          AND n.pinned = $6
+          AND n.created_at >= NOW() - INTERVAL '10 minutes'
+        LIMIT 1;
+        `,
+        [
+          community.id,
+          userId,
+          broadcastTitle,
+          validated.body,
+          validated.category,
+          Boolean(validated.pinned ?? true),
+        ]
+      );
+      if (existingRes.rows.length > 0) {
+        inserted.push(existingRes.rows[0]);
+        continue;
+      }
+
+      const insertRes = await client.query<CommunityNoticeWithAuthor>(
+        `
+        WITH ins AS (
+          INSERT INTO community_notices (
+            community_id, posted_by, category, title, body, pinned
+          ) VALUES ($1, $2, $3, $4, $5, $6)
+          RETURNING *
+        )
+        SELECT ins.*, u.name AS posted_by_name, u.role AS posted_by_role
+        FROM ins
+        JOIN users u ON u.id = ins.posted_by;
+        `,
+        [
+          community.id,
+          userId,
+          validated.category,
+          broadcastTitle,
+          validated.body,
+          validated.pinned ?? true,
+        ]
+      );
+      inserted.push(insertRes.rows[0]);
+    }
+
+    await client.query(
+      `
+      INSERT INTO audit_logs (user_id, action, entity_type, entity_id, payload, ip_address)
+      VALUES ($1, 'COMMUNITY_BROADCAST_PUBLISHED', 'community_notice', $2, $3::jsonb, $4);
+      `,
+      [
+        userId,
+        inserted[0]?.id || userId,
+        JSON.stringify({
+          communityCount: inserted.length,
+          category: validated.category,
+          title: broadcastTitle,
+        }),
+        auditContext?.ipAddress || null,
+      ]
+    );
+
+    return inserted;
+  });
+
+  return { count: createdNotices.length, notices: createdNotices };
 }
 
 /**

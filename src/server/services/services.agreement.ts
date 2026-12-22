@@ -23,6 +23,7 @@ import {
   createAgreement,
   findAgreementById,
   findAgreementsForUser,
+  findActiveOrSignedTenancyForTenant,
   updateAgreementTerms,
   recordConfirmation,
   recordSignature,
@@ -76,6 +77,14 @@ export async function initiateAgreementDraft(
 
   if (userId !== validated.landlordId && userId !== validated.tenantId) {
     throw new Error("Unauthorized: Initiator must be either the landlord or tenant");
+  }
+
+  // Enforce single active/signed tenancy per tenant until move-out settlement is completed
+  const existingTenancy = await findActiveOrSignedTenancyForTenant(validated.tenantId);
+  if (existingTenancy) {
+    throw new Error(
+      "You already have an active or signed rental agreement on another property. Complete move-out settlement on your current tenancy before renting another home."
+    );
   }
 
   if (validated.propertyId) {
@@ -310,6 +319,12 @@ export async function signAgreementOnline(
   } else if (userId === existing.tenant_id) {
     if (existing.tenant_signed_at) {
       throw new Error("Tenant signature has already been recorded for this agreement");
+    }
+    const existingTenancy = await findActiveOrSignedTenancyForTenant(userId, agreementId);
+    if (existingTenancy) {
+      throw new Error(
+        "You already have an active or signed rental agreement on another property. Complete move-out settlement on your current tenancy before signing a new agreement."
+      );
     }
     role = "tenant";
   } else {
