@@ -210,8 +210,18 @@ export async function ensureCommunityForListing(params: {
 }): Promise<DbCommunity> {
   return withTransaction(async (client) => {
     const existingRes = await client.query<DbCommunity>(
-      `SELECT * FROM communities WHERE listing_id = $1 LIMIT 1;`,
-      [params.listingId]
+      `
+      SELECT * FROM communities
+      WHERE listing_id = $1
+         OR (
+           admin_id = $2
+           AND LOWER(TRIM(name)) = LOWER(TRIM($3))
+           AND LOWER(TRIM(area)) = LOWER(TRIM($4))
+         )
+      ORDER BY CASE WHEN listing_id = $1 THEN 0 ELSE 1 END, created_at ASC
+      LIMIT 1;
+      `,
+      [params.listingId, params.landlordId, params.name, params.area]
     );
 
     let community = existingRes.rows[0];

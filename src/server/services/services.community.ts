@@ -165,6 +165,13 @@ export async function sendChannelMessage(
 ): Promise<CommunityMessageWithAuthor> {
   const validated = postCommunityMessageSchema.parse(input);
 
+  const user = await findUserById(userId);
+  if (user?.role === "admin") {
+    throw new Error(
+      "Unauthorized: Platform administrators cannot post chat messages in communities. Use official notices or broadcast instead."
+    );
+  }
+
   const channel = await findChannelById(channelId);
   if (!channel) {
     throw new Error(`Channel with ID '${channelId}' not found`);
@@ -205,8 +212,9 @@ export async function getChannelMessages(
     throw new Error(`Channel with ID '${channelId}' not found`);
   }
 
+  const user = await findUserById(userId);
   const member = await findCommunityMember(channel.community_id, userId);
-  if (!member) {
+  if (!member && user?.role !== "admin") {
     throw new Error("Unauthorized: You must be a registered member of this community to view messages");
   }
 
@@ -255,12 +263,8 @@ export async function publishNotice(
   }
 
   const user = await findUserById(userId);
-  const member = await findCommunityMember(communityId, userId);
-  const isLandlordForCommunity =
-    user?.role === "landlord" &&
-    (community.admin_id === userId || Boolean(member));
-  if (!user || !isLandlordForCommunity) {
-    throw new Error("Unauthorized: Only the apartment landlord can publish official notices");
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Only platform administrators can publish official notices");
   }
 
   const notice = await createNotice(communityId, userId, validated);
@@ -280,6 +284,57 @@ export async function publishNotice(
   });
 
   return notice;
+}
+
+/**
+ * Broadcasts a special official notice across ALL apartment communities.
+ * Restricted strictly to platform administrators.
+ */
+export async function broadcastNoticeToAllCommunities(
+  userId: string,
+  input: CreateCommunityNoticeInput,
+  auditContext?: { ipAddress?: string }
+): Promise<{ count: number; notices: CommunityNoticeWithAuthor[] }> {
+  const validated = createCommunityNoticeSchema.parse(input);
+  const user = await findUserById(userId);
+  if (!user || user.role !== "admin") {
+    throw new Error("Unauthorized: Only platform administrators can broadcast to all communities");
+  }
+
+  const allCommunities = await listCommunities();
+  if (allCommunities.length === 0) {
+    return { count: 0, notices: [] };
+  }
+
+  const broadcastTitle = validated.title.startsWith("[Broadcast]")
+    ? validated.title
+    : `[Broadcast] ${validated.title}`;
+
+  const createdNotices: CommunityNoticeWithAuthor[] = [];
+  for (const community of allCommunities) {
+    const notice = await createNotice(community.id, userId, {
+      category: validated.category,
+      title: broadcastTitle,
+      body: validated.body,
+      pinned: validated.pinned ?? true,
+    });
+    createdNotices.push(notice);
+  }
+
+  await recordAuditLog({
+    userId,
+    action: "COMMUNITY_BROADCAST_PUBLISHED",
+    entityType: "community_notice",
+    entityId: createdNotices[0]?.id || userId,
+    payload: {
+      communityCount: createdNotices.length,
+      category: validated.category,
+      title: broadcastTitle,
+    },
+    ipAddress: auditContext?.ipAddress,
+  });
+
+  return { count: createdNotices.length, notices: createdNotices };
 }
 
 /**

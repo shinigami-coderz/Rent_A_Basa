@@ -280,4 +280,25 @@ export const communityService = {
     );
     return mapServerNotice(res.notice);
   },
+
+  async broadcastNotice(noticeData: {
+    title: string;
+    content: string;
+    category: "general" | "urgent" | "event";
+    isPinned?: boolean;
+  }): Promise<{ count: number }> {
+    const res = await apiRequest<{ count: number }>(
+      "/api/v1/communities/broadcast",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          title: noticeData.title,
+          body: noticeData.content,
+          category: noticeData.category,
+          pinned: Boolean(noticeData.isPinned ?? true),
+        }),
+      }
+    );
+    return { count: Number(res.count || 0) };
+  },
 };
